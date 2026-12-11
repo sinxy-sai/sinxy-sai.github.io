@@ -30,7 +30,7 @@ const backUrl = config.features.showBackButton
   tabindex="-1"
   class:list={["app-layout page-body", className]}
 >
-  <header class="page-head">
+  <header class="page-head trace-rule" data-reveal>
     <div>
       {
         pageIndex && (
@@ -45,9 +45,15 @@ const backUrl = config.features.showBackButton
     </div>
     <div class="page-calibration">
       <svg viewBox="0 0 132 38" aria-hidden="true" focusable="false"
-        ><path
-          d="M0 19h132M15 10v18m18-14v10m18-14v18m18-14v10m18-14v18m18-14v10m18-14v18"
-        ></path><rect x="102.5" y="16.5" width="5" height="5"></rect></svg
+        ><path d="M0 19h132M0 16v6m132-6v6M96 7h17M96 31h17"></path>
+        {
+          Array.from({ length: 21 }, (_, i) => (
+            <path
+              d={`M${6 + i * 6} 19v${i % 3 === 0 ? -9 : -4}m0 ${i % 3 === 0 ? 9 : 4}v${i % 3 === 0 ? 8 : 3}`}
+            />
+          ))
+        }
+        <rect x="100.6" y="17" width="4" height="4"></rect></svg
       >
       {pageMeta && <span class="page-meta">{pageMeta}</span>}
     </div>

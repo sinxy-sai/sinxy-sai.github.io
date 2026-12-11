@@ -25,6 +25,7 @@
   z-index: -1;
   inset: 0 0 var(--field-tail);
   color: var(--field-guide);
+  --dot-ink: color-mix(in srgb, var(--field-guide) 26%, transparent);
   overflow: clip;
   touch-action: pan-y pinch-zoom;
   background:
@@ -48,12 +49,6 @@
   content: "";
   pointer-events: none;
   background:
-    radial-gradient(
-        circle,
-        color-mix(in srgb, var(--field-guide) 26%, transparent) 0.65px,
-        transparent 0.82px
-      )
-      center / 17px 17px,
     repeating-linear-gradient(
       90deg,
       transparent 0 calc(100% / 12 - 1px),

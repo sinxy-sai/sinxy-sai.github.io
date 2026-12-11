@@ -19,6 +19,7 @@ import PostHistory from "./_components/PostHistory.astro";
 import PostEnd from "@/custom/PostEnd.astro";
 import config from "@/config";
 import MechanismLab from "@/components/MechanismLab.astro";
+import ReadingField from "@/components/ReadingField.astro";
 import { articleMotif } from "@/utils/articleMotif";
 import { getPostHistory, githubCommitRoot } from "@/utils/postHistory";
 import { type PostReadingStats } from "@/utils/postReadingStats";
@@ -128,6 +129,7 @@ const ogImage = ogImageUrl
   pubDatetime={pubDatetime}
   modDatetime={latestEdit}
 >
+  <ReadingField {motif} />
   <Header />
 
   <main
@@ -138,7 +140,7 @@ const ogImage = ogImageUrl
   >
     <div class="reading-progress" data-reading-progress aria-hidden="true">
     </div>
-    <header class="post-header">
+    <header class="post-header trace-rule" data-reveal>
       <div data-pagefind-ignore><BackButton /></div>
       <p class="plate-label page-index post-sheet" data-pagefind-ignore>
         <i></i>阅读稿 / {

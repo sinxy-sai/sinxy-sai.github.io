@@ -35,20 +35,23 @@ const { Content } = await render(about);
   >
     <div class="about-layout">
       <article class="app-prose about-prose"><Content /></article>
-      <aside class="about-plate" aria-label="写作方法">
-        <header class="plate-label">方法图 / 写作流程</header>
+      <aside class="about-plate" aria-label="写作方法" data-reveal>
+        <header class="plate-label trace-rule">方法图 / 写作流程</header>
         <ol>
           <li>
             <span>01</span><strong>复现</strong><small
-              >用一个最小例子观察行为。</small>
+              >用一个最小例子观察行为。</small
+            >
           </li>
           <li>
             <span>02</span><strong>定位</strong><small
-              >沿版本、文件和函数回到源码。</small>
+              >沿版本、文件和函数回到源码。</small
+            >
           </li>
           <li>
             <span>03</span><strong>核验</strong><small
-              >改变一个条件，检查解释是否成立。</small>
+              >改变一个条件，检查解释是否成立。</small
+            >
           </li>
         </ol>
       </aside>

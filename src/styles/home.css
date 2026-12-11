@@ -113,9 +113,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:has(.field-home) {
-    scroll-behavior: smooth;
-  }
   .field-article-arrow,
   .field-cover::after {
     transition: transform 260ms var(--out-quart);

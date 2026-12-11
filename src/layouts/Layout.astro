@@ -130,7 +130,7 @@ const imprint = !area
       })();
     </script>
 
-    <ClientRouter />
+    <ClientRouter fallback="swap" />
 
     <CustomHead {title} {description} />
   </head>
@@ -145,6 +145,8 @@ const imprint = !area
     <script>
       import "@/scripts/theme";
       import "@/scripts/site-motion";
+      import "@/scripts/anchor-motion";
+      import "@/scripts/paper-dots";
     </script>
     <CustomBodyEnd />
   </body>

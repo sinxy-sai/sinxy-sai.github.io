@@ -1,0 +1,177 @@
+---
+interface Props {
+  imprint: string;
+}
+const { imprint } = Astro.props;
+
+type Point = [number, number];
+const n = (v: number) => v.toFixed(1);
+const range = (length: number) => Array.from({ length }, (_, i) => i);
+const noise = (i: number) => {
+  const t = Math.sin(i * 17.123 + 11.32) * 19736.441;
+  return t - Math.floor(t);
+};
+const path = (points: Point[], closed = false) =>
+  points.map(([x, y], i) => `${i ? "L" : "M"}${n(x)} ${n(y)}`).join("") +
+  (closed ? "Z" : "");
+const marks: string[] = [];
+const guides: string[] = [];
+const cut: string[] = [];
+const dust: { x: number; y: number; r: number }[] = [];
+const dot = ([x, y]: Point, r = 0.85) => dust.push({ x, y, r });
+
+function ridge(x: number, y: number, offset: number) {
+  const major = 86 * Math.exp(-(((x - 307 - offset * 0.27) / 76) ** 2));
+  const spur = 30 * Math.exp(-(((x - 401 + offset * 0.16) / 42) ** 2));
+  const minor = 18 * Math.exp(-(((x - 231) / 51) ** 2));
+  return y - major - minor - spur + Math.sin(x * 0.072 + offset * 0.11) * 3.6;
+}
+
+switch (imprint) {
+  case "tags": {
+    const hubs: Point[] = range(26).map(i => {
+      const turn = i * 2.39996;
+      const r = Math.sqrt((i + 1) / 26);
+      return [302 + r * 157 * Math.cos(turn), 145 + r * 97 * Math.sin(turn)];
+    });
+    for (const [i, [x, y]] of hubs.entries()) {
+      dot([x, y], i % 4 === 0 ? 2.5 : 1.45);
+      const links = hubs
+        .map(([a, b], key) => ({ a, b, key, d: Math.hypot(a - x, b - y) }))
+        .sort((a, b) => a.d - b.d)
+        .slice(1, 4);
+      for (const { a, b, key } of links) {
+        if (key > i)
+          marks.push(
+            `M${n(x)} ${n(y)}Q${n((x + a) / 2)} ${n((y + b) / 2 - 16)} ${n(a)} ${n(b)}`
+          );
+      }
+      if (i % 5 === 0)
+        guides.push(`M${n(x)} ${n(y)}h${i % 2 === 0 ? -84 : 72}`);
+      for (const j of range(7))
+        dot(
+          [
+            x + (noise(i * 9 + j) - 0.5) * 45,
+            y + (noise(i * 9 + j + 701) - 0.5) * 39,
+          ],
+          0.65
+        );
+    }
+    cut.push(path([hubs[12], hubs[4], hubs[0], hubs[7], hubs[19]]));
+    break;
+  }
+  case "archives":
+  case "about": {
+    const section = imprint === "about";
+    for (const layer of range(16)) {
+      const offset = (layer - 8) * 7.2;
+      const line: Point[] = range(88).map(i => {
+        const x = 104 + i * 4.45 + offset * 0.3;
+        const strike = section ? (x - 310) * 0.13 : 0;
+        return [
+          x,
+          ridge(section ? 617 - x : x, 158 + layer * 8.3, offset) + strike,
+        ];
+      });
+      (layer === 6 || layer === 11 ? cut : marks).push(path(line));
+      for (const [i, p] of line.entries())
+        if ((i + layer * 3) % 9 === 0) dot(p, layer % 4 === 0 ? 1.3 : 0.65);
+    }
+    for (const i of range(12)) {
+      const x = 134 + i * 30;
+      guides.push(`M${x} 282v${i % 3 === 0 ? 21 : 11}m-3 4h6`);
+    }
+    guides.push(
+      section
+        ? "M117 281h358M171 259l139-179m-51 199L417 87"
+        : "M117 281h358M211 279V107M303 279V57M421 279V111"
+    );
+    break;
+  }
+  case "search": {
+    for (const layer of range(13)) {
+      const line: Point[] = range(148).map(i => {
+        const x = 70 + i * 3.02;
+        const envelope = 9 + 72 * Math.exp(-(((x - 320) / 110) ** 2));
+        const wave =
+          (Math.sin(x * 0.041 + layer * 0.35) * 0.62 +
+            Math.sin(x * 0.16 + layer * 0.12) * 0.34) *
+          envelope;
+        return [x, 92 + layer * 12 + wave];
+      });
+      (layer === 6 ? cut : marks).push(path(line));
+      for (const [i, [x, y]] of line.entries())
+        if ((i + layer * 11) % 13 === 0)
+          dot([x, y + (noise(i + layer * 67) - 0.5) * 23]);
+    }
+    for (const i of range(18))
+      guides.push(`M${98 + i * 22} 265v${i % 3 === 0 ? 16 : 7}`);
+    guides.push("M83 264h420M213 83v183M329 54v211M449 91v175");
+    break;
+  }
+  case "reading": {
+    for (const i of range(13)) {
+      const x = 229 + i * 19;
+      const y = 73 + (i % 4) * 19;
+      const end = Math.min(528, x + 95);
+      marks.push(`M${x - 82} ${y}h49l33 31v69l31 28h${end - x - 31}`);
+      dot([x, y + 100], i % 3 === 0 ? 1.9 : 1.05);
+      dot([end, y + 128]);
+    }
+    guides.push("M227 56v186m-9-18h203M471 74v172m-127 14h154");
+    cut.push("M266 100h40l20 20v50l31 31h119");
+    break;
+  }
+  default: {
+    const missing = imprint === "missing";
+    for (const i of range(14)) {
+      const x = 60 + i * 3.5;
+      const y = 179 - i * 8;
+      const left: Point = [x, y];
+      const far: Point = [x + 216, y - 83];
+      const right: Point = [x + 407, y - 27];
+      const near: Point = [x + 194, y + 61];
+      const outline =
+        missing && i % 3 === 0 ? [left, far, right] : [left, far, right, near];
+      (i === 7 ? cut : marks).push(path(outline, outline.length === 4));
+      for (const j of range(24)) {
+        const r = noise(i * 43 + j);
+        const v = noise(j + i * 61 + 820);
+        if (missing && r > 0.49 && r < 0.71) continue;
+        dot(
+          [x + 216 * r + 191 * v, y - 83 * r + 56 * v],
+          i % 5 === 0 ? 1.25 : 0.63
+        );
+      }
+      if (i % 3 === 0)
+        guides.push(
+          path([
+            [near[0], near[1]],
+            [near[0], 254],
+            [near[0] + 22, 266],
+          ])
+        );
+    }
+    guides.push("M83 234h463M127 42v221M472 48v210");
+  }
+}
+---
+
+<svg
+  class="edition-relief"
+  viewBox="0 0 540 320"
+  aria-hidden="true"
+  focusable="false"
+>
+  <g class="relief-registration">
+    <path
+      d="M69 52h18m-9-9v18M479 242h18m-9-9v18M65 287h413M92 281v12m28-9v6m28-6v6m28-9v12m28-9v6m28-6v6m28-9v12m28-9v6m28-6v6m28-9v12m28-9v6m28-6v6m28-9v12m28-9v6"
+    ></path>
+    {guides.map(d => <path d={d} />)}
+  </g>
+  <g class="relief-contours">{marks.map(d => <path d={d} />)}</g>
+  <g class="relief-dots"
+    >{dust.map(({ x, y, r }) => <circle cx={n(x)} cy={n(y)} r={r} />)}</g
+  >
+  <g class="relief-signal">{cut.map(d => <path d={d} pathLength="1" />)}</g>
+</svg>

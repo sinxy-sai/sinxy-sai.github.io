@@ -203,9 +203,28 @@ function mount() {
     const shot = frameFor(active, width, height, portrait, pose, age, view);
 
     ctx.clearRect(0, 0, width, height);
-    if (hasPast && age < 0.36) {
-      ctx.globalAlpha = 0.82 * (1 - ease(age / 0.36));
-      ctx.drawImage(past, 0, 0, width, height);
+    if (hasPast && age < 0.44) {
+      // The outgoing print slips away in three passes under the incoming scan.
+      const divisions = [0, 0.31, 0.63, 1];
+      for (let i = 0; i < 3; i++) {
+        const progress = ease((age - i * 0.042) / 0.35);
+        if (progress === 1) continue;
+        const top = divisions[i];
+        const span = divisions[i + 1] - top;
+        const offset = (i === 1 ? -14 : 9) * progress;
+        ctx.globalAlpha = 0.84 * (1 - progress);
+        ctx.drawImage(
+          past,
+          0,
+          past.height * top,
+          past.width,
+          past.height * span,
+          offset,
+          height * top,
+          width,
+          height * span
+        );
+      }
     } else if (hasPast) {
       hasPast = false;
       past.width = past.height = 1;

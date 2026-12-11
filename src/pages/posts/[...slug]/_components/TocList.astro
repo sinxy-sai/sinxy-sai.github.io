@@ -10,7 +10,9 @@ const { items } = Astro.props;
   {
     items.map(item => (
       <li>
-        <a href={`#${item.slug}`}>{item.text}</a>
+        <a href={`#${item.slug}`} data-astro-reload>
+          {item.text}
+        </a>
         {item.children.length > 0 && <Astro.self items={item.children} />}
       </li>
     ))

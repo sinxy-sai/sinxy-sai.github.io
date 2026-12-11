@@ -1,0 +1,141 @@
+.paper-dots {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  background: radial-gradient(
+      circle,
+      var(--dot-ink, #0002) 0.66px,
+      transparent 0.89px
+    )
+    0 0 / var(--dot-step) var(--dot-step);
+}
+.paper-dots canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.reading-field {
+  --rail-width: clamp(4rem, 13vw, 12rem);
+  --rail-span: min(
+    23vw,
+    max(4vw, calc((100vw - var(--read-max)) / 2 - 0.8rem))
+  );
+  --dot-ink: color-mix(in srgb, var(--mesh-ink) 14%, transparent);
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  overflow: clip;
+  color: var(--mesh-ink);
+  mask-image: linear-gradient(180deg, #0002 0, #000 16%, #000 88%, #0003 100%);
+}
+.reading-field .paper-dots {
+  mask-image: linear-gradient(
+    90deg,
+    #000 0,
+    transparent var(--rail-span),
+    transparent calc(100% - var(--rail-span)),
+    #000 100%
+  );
+}
+.reading-rail {
+  position: absolute;
+  inset-block: 0;
+  width: min(var(--rail-width), calc(var(--rail-span) + 1.5rem));
+  height: 100%;
+}
+.reading-rail-start {
+  inset-inline-start: 0;
+  mask-image: linear-gradient(90deg, #000 24%, transparent 98%);
+}
+.reading-rail-end {
+  inset-inline-end: 0;
+  mask-image: linear-gradient(270deg, #000 32%, transparent 96%);
+}
+.reading-rail path {
+  fill: none;
+  stroke-width: 0.76;
+  vector-effect: non-scaling-stroke;
+}
+.reading-ruler path {
+  stroke: currentColor;
+  opacity: 0.21;
+}
+.reading-thread path {
+  stroke: currentColor;
+  opacity: 0.19;
+}
+.reading-samples {
+  fill: currentColor;
+  opacity: 0.24;
+}
+.reading-current path {
+  stroke: var(--signal);
+  stroke-width: 1.14;
+  opacity: 0.58;
+}
+.reading-field-marker {
+  position: absolute;
+  inset-inline-start: max(7px, min(2.3vw, 32px));
+  inset-block-start: calc(12% + var(--read, 0) * 76%);
+  width: 4px;
+  height: 4px;
+  background: var(--signal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 18%, transparent);
+}
+
+@media (max-width: 50rem) {
+  .reading-field {
+    --rail-width: 2rem;
+    --rail-span: 2.5rem;
+  }
+  .reading-thread path {
+    opacity: 0.12;
+  }
+  .reading-field-marker {
+    inset-inline-start: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reading-current path {
+    stroke-dasharray: 0.15 0.85;
+    animation: reading-signal 9.5s linear infinite;
+  }
+  .reading-current path:nth-child(2) {
+    animation-delay: -4.7s;
+    opacity: 0.32;
+  }
+  .reading-rail-end .reading-current path {
+    animation-duration: 11.6s;
+  }
+  .reading-samples {
+    animation: reading-dust 6.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes reading-signal {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes reading-dust {
+  from {
+    opacity: 0.17;
+    translate: 0 -5px;
+  }
+  to {
+    opacity: 0.4;
+    translate: 0 8px;
+  }
+}
+
+@media (forced-colors: active), print {
+  .paper-dots,
+  .reading-field {
+    display: none;
+  }
+}

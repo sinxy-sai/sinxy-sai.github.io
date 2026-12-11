@@ -1,0 +1,15 @@
+---
+interface Props {
+  step?: number;
+}
+const { step = 15 } = Astro.props;
+---
+
+<div
+  class="paper-dots"
+  data-paper-dots={step}
+  style={{ "--dot-step": `${step}px` }}
+  aria-hidden="true"
+>
+  <canvas></canvas>
+</div>

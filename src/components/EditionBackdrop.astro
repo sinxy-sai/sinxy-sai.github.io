@@ -1,4 +1,7 @@
 ---
+import PlateRelief from "./PlateRelief.astro";
+import PaperDots from "./PaperDots.astro";
+
 interface Props {
   imprint: string;
 }
@@ -43,7 +46,9 @@ const plate = ink[imprint] ?? ink.posts;
 ---
 
 <div class="edition-backdrop" data-imprint={imprint} aria-hidden="true">
+  {imprint !== "reading" && <PaperDots />}
   <svg
+    class="edition-schematic"
     viewBox="0 0 1440 525"
     preserveAspectRatio="xMidYMin slice"
     focusable="false"
@@ -73,4 +78,5 @@ const plate = ink[imprint] ?? ink.posts;
     </g>
     <path class="edition-fleck" d="M1323 232h6v6h-6zm-1214 166h5v5h-5z"></path>
   </svg>
+  <PlateRelief {imprint} />
 </div>

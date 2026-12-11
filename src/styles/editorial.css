@@ -1,12 +1,4 @@
 /* Technical-paper components layered over the shared layout rules. */
-::view-transition-old(root) {
-  display: none;
-}
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
 .plate-label {
   color: var(--muted-foreground);
   font: 0.73rem/1.4 var(--mono);
@@ -574,7 +566,11 @@
       minmax(0, 1.28fr)
     );
   border-block: 1px solid var(--border);
-  background: color-mix(in srgb, var(--diagram-paper) 62%, transparent);
+  background:
+    linear-gradient(var(--signal), var(--signal)) left top / 8px 1px no-repeat,
+    linear-gradient(var(--strong-border), var(--strong-border)) right bottom /
+      8px 1px no-repeat,
+    color-mix(in srgb, var(--diagram-paper) 62%, transparent);
 }
 .post-facts > div {
   min-width: 0;
@@ -1159,9 +1155,5 @@ a.revision-hash:is(:hover, :focus-visible) {
   }
   .empty-page:has(.empty-links :is(:hover, :focus-visible)) .empty-sheet {
     transform: translateX(6px) skewX(-2deg);
-  }
-  [data-reveal] > .reveal-body {
-    opacity: calc(0.72 + 0.28 * var(--reveal, 1));
-    transform: translateY(calc((1 - var(--reveal, 1)) * 16px));
   }
 }

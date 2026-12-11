@@ -837,18 +837,6 @@ html[data-theme="light"] .theme-sun {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  [data-reveal] > .reveal-body {
-    opacity: calc(0.44 + 0.56 * var(--reveal, 1));
-    transform: translateY(calc((1 - var(--reveal, 1)) * 28px));
-  }
-
-  [data-reveal]:focus-within > .reveal-body {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

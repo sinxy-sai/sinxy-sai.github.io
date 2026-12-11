@@ -5,6 +5,8 @@
 @import "./site.css";
 @import "./editorial.css";
 @import "./imprint.css";
+@import "./motion.css";
+@import "./reading-field.css";
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 

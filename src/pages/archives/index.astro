@@ -63,7 +63,7 @@ const years = Object.entries(
         );
         return (
           <section class="archive-year" aria-labelledby={`archive-${year}`}>
-            <header class="year-banner">
+            <header class="year-banner trace-rule" data-reveal>
               <h2 id={`archive-${year}`}>
                 {year}
                 <span>{yearGroup.length} 篇</span>

@@ -1,5 +1,6 @@
 ---
 import config from "@/config";
+import PaperDots from "@/components/PaperDots.astro";
 import FieldDial from "./FieldDial.astro";
 import FieldStill from "./FieldStill.astro";
 ---
@@ -7,6 +8,7 @@ import FieldStill from "./FieldStill.astro";
 <section class="field-hero" data-field-stage aria-labelledby="field-title">
   <h1 id="field-title" class="sr-only">{config.site.title}</h1>
   <div class="field-viewport" data-field-viewport aria-hidden="true">
+    <PaperDots step={17} />
     <div class="field-register">
       <i></i><i></i><i></i><i></i>
       <span class="field-register-cross"></span>
