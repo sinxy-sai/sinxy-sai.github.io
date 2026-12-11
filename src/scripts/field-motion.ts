@@ -6,6 +6,7 @@ import {
   type FieldPose,
   type Layer,
 } from "./field-geometry";
+import { setupFieldDial } from "./field-dial";
 import { fieldScenes, frameFor, type SceneId } from "./field-scenes";
 import { limitTilt, stationHomeView, wrapHeading } from "./field-station";
 
@@ -30,9 +31,6 @@ function mount() {
   const controls = stage.querySelector<HTMLElement>("[data-field-controls]");
   const readout = stage.querySelector<HTMLElement>("[data-field-readout]");
   const indexLabel = stage.querySelector<HTMLElement>("[data-field-index]");
-  const buttons = [
-    ...stage.querySelectorAll<HTMLButtonElement>("[data-field-select]"),
-  ];
   const pause = stage.querySelector<HTMLButtonElement>("[data-field-pause]");
   const orbitTools = stage.querySelector<HTMLElement>("[data-station-orbit]");
   const orbitPad = stage.querySelector<HTMLElement>("[data-station-pad]");
@@ -70,8 +68,6 @@ function mount() {
   let scroll = 0;
   let paused = false,
     visible = true;
-  let hoverHold = false,
-    focusHold = false;
   let hasPast = false,
     drawn = false;
   let palette: Record<Layer, string> = {
@@ -82,6 +78,17 @@ function mount() {
 
   const moving = () => !paused && !reduced.matches;
   const sceneIndex = () => fieldScenes.findIndex(scene => scene.id === active);
+  const dial = controls
+    ? setupFieldDial(
+        controls,
+        signal,
+        index => select(fieldScenes[index].id),
+        () => {
+          idle = 0;
+          request();
+        }
+      )
+    : undefined;
 
   function request() {
     if (!visible || document.hidden || frame) return;
@@ -92,12 +99,7 @@ function mount() {
     if (!stage) return;
     stage.dataset.fieldScene = active;
     if (orbitTools) orbitTools.hidden = active !== "station";
-    buttons.forEach(button =>
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.fieldSelect === active)
-      )
-    );
+    dial?.sync(sceneIndex());
     if (indexLabel)
       indexLabel.textContent = `${String(sceneIndex() + 1).padStart(2, "0")} / ${String(fieldScenes.length).padStart(2, "0")}`;
     if (pause) {
@@ -167,20 +169,12 @@ function mount() {
     const dt = live ? Math.min(0.066, duration / 1000) : 0;
     frameAt = live ? now : 0;
     age += dt;
-    if (
-      live &&
-      !hoverHold &&
-      !focusHold &&
-      !orbitFocus &&
-      !drag &&
-      age >= ENTRANCE
-    ) {
+    if (live && !dial?.held() && !orbitFocus && !drag && age >= ENTRANCE) {
       idle += dt;
       if (idle >= DWELL)
         select(fieldScenes[(sceneIndex() + 1) % fieldScenes.length].id, true);
     }
-    // A hovered scene button holds the slideshow, not the camera. The scan
-    // still assembles at a fixed angle before the idle turn starts.
+    // The station scan assembles at a fixed angle before its own turn starts.
     if (
       live &&
       active === "station" &&
@@ -499,56 +493,6 @@ function mount() {
     request();
   }
 
-  function releaseHold() {
-    if (!hoverHold && !focusHold) idle = 0;
-    request();
-  }
-
-  buttons.forEach(button => {
-    const id = button.dataset.fieldSelect as SceneId;
-    button.addEventListener(
-      "pointerenter",
-      event => {
-        if (event.pointerType === "touch") return;
-        hoverHold = true;
-        select(id);
-      },
-      { signal }
-    );
-    button.addEventListener(
-      "focus",
-      () => {
-        if (!button.matches(":focus-visible")) return;
-        focusHold = true;
-        select(id);
-      },
-      { signal }
-    );
-    button.addEventListener("click", () => select(id), { signal });
-  });
-  controls?.addEventListener(
-    "pointerleave",
-    event => {
-      if (event.pointerType === "touch") return;
-      hoverHold = false;
-      releaseHold();
-    },
-    { signal }
-  );
-  controls?.addEventListener(
-    "focusout",
-    event => {
-      if (
-        event.relatedTarget instanceof Node &&
-        controls.contains(event.relatedTarget)
-      )
-        return;
-      focusHold = false;
-      releaseHold();
-    },
-    { signal }
-  );
-
   pause?.addEventListener(
     "click",
     () => {
@@ -637,6 +581,7 @@ function mount() {
 
   unmount = () => {
     stopOrbit();
+    dial?.cancel();
     controller.abort();
     viewportObserver.disconnect();
     paletteObserver.disconnect();

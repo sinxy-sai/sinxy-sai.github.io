@@ -6,7 +6,7 @@
   --field-ink: #34372e;
   --field-guide: #706f60;
   --field-signal: var(--signal);
-  --field-tail: 5.8rem;
+  --field-tail: 7.15rem;
   position: relative;
   isolation: isolate;
   display: grid;
@@ -351,45 +351,120 @@
 }
 
 .field-controls {
+  --dial-size: clamp(4.75rem, 6.6vw, 5.5rem);
   grid-area: modes;
   justify-self: end;
   min-width: 0;
 }
 .field-controls:not([hidden]) {
   display: flex;
-  align-items: stretch;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
 }
-.field-controls button {
-  min-inline-size: 44px;
-  min-height: 44px;
-  padding-inline: 0.44rem;
-  font-size: 0.74rem;
+.field-dial {
+  --dial-angle: 0deg;
+  display: grid;
+  inline-size: var(--dial-size);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--field-guide);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.field-dial[data-dial-grip] {
+  cursor: grabbing;
+}
+.field-dial svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.field-dial-bed {
+  fill: var(--surface-raised);
+  stroke: var(--strong-border);
+}
+.field-dial-recess {
+  fill: var(--background);
+  stroke: var(--border);
+}
+.field-dial:is(:hover, :focus-visible, [data-dial-grip]) .field-dial-bed {
+  stroke: var(--field-guide);
+}
+.field-dial-rotor {
+  transform: rotate(var(--dial-angle));
+  transform-box: view-box;
+  transform-origin: 48px 49px;
+}
+.field-dial-tooth,
+.field-dial-spokes,
+.field-dial-slot {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.8;
+}
+.field-dial-tooth {
+  opacity: 0.6;
+}
+.field-dial-tooth.is-major {
+  stroke-width: 1.25;
+  opacity: 1;
+}
+.field-dial-spokes {
+  opacity: 0.38;
+  stroke-dasharray: 1.8 2;
+}
+.field-dial-glyph {
   color: var(--muted-foreground);
+  transform: rotate(calc(var(--dial-angle) * -1));
+  transform-box: fill-box;
+  transform-origin: center;
 }
-.field-controls button:is(:hover, :focus-visible) {
+.field-dial-glyph circle,
+.field-dial-hub {
+  fill: var(--surface);
+  stroke: var(--border);
+}
+.field-dial-glyph path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.07;
+}
+.field-dial-glyph[data-current] {
   color: var(--accent);
-  background: var(--surface);
 }
-.field-controls [aria-pressed="true"] {
-  color: var(--accent);
-  box-shadow: inset 0 -1px var(--signal);
+.field-dial-glyph[data-current] circle {
+  fill: color-mix(in srgb, var(--signal) 12%, var(--background));
+  stroke: var(--signal);
 }
-.field-scene-button {
-  position: relative;
+.field-dial-needle {
+  fill: var(--signal);
 }
-.field-scene-button[aria-pressed="true"]::after {
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  content: "";
-  background: var(--signal);
-  transform: scaleX(var(--field-cycle, 0));
-  transform-origin: left;
+.field-dial-progress {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 1.35;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--field-cycle, 0));
 }
 .field-pause:not([hidden]) {
   display: grid;
+  min-inline-size: 44px;
+  min-block-size: 44px;
   place-items: center;
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
+}
+.field-pause:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--surface);
+}
+.field-pause[aria-pressed="true"] {
+  color: var(--accent);
 }
 .field-pause svg {
   width: 1rem;
@@ -397,6 +472,9 @@
   fill: none;
   stroke: currentColor;
   stroke-width: 1.4;
+}
+.field-pause:active svg {
+  transform: scale(0.88);
 }
 .field-pause [data-play-icon],
 .field-pause[aria-pressed="true"] [data-pause-icon] {
@@ -408,25 +486,34 @@
 
 @media (max-width: 49rem) {
   .field-hero {
-    --field-tail: 7.15rem;
+    --field-tail: 9.55rem;
   }
   .field-bottom {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "article" "modes";
+    grid-template-areas: "modes" "article";
     justify-items: center;
-    gap: 0.48rem;
+    gap: 0.42rem;
+    padding-block: 0.24rem 0.65rem;
   }
   .field-seam {
+    grid-area: article;
     position: absolute;
-    inset: 1.85rem var(--site-gutter) auto;
+    inset: 50% 0 auto;
     height: 7px;
   }
   .field-seam::after {
     border-radius: 1px;
   }
   .field-controls {
+    --dial-size: 4.85rem;
+    position: relative;
     justify-self: center;
-    justify-content: center;
+  }
+  .field-pause {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: calc(100% + 0.6rem);
+    transform: translateY(-50%);
   }
 }
 @media (max-width: 649px) {
@@ -469,6 +556,21 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .field-dial:not([data-dial-grip]) .field-dial-rotor {
+    transition: transform 380ms cubic-bezier(0.23, 1.32, 0.53, 1);
+  }
+  .field-dial:not([data-dial-grip]) .field-dial-glyph {
+    transition:
+      transform 380ms cubic-bezier(0.23, 1.32, 0.53, 1),
+      color 140ms;
+  }
+  .field-dial-bed,
+  .field-dial-glyph circle {
+    transition:
+      color 140ms,
+      fill 140ms,
+      stroke 140ms;
+  }
   .field-cta svg {
     transition: transform 260ms var(--out-quart);
   }

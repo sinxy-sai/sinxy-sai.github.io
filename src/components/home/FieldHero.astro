@@ -1,6 +1,6 @@
 ---
 import config from "@/config";
-import { fieldScenes } from "@/scripts/field-scenes";
+import FieldDial from "./FieldDial.astro";
 import FieldStill from "./FieldStill.astro";
 ---
 
@@ -62,46 +62,13 @@ import FieldStill from "./FieldStill.astro";
   </div>
   <div class="field-bottom site-wide">
     <div class="field-seam" aria-hidden="true"></div>
+    <FieldDial />
     <a class="field-cta" href="#articles" data-astro-reload>
       <span>阅读文章</span>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
         ><path d="M12 4v14m-5-5 5 5 5-5"></path></svg
       >
     </a>
-    <div
-      class="field-controls"
-      data-field-controls
-      hidden
-      role="group"
-      aria-label="开屏场景与动效控制"
-    >
-      {
-        fieldScenes.map(({ id, label, detail }, index) => (
-          <button
-            type="button"
-            class="field-scene-button"
-            data-field-select={id}
-            aria-label={detail}
-            aria-pressed={index === 0 ? "true" : "false"}
-          >
-            {label}
-          </button>
-        ))
-      }
-      <button
-        type="button"
-        class="field-pause"
-        data-field-pause
-        aria-pressed="false"
-        aria-label="暂停开屏动效"
-      >
-        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"
-          ><path d="M7 5v10m6-10v10" data-pause-icon></path><path
-            d="m7 5 8 5-8 5z"
-            data-play-icon></path></svg
-        >
-      </button>
-    </div>
   </div>
 </section>
 
