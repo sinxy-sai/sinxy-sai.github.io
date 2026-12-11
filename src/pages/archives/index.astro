@@ -39,6 +39,9 @@ const publishDate = (post: CollectionEntry<"posts">) =>
   dayjs(post.data.pubDatetime).tz(
     resolveTimezone(post.data.timezone ?? config.site.timezone)
   );
+const years = Object.entries(
+  getPostsByGroupCondition(filteredPosts, post => publishDate(post).year())
+).sort(([a], [b]) => Number(b) - Number(a));
 ---
 
 <Layout title={`${t.pages.archivesTitle} | ${config.site.title}`}>
@@ -46,38 +49,67 @@ const publishDate = (post: CollectionEntry<"posts">) =>
 
   <Breadcrumb />
 
-  <Main pageTitle={t.pages.archivesTitle} pageDesc={t.pages.archivesDesc}>
+  <Main
+    pageTitle={t.pages.archivesTitle}
+    pageDesc={t.pages.archivesDesc}
+    pageMeta={`${filteredPosts.length} 篇`}
+    pageIndex="03 / 时间索引"
+  >
     {
-      Object.entries(
-        getPostsByGroupCondition(filteredPosts, post =>
-          publishDate(post).year()
-        )
-      )
-        .sort(([yearA], [yearB]) => Number(yearB) - Number(yearA))
-        .map(([year, yearGroup]) => (
-          <div>
-            <span class="text-2xl font-bold">{year}</span>{" "}
-            <sup class="text-muted-foreground text-sm">{yearGroup.length}</sup>
-            {Object.entries(
-              getPostsByGroupCondition(
-                yearGroup,
-                post => publishDate(post).month() + 1
-              )
-            )
+      years.map(([year, yearGroup]) => {
+        const byMonth = getPostsByGroupCondition(
+          yearGroup,
+          post => publishDate(post).month() + 1
+        );
+        return (
+          <section class="archive-year" aria-labelledby={`archive-${year}`}>
+            <header class="year-banner">
+              <h2 id={`archive-${year}`}>
+                {year}
+                <span>{yearGroup.length} 篇</span>
+              </h2>
+              <ol class="archive-timeline" aria-label={`${year} 年月份刻度`}>
+                {Array.from({ length: 12 }, (_, i) => {
+                  const month = i + 1;
+                  const group = byMonth[month];
+                  const text = String(month).padStart(2, "0");
+                  return (
+                    <li>
+                      {group ? (
+                        <a
+                          href={`#archive-${year}-${month}`}
+                          data-astro-reload
+                          aria-label={`${month}月，${group.length}篇`}
+                        >
+                          <i />
+                          {text}
+                        </a>
+                      ) : (
+                        <span aria-label={`${month}月，无文章`}>
+                          <i />
+                          {text}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </header>
+            {Object.entries(byMonth)
               .sort(([monthA], [monthB]) => Number(monthB) - Number(monthA))
               .map(([month, monthGroup]) => (
-                <div class="flex flex-col sm:flex-row">
-                  <div class="mt-6 min-w-36 text-lg sm:my-6">
-                    <span class="font-bold">
-                      {monthFormatter.format(
-                        new Date(2000, Number(month) - 1, 1)
-                      )}
-                    </span>{" "}
-                    <sup class="text-muted-foreground text-xs">
-                      {monthGroup.length}
-                    </sup>
-                  </div>
-                  <ul>
+                <div
+                  class="archive-month"
+                  id={`archive-${year}-${month}`}
+                  tabindex="-1"
+                >
+                  <h3>
+                    {monthFormatter.format(
+                      new Date(2000, Number(month) - 1, 1)
+                    )}
+                    <span>{monthGroup.length} 篇</span>
+                  </h3>
+                  <ul class="story-list" role="list">
                     {monthGroup
                       .sort(
                         (a, b) =>
@@ -89,13 +121,14 @@ const publishDate = (post: CollectionEntry<"posts">) =>
                           )
                       )
                       .map(data => (
-                        <Card {...data} />
+                        <Card {...data} compact variant="h4" />
                       ))}
                   </ul>
                 </div>
               ))}
-          </div>
-        ))
+          </section>
+        );
+      })
     }
   </Main>
 

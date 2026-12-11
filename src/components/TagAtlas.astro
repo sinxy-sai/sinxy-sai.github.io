@@ -1,0 +1,208 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { slugifyAll } from "@/utils/slugify";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+
+interface Props {
+  tags: { tag: string; tagName: string }[];
+  posts: CollectionEntry<"posts">[];
+  locale: string;
+}
+const { tags, posts, locale } = Astro.props;
+const articles = getSortedPosts(posts)
+  .slice(0, 5)
+  .map((entry, i) => ({
+    key: `post-${i}`,
+    entry,
+    tags: slugifyAll(entry.data.tags),
+    url: getPostUrl(entry.id, entry.filePath, locale),
+  }));
+const usedTags = new Set(articles.flatMap(post => post.tags));
+const left = tags
+  .filter(({ tag }) => usedTags.has(tag))
+  .slice(0, 8)
+  .map((tag, i) => ({ ...tag, key: `tag-${tag.tag}`, y: 80 + i * 47 }));
+const height = Math.max(278, 109 + (left.length - 1) * 47);
+const right = articles.map((post, i) => ({
+  ...post,
+  y:
+    articles.length === 1
+      ? (height + 20) / 2
+      : 96 + i * ((height - 150) / (articles.length - 1)),
+}));
+const marks = Array.from({ length: 23 }, (_, i) => i);
+---
+
+{
+  left.length > 0 && (
+    <figure class="tag-atlas" data-tag-atlas>
+      <figcaption class="atlas-caption">
+        <div>
+          <>
+            <p class="plate-label">关系图 / 最近文章</p>
+            <h2>主题与文章</h2>
+          </>
+        </div>
+      </figcaption>
+      <svg
+        class="atlas-graph"
+        viewBox={`0 0 720 ${height}`}
+        role="group"
+        aria-label="最近文章的标签连线图"
+        focusable="false"
+      >
+        <g class="atlas-grid" aria-hidden="true">
+          {marks.map(i => (
+            <path d={`M${36 + i * 29} 47V${height - 18}`} />
+          ))}
+          {left.map(({ y }) => (
+            <path d={`M36 ${y}H676`} />
+          ))}
+        </g>
+        <g class="atlas-column-labels" aria-hidden="true">
+          <>
+            <text x="47" y="34">
+              标 签
+            </text>
+            <text x="513" y="34">
+              文 章
+            </text>
+          </>
+        </g>
+        <g class="atlas-paths" aria-hidden="true">
+          {left.flatMap(tag =>
+            right
+              .filter(post => post.tags.includes(tag.tag))
+              .map(post => (
+                <path
+                  data-atlas-edge={`${tag.key} ${post.key}`}
+                  d={`M235 ${tag.y}C348 ${tag.y} 381 ${post.y} 500 ${post.y}`}
+                />
+              ))
+          )}
+        </g>
+        {left.map(({ tag, tagName, key, y }) => (
+          <a
+            class="atlas-node"
+            href={getRelativeLocaleUrl(locale, `tags/${tag}/`)}
+            data-atlas-key={key}
+            aria-label={`标签 ${tagName}`}
+          >
+            <rect x="41" y={y - 18} width="194" height="36" />
+            <text x="54" y={y + 5}>
+              #{tagName.length > 19 ? tagName.slice(0, 18) + "…" : tagName}
+            </text>
+            <circle cx="235" cy={y} r="4" />
+          </a>
+        ))}
+        {right.map(({ entry, key, y, url }, i) => (
+          <a
+            class="atlas-node atlas-article"
+            href={url}
+            data-atlas-key={key}
+            aria-label={entry.data.title}
+          >
+            <rect x="500" y={y - 18} width="177" height="36" />
+            <text x="513" y={y + 5}>
+              {String(i + 1).padStart(2, "0")} /{" "}
+              {entry.data.title.split(/[｜|]/)[0].slice(0, 11)}
+            </text>
+            <circle cx="500" cy={y} r="4" />
+          </a>
+        ))}
+      </svg>
+      <ul class="atlas-compact" aria-label="近期文章与标签">
+        {right.map(({ entry, url, tags: related }) => (
+          <li>
+            <a href={url}>{entry.data.title}</a>
+            <span>
+              {left
+                .filter(tag => related.includes(tag.tag))
+                .map(tag => tag.tagName)
+                .join(" / ")}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </figure>
+  )
+}
+
+<script>
+  let cleanup: (() => void) | undefined;
+  document.addEventListener("astro:page-load", () => {
+    cleanup?.();
+    const atlas = document.querySelector<HTMLElement>("[data-tag-atlas]");
+    if (!atlas) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    cleanup = () => controller.abort();
+    const nodes = [
+      ...document.querySelectorAll<SVGElement | HTMLElement>(
+        "[data-atlas-key]"
+      ),
+    ];
+    const edges = [
+      ...atlas.querySelectorAll<SVGPathElement>("[data-atlas-edge]"),
+    ];
+    let hovered: string | undefined;
+    let focused: string | undefined;
+
+    function highlight() {
+      const key = focused ?? hovered;
+      const linked = new Set<string>();
+      for (const edge of edges) {
+        const endpoints = edge.dataset.atlasEdge?.split(" ") ?? [];
+        const active = !!key && endpoints.includes(key);
+        edge.classList.toggle("atlas-active", active);
+        if (active) endpoints.forEach(endpoint => linked.add(endpoint));
+      }
+      atlas?.classList.toggle("atlas-filtered", linked.size > 0);
+      nodes.forEach(node =>
+        node.classList.toggle(
+          "atlas-active",
+          linked.has(node.dataset.atlasKey ?? "")
+        )
+      );
+    }
+
+    for (const node of nodes) {
+      const key = node.dataset.atlasKey;
+      node.addEventListener(
+        "pointerenter",
+        () => {
+          hovered = key;
+          highlight();
+        },
+        { signal }
+      );
+      node.addEventListener(
+        "pointerleave",
+        () => {
+          hovered = undefined;
+          highlight();
+        },
+        { signal }
+      );
+      node.addEventListener(
+        "focus",
+        () => {
+          focused = key;
+          highlight();
+        },
+        { signal }
+      );
+      node.addEventListener(
+        "blur",
+        () => {
+          focused = undefined;
+          highlight();
+        },
+        { signal }
+      );
+    }
+  });
+  document.addEventListener("astro:before-swap", () => cleanup?.());
+</script>

@@ -1,0 +1,483 @@
+.field-home {
+  flex: 1;
+}
+
+.field-hero {
+  --field-ink: #34372e;
+  --field-guide: #706f60;
+  --field-signal: var(--signal);
+  --field-tail: 5.8rem;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: clamp(28rem, calc(100svh - var(--masthead) - 0.55rem), 61rem);
+  background: var(--background);
+}
+
+[data-theme="dark"] .field-hero {
+  --field-ink: #f0ecdc;
+  --field-guide: #9e9e89;
+}
+
+.field-viewport {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 var(--field-tail);
+  color: var(--field-guide);
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+  background:
+    radial-gradient(
+      ellipse at 50% 52%,
+      color-mix(in srgb, var(--field-guide) 13%, transparent),
+      transparent 57%
+    ),
+    linear-gradient(
+      159deg,
+      transparent 32%,
+      color-mix(in srgb, var(--strong-border) 9%, transparent) 32.1%,
+      transparent 76%
+    );
+  mask-image: linear-gradient(180deg, #000 0%, #000 92%, transparent);
+}
+
+.field-viewport::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background:
+    radial-gradient(
+        circle,
+        color-mix(in srgb, var(--field-guide) 26%, transparent) 0.65px,
+        transparent 0.82px
+      )
+      center / 17px 17px,
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(100% / 12 - 1px),
+      color-mix(in srgb, var(--field-guide) 8%, transparent)
+        calc(100% / 12 - 1px) calc(100% / 12)
+    );
+  mask-image: linear-gradient(
+    180deg,
+    transparent,
+    black 19%,
+    black 73%,
+    transparent
+  );
+}
+
+.field-register {
+  position: absolute;
+  pointer-events: none;
+  inset: 12% clamp(1.4rem, 6.2vw, 7rem) 7%;
+  color: var(--field-guide);
+  opacity: calc(
+    (0.58 + 0.42 * var(--field-boot, 1)) * (1 - var(--field-travel, 0) * 0.43)
+  );
+  background:
+    linear-gradient(to right, currentColor 50%, transparent 50%) center top/7px
+      1px repeat-x,
+    linear-gradient(to right, currentColor 50%, transparent 50%) center
+      bottom/7px 1px repeat-x;
+}
+
+.field-register > i {
+  position: absolute;
+  width: clamp(0.55rem, 1.45vw, 1.37rem);
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+}
+.field-register > i:nth-child(1) {
+  inset: -1px auto auto -1px;
+  border-inline-end: 0;
+  border-block-end: 0;
+}
+.field-register > i:nth-child(2) {
+  inset: -1px -1px auto auto;
+  border-inline-start: 0;
+  border-block-end: 0;
+}
+.field-register > i:nth-child(3) {
+  inset: auto auto -1px -1px;
+  border-inline-end: 0;
+  border-block-start: 0;
+}
+.field-register > i:nth-child(4) {
+  inset: auto -1px -1px auto;
+  border-inline-start: 0;
+  border-block-start: 0;
+}
+[data-field-pulsing] .field-register > i {
+  border-color: var(--field-signal);
+}
+.field-register-cross {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background:
+    linear-gradient(currentColor, currentColor) center/1px 100% no-repeat,
+    linear-gradient(currentColor, currentColor) center/100% 1px no-repeat;
+  opacity: 0.64;
+}
+.field-register-cross:nth-of-type(1) {
+  inset: 22% auto auto 16%;
+}
+.field-register-cross:nth-of-type(2) {
+  inset: 44% 9% auto auto;
+}
+.field-register-cross:nth-of-type(3) {
+  inset: auto 17% 16% auto;
+}
+
+.field-stamp {
+  position: absolute;
+  inset: 16% auto auto clamp(1.65rem, 7.1vw, 8rem);
+  display: flex;
+  width: clamp(2.4rem, 6vw, 5.3rem);
+  color: var(--field-guide);
+  opacity: calc(0.37 + var(--field-boot, 1) * 0.34);
+}
+.field-stamp svg {
+  width: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.75;
+}
+.field-stamp svg circle {
+  fill: var(--signal);
+  stroke: none;
+}
+.field-readout {
+  position: absolute;
+  z-index: 1;
+  inset: 15% clamp(1.7rem, 7.1vw, 8rem) auto auto;
+  color: var(--accent);
+  letter-spacing: 0.07em;
+  font: 0.69rem/1.5 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.field-plate-id {
+  position: absolute;
+  z-index: 1;
+  inset: 23% auto auto clamp(1.65rem, 7.1vw, 8rem);
+  color: var(--muted-foreground);
+  letter-spacing: 0.11em;
+  font: 0.67rem/1.4 var(--mono);
+}
+[data-field-scene="station"] .field-viewport {
+  cursor: grab;
+  user-select: none;
+}
+[data-station-dragging] :is(.field-viewport, .field-orbit-pad) {
+  cursor: grabbing;
+}
+
+.field-orbit-tools:not([hidden]) {
+  position: absolute;
+  z-index: 2;
+  inset: auto clamp(1.4rem, 7.1vw, 8rem) calc(var(--field-tail) + 0.74rem) auto;
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--strong-border);
+  background: var(--background);
+}
+.field-orbit-tools :is(.field-orbit-pad, .field-orbit-reset) {
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  color: var(--foreground);
+}
+.field-orbit-pad {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.field-orbit-reset {
+  border-inline-start: 1px solid var(--border);
+}
+.field-orbit-tools
+  :is(.field-orbit-pad, .field-orbit-reset):is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--surface);
+}
+.field-orbit-tools svg {
+  width: 1.18rem;
+  height: 1.18rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  pointer-events: none;
+}
+.field-orbit-tools .field-orbit-pad svg {
+  width: 1.48rem;
+  height: 1.48rem;
+}
+.field-orbit-needle {
+  fill: var(--signal);
+  stroke: none;
+  transform: rotate(var(--station-heading, 0deg));
+  transform-origin: 14px 14px;
+}
+
+.field-drawing,
+.field-still {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.field-drawing,
+.field-still-portrait {
+  display: none;
+}
+[data-field-ready] .field-drawing {
+  display: block;
+}
+[data-field-ready] .field-still {
+  display: none;
+}
+.field-scan {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+  inset: 0 6.2vw;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--field-signal) 9%, transparent) calc(100% - 1px),
+    color-mix(in srgb, var(--field-signal) 57%, transparent) 100%
+  );
+  height: 12%;
+  opacity: calc(1 - var(--field-boot, 1) * 0.74);
+  transform: translateY(calc((var(--field-boot, 1) * 6.7 + 0.37) * 100%));
+}
+[data-field-boot="assembling"] .field-scan {
+  display: block;
+}
+
+.field-bottom {
+  position: relative;
+  align-self: end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "line article modes";
+  align-items: center;
+  column-gap: clamp(0.5rem, 2vw, 1.45rem);
+  padding-block: 0.6rem 1.14rem;
+}
+
+.field-seam {
+  grid-area: line;
+  position: relative;
+  block-size: 12px;
+  background:
+    linear-gradient(var(--border), var(--border)) center top/100% 1px no-repeat,
+    repeating-linear-gradient(90deg, var(--border) 0 1px, transparent 1px 16px)
+      left top/100% 5px no-repeat;
+}
+.field-seam::before {
+  position: absolute;
+  inset: 0 0 auto;
+  content: "";
+  height: 1px;
+  background: var(--signal);
+  transform-origin: left;
+  transform: scaleX(var(--field-travel, 0));
+}
+.field-seam::after {
+  position: absolute;
+  top: -1px;
+  inset-inline-end: 0;
+  content: "";
+  width: 5px;
+  height: 5px;
+  background: var(--signal);
+}
+
+.field-cta {
+  grid-area: article;
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-width: clamp(8.7rem, 17vw, 11.4rem);
+  align-items: stretch;
+  min-height: 52px;
+  border: 1px solid var(--foreground);
+  background: var(--foreground);
+  color: var(--background);
+  font-size: clamp(0.92rem, 1.25vw, 1.06rem);
+  font-weight: 740;
+}
+.field-cta span {
+  display: grid;
+  place-items: center;
+  padding: 0.3em 0.72em;
+}
+.field-cta svg {
+  box-sizing: content-box;
+  width: 1.13rem;
+  height: 1.13rem;
+  align-self: center;
+  padding: 0.65rem;
+  margin: 0.2rem 0.22rem;
+  stroke: var(--accent-foreground);
+  background: var(--accent);
+  stroke-width: 1.7;
+  fill: none;
+}
+.field-cta::after {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  inset: auto 0 -4px;
+  height: 1px;
+  background: var(--signal);
+  transform: scaleX(var(--field-boot, 1));
+  transform-origin: left;
+}
+[data-theme="dark"] .field-cta {
+  background: var(--surface-raised);
+  color: var(--foreground);
+  border-color: var(--strong-border);
+}
+.field-cta:is(:hover, :focus-visible) {
+  border-color: var(--signal);
+}
+
+.field-controls {
+  grid-area: modes;
+  justify-self: end;
+  min-width: 0;
+}
+.field-controls:not([hidden]) {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+.field-controls button {
+  min-inline-size: 44px;
+  min-height: 44px;
+  padding-inline: 0.44rem;
+  font-size: 0.74rem;
+  color: var(--muted-foreground);
+}
+.field-controls button:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--surface);
+}
+.field-controls [aria-pressed="true"] {
+  color: var(--accent);
+  box-shadow: inset 0 -1px var(--signal);
+}
+.field-scene-button {
+  position: relative;
+}
+.field-scene-button[aria-pressed="true"]::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  content: "";
+  background: var(--signal);
+  transform: scaleX(var(--field-cycle, 0));
+  transform-origin: left;
+}
+.field-pause:not([hidden]) {
+  display: grid;
+  place-items: center;
+}
+.field-pause svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+.field-pause [data-play-icon],
+.field-pause[aria-pressed="true"] [data-pause-icon] {
+  display: none;
+}
+.field-pause[aria-pressed="true"] [data-play-icon] {
+  display: block;
+}
+
+@media (max-width: 49rem) {
+  .field-hero {
+    --field-tail: 7.15rem;
+  }
+  .field-bottom {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "article" "modes";
+    justify-items: center;
+    gap: 0.48rem;
+  }
+  .field-seam {
+    position: absolute;
+    inset: 1.85rem var(--site-gutter) auto;
+    height: 7px;
+  }
+  .field-seam::after {
+    border-radius: 1px;
+  }
+  .field-controls {
+    justify-self: center;
+    justify-content: center;
+  }
+}
+@media (max-width: 649px) {
+  .field-still-portrait {
+    display: block;
+  }
+  .field-still-landscape,
+  [data-field-ready] .field-still-portrait {
+    display: none;
+  }
+  .field-register {
+    inset-block: 10% 8%;
+  }
+  .field-stamp {
+    inset-block-start: 12.2%;
+  }
+  .field-readout {
+    inset-block-start: 11.6%;
+  }
+  .field-plate-id {
+    inset-block-start: 17.4%;
+  }
+  .field-orbit-tools:not([hidden]) {
+    inset-inline-end: var(--site-gutter);
+    inset-block-end: calc(var(--field-tail) + 0.38rem);
+  }
+  .field-register-cross:nth-of-type(1) {
+    inset: 39% auto auto 4%;
+  }
+  .field-register-cross:nth-of-type(2) {
+    inset: 58% 4% auto auto;
+  }
+  .field-register-cross:nth-of-type(3) {
+    display: none;
+  }
+}
+@media (max-height: 440px) and (min-width: 650px) {
+  .field-hero {
+    min-block-size: 26rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .field-cta svg {
+    transition: transform 260ms var(--out-quart);
+  }
+  .field-cta:is(:hover, :focus-visible) svg {
+    transform: translateY(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .field-scan {
+    display: none !important;
+  }
+}

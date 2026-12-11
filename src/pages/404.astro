@@ -2,7 +2,8 @@
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import LinkButton from "@/components/LinkButton.astro";
+import IconArrowLeft from "@/assets/icons/IconArrowLeft.svg";
+import IconSearch from "@/assets/icons/IconSearch.svg";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
@@ -14,21 +15,45 @@ const t = useTranslations(locale);
 <Layout title={`${t.notFound.title} | ${config.site.title}`}>
   <Header />
 
-  <main
-    id="main-content"
-    class="app-layout my-1 flex flex-1 items-center justify-center"
-  >
-    <div class="mb-14 flex flex-col items-center justify-center">
-      <h1 class="text-accent text-9xl font-bold">404</h1>
-      <span aria-hidden="true"> ¯\_(ツ)_/¯ </span>
-      <p class="mt-4 text-2xl sm:text-3xl">{t.notFound.message}</p>
-      <LinkButton
-        href={getRelativeLocaleUrl(locale, "")}
-        class="my-6 text-lg underline decoration-dashed underline-offset-8"
-      >
-        {t.notFound.goHome}
-      </LinkButton>
+  <main id="main-content" tabindex="-1" class="app-layout empty-page">
+    <div class="empty-message">
+      <p class="empty-code" aria-hidden="true">404</p>
+      <h1 class="page-title">{t.notFound.message}</h1>
+      <div class="empty-links">
+        <a href={getRelativeLocaleUrl(locale, "")}>
+          <IconArrowLeft aria-hidden="true" />{t.notFound.goHome}
+        </a>
+        {
+          config.features.search === "pagefind" && (
+            <a href={getRelativeLocaleUrl(locale, "search")}>
+              <IconSearch aria-hidden="true" />
+              搜索文章
+            </a>
+          )
+        }
+      </div>
     </div>
+    <figure class="empty-plate" aria-hidden="true">
+      <figcaption class="plate-label">状态 / 路径缺失</figcaption>
+      <svg viewBox="0 0 420 260" focusable="false">
+        <path
+          class="empty-grid"
+          d="M25 35H395M25 80H395M25 125H395M25 170H395M25 215H395M25 35v180m46-180v180m46-180v180m46-180v180m46-180v180m46-180v180m46-180v180m46-180v180m48-180v180"
+        ></path>
+        <g class="empty-sheet">
+          <path
+            d="m64 160 73-66 70 32-73 67Zm0-25 73-66 70 32-73 67Zm0-25 73-66 70 32-73 67Zm0 0v50m70-17v50m73-117v50"
+          ></path>
+          <path
+            d="m207 126 44 22m29-22 72-63m-72 88 72-63m-72 88 72-63m0-50v50"
+            stroke-dasharray="4 5"></path>
+          <path
+            class="empty-signal"
+            d="M246 119h24v24h-24zm12-9v-9m0 59v-9m-21-20h-8m59 0h-8"></path>
+        </g>
+        <text x="395" y="242" text-anchor="end">404 / NOT FOUND</text>
+      </svg>
+    </figure>
   </main>
 
   <Footer />

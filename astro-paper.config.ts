@@ -7,7 +7,6 @@ export default defineAstroPaperConfig({
     description: "从一个可复现的问题出发，读框架内核，记计算机基础。",
     author: "sinxy-sai",
     profile: "https://github.com/sinxy-sai",
-    ogImage: "notes-og.png",
     lang: "zh-CN",
     timezone: "Asia/Shanghai",
     dir: "ltr",

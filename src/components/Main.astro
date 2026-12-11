@@ -5,10 +5,18 @@ import config from "@/config";
 type Props = {
   pageTitle: string | [string, string];
   pageDesc?: string;
+  pageMeta?: string;
+  pageIndex?: string;
   class?: string;
 };
 
-const { pageTitle, pageDesc, class: className } = Astro.props;
+const {
+  pageTitle,
+  pageDesc,
+  pageMeta,
+  pageIndex,
+  class: className,
+} = Astro.props;
 
 const locale = Astro.currentLocale ?? config.site.lang;
 const backUrl = config.features.showBackButton
@@ -17,13 +25,36 @@ const backUrl = config.features.showBackButton
 ---
 
 <main
-  data-backUrl={backUrl}
+  data-backurl={backUrl}
   id="main-content"
-  class:list={["app-layout pb-4", className]}
+  tabindex="-1"
+  class:list={["app-layout page-body", className]}
 >
-  <h1 class="text-2xl font-semibold sm:text-3xl">{pageTitle}</h1>
-  <p class="mt-2 mb-6 italic">{pageDesc}</p>
-  <slot />
+  <header class="page-head">
+    <div>
+      {
+        pageIndex && (
+          <p class="plate-label page-index">
+            <i />
+            {pageIndex}
+          </p>
+        )
+      }
+      <h1 class="page-title">{pageTitle}</h1>
+      {pageDesc && <p class="page-dek">{pageDesc}</p>}
+    </div>
+    <div class="page-calibration">
+      <svg viewBox="0 0 132 38" aria-hidden="true" focusable="false"
+        ><path
+          d="M0 19h132M15 10v18m18-14v10m18-14v18m18-14v10m18-14v18m18-14v10m18-14v18"
+        ></path><rect x="102.5" y="16.5" width="5" height="5"></rect></svg
+      >
+      {pageMeta && <span class="page-meta">{pageMeta}</span>}
+    </div>
+  </header>
+  <div class="page-content">
+    <slot />
+  </div>
 </main>
 
 <script>
@@ -32,7 +63,14 @@ const backUrl = config.features.showBackButton
       document.querySelector("#main-content");
     const backUrl = mainContent?.dataset?.backurl;
     if (backUrl) {
-      sessionStorage.setItem("backUrl", backUrl);
+      try {
+        sessionStorage.setItem(
+          "backUrl",
+          backUrl === location.pathname ? backUrl + location.search : backUrl
+        );
+      } catch {
+        // The destination itself remains usable without session storage.
+      }
     }
   });
 </script>

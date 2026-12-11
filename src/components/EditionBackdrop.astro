@@ -1,0 +1,76 @@
+---
+interface Props {
+  imprint: string;
+}
+const { imprint } = Astro.props;
+const sequence = (total: number) => Array.from({ length: total }, (_, i) => i);
+
+const ink: Record<string, string[]> = {
+  posts: sequence(15).map(
+    i => `M${1010 + i * 22} 12v${42 + (i % 4) * 17}l-132 146v39`
+  ),
+  tags: sequence(14).map(
+    i =>
+      `M${846 + (i % 3) * 25} ${42 + i * 20}C${1062 + i * 10} ${38 + i * 17}, ${1109 + i * 4} ${267 - i * 7}, 1352 ${141 + i * 8}`
+  ),
+  archives: sequence(13).map(
+    i => `M${927 + i * 36} 140v${i % 3 === 0 ? 64 : 23}m-4 13h8`
+  ),
+  search: sequence(13).map(i => {
+    let d = "";
+    for (let j = 0; j <= 90; j++) {
+      const x = 851 + j * 6.3;
+      const wave =
+        (13 + (j / 90) * (10 + i * 2)) *
+        Math.sin(j * (0.32 + i * 0.005) - i * 0.16);
+      d += `${j ? "L" : "M"}${x.toFixed(0)} ${(154 + i * 8 - wave).toFixed(1)}`;
+    }
+    return d;
+  }),
+  reading: sequence(15).map(
+    i => `M${1052 + i * 13} 32v32l${36 + i * 2} 42h173m-299 -92h180`
+  ),
+  about: sequence(12).map(
+    i =>
+      `M850 ${198 + i * 9}l${246 + i * 8} -146 256 60L${1084 + i * 13} ${257 + i * 4}Z`
+  ),
+  missing: sequence(17).map(
+    i =>
+      `M${1150 + i * 9} ${57 + (i % 3) * 10}l-${84 + i * 2} 93 31 19m36 22 64 33 72-67`
+  ),
+};
+const plate = ink[imprint] ?? ink.posts;
+---
+
+<div class="edition-backdrop" data-imprint={imprint} aria-hidden="true">
+  <svg
+    viewBox="0 0 1440 525"
+    preserveAspectRatio="xMidYMin slice"
+    focusable="false"
+  >
+    <g class="edition-creases">
+      <path
+        d="M28 18v490M102 18v490M1336 18v490M1410 18v490M0 135h1440M0 397h1440"
+      ></path>
+      <path d="M102 105h16m-8-8v16m1210 130h16m-8-8v16M72 408h22m-11-11v22"
+      ></path>
+    </g>
+    <g class="edition-ink">
+      {
+        plate.map((d, i) => (
+          <path class:list={[{ "edition-key": i % 5 === 0 }]} d={d} />
+        ))
+      }
+      {imprint === "archives" && <path class="edition-key" d="M907 140h485" />}
+    </g>
+    <g class="edition-notches">
+      {
+        sequence(28).map(i => (
+          <path d={`M${2 + i * 9} ${392 - i * 2.8}v${i % 4 === 0 ? 13 : 5}`} />
+        ))
+      }
+      <path d="m16 283 207 27 51-27M1178 286h124m-9-9v18"></path>
+    </g>
+    <path class="edition-fleck" d="M1323 232h6v6h-6zm-1214 166h5v5h-5z"></path>
+  </svg>
+</div>

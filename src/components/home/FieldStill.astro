@@ -1,0 +1,39 @@
+---
+import { fieldPath, fieldRest, fieldStrokes } from "@/scripts/field-geometry";
+
+interface Props {
+  portrait?: boolean;
+}
+const { portrait = false } = Astro.props;
+const width = portrait ? 417 : 1280;
+const height = portrait ? 498 : 620;
+const strokes = fieldStrokes(width, height, portrait, fieldRest);
+---
+
+<svg
+  class:list={[
+    "field-still",
+    portrait ? "field-still-portrait" : "field-still-landscape",
+  ]}
+  viewBox={`0 0 ${width} ${height}`}
+  preserveAspectRatio="xMidYMid meet"
+  aria-hidden="true"
+  focusable="false"
+>
+  {
+    strokes.map(stroke => {
+      const color = `var(--field-${stroke.layer})`;
+      return (
+        <path
+          d={fieldPath(stroke)}
+          fill={stroke.fill ? color : "none"}
+          stroke={stroke.fill ? "none" : color}
+          stroke-width={stroke.weight}
+          stroke-dasharray={stroke.dash?.join(" ")}
+          vector-effect="non-scaling-stroke"
+          opacity={stroke.opacity.toFixed(2)}
+        />
+      );
+    })
+  }
+</svg>

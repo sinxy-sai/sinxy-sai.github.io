@@ -1,8 +1,4 @@
-import {
-  defineConfig,
-  envField,
-  svgoOptimizer,
-} from "astro/config";
+import { defineConfig, envField, svgoOptimizer } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
@@ -15,6 +11,7 @@ import {
 } from "@shikijs/transformers";
 import { transformerFileName } from "./src/utils/transformers/fileName";
 import { rehypeTableWrapper } from "./src/utils/rehypeTableWrapper";
+import { rehypePostReadingStats } from "./src/utils/postReadingStats";
 import {
   inlineTocDeprecation,
   rehypeInlineToc,
@@ -46,6 +43,7 @@ export default defineConfig({
       rehypePlugins: [
         rehypeHeadingIds,
         rehypeInlineToc,
+        rehypePostReadingStats,
         rehypeCallouts,
         rehypeTableWrapper,
       ],

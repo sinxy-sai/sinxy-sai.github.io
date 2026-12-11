@@ -1,6 +1,9 @@
 # build output
 dist/
 
+# Local design handoff
+/references/
+
 # generated types
 .astro/
 

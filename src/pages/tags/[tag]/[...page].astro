@@ -40,13 +40,14 @@ const t = useTranslations(locale);
 <Layout title={`${t.pages.tagTitle}: ${tagName} | ${config.site.title}`}>
   <Header />
 
-  <Breadcrumb />
+  <Breadcrumb {tagName} />
 
   <Main
-    pageTitle={`${t.pages.tagTitle}: ${tagName}`}
-    pageDesc={`${t.pages.tagDesc} "${tagName}".`}
+    pageTitle={`# ${tagName}`}
+    pageMeta={`${page.total} 篇`}
+    pageIndex="02 / 按标签筛选"
   >
-    <ul>
+    <ul class="story-list" role="list">
       {page.data.map(data => <Card {...data} />)}
     </ul>
   </Main>

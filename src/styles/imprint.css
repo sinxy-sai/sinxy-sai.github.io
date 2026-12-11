@@ -1,0 +1,85 @@
+.edition-page {
+  position: relative;
+  isolation: isolate;
+}
+
+.edition-backdrop {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: var(--masthead) 0 auto;
+  height: min(42rem, 94svh);
+  overflow: clip;
+  color: var(--mesh-ink);
+  background:
+    radial-gradient(
+        circle,
+        color-mix(in srgb, currentColor 15%, transparent) 0.7px,
+        transparent 0.85px
+      )
+      32% 9%/15px 15px,
+    linear-gradient(
+      159deg,
+      transparent 34%,
+      color-mix(in srgb, var(--strong-border) 9%, transparent) 34.2%,
+      transparent 69%
+    );
+  mask-image: linear-gradient(#000 0%, #000 43%, transparent 98%);
+}
+.edition-backdrop svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.edition-backdrop :is(.edition-creases, .edition-notches, .edition-ink) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.8;
+}
+.edition-backdrop :is(.edition-creases, .edition-notches) {
+  opacity: 0.22;
+}
+.edition-backdrop .edition-ink {
+  opacity: 0.22;
+}
+.edition-ink .edition-key {
+  stroke: var(--signal);
+  stroke-width: 1.15;
+}
+.edition-fleck {
+  fill: var(--signal);
+  opacity: 0.54;
+}
+
+.edition-backdrop[data-imprint="reading"] {
+  color: var(--strong-border);
+  height: min(32rem, 82svh);
+  mask-image: radial-gradient(
+    ellipse at 100% 2%,
+    #000 2%,
+    #0006 48%,
+    transparent 72%
+  );
+}
+.edition-backdrop[data-imprint="reading"] .edition-ink {
+  opacity: 0.17;
+}
+
+@media (max-width: 50rem) {
+  .edition-backdrop svg {
+    width: max(100%, 66rem);
+    transform: translateX(min(0px, calc(100vw - 60rem)));
+  }
+  .edition-backdrop .edition-ink {
+    opacity: 0.17;
+  }
+  .edition-backdrop[data-imprint="reading"] {
+    opacity: 0.57;
+  }
+}
+
+@media (forced-colors: active), print {
+  .edition-backdrop {
+    display: none;
+  }
+}

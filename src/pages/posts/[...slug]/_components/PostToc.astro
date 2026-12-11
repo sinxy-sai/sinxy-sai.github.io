@@ -33,6 +33,20 @@ const items = buildTocTree(headings);
   )
 }
 
+{
+  hasToc(headings) && (
+    <details class="toc-disclosure" data-pagefind-ignore>
+      <summary>
+        {label}
+        <span aria-hidden="true">{items.length}</span>
+      </summary>
+      <nav aria-label={label} data-toc-nav>
+        <TocList items={items} />
+      </nav>
+    </details>
+  )
+}
+
 <script>
   let cleanup: (() => void) | undefined;
 
@@ -81,9 +95,7 @@ const items = buildTocTree(headings);
         else link.removeAttribute("aria-current");
 
         // Keep the active item in view when the TOC itself scrolls.
-        const list = link.closest<HTMLElement>(
-          ":is(.toc-side, .toc-popover) nav > ol"
-        );
+        const list = link.closest<HTMLElement>(".toc-side nav > ol");
         if (isActive && list && list.scrollHeight > list.clientHeight) {
           const top = link.offsetTop - list.clientHeight / 2;
           const reduced = matchMedia(
@@ -123,40 +135,32 @@ const items = buildTocTree(headings);
     position: relative;
   }
 
-  /* ---- list look (side, popover) ---- */
-  :is(.toc-side, .toc-popover) ol {
+  /* Shared outline for the side rail and the in-flow disclosure. */
+  :is(.toc-side, .toc-disclosure) ol {
     list-style: none;
     margin: 0;
     padding-inline-start: 1rem;
   }
-  :is(.toc-side, .toc-popover) ol ol {
+  :is(.toc-side, .toc-disclosure) ol ol {
     color: color-mix(in oklab, var(--color-foreground) 80%, transparent);
   }
-  :is(.toc-side, .toc-popover) li {
+  :is(.toc-side, .toc-disclosure) li {
     margin-block: 0.375rem;
   }
-  :is(.toc-side, .toc-popover) nav a {
-    position: relative;
+  :is(.toc-side, .toc-disclosure) nav a {
     display: inline-block;
-    padding: 0.125rem 0.25rem;
+    padding: 0.26rem 0.35rem;
     border-radius: 0.25rem;
+    color: var(--muted-foreground);
     overflow-wrap: anywhere;
     transition: color 0.2s ease;
-  }
-  :is(.toc-side, .toc-popover) nav a::before {
-    content: "#";
-    content: "#" / "";
-    position: absolute;
-    inset-inline-start: -0.75rem;
-    opacity: 0.6;
   }
   [data-toc-nav] a:hover,
   [data-toc-nav] a[aria-current="true"] {
     color: var(--color-accent);
   }
   [data-toc-nav] a[aria-current="true"] {
-    text-decoration: underline dashed;
-    text-underline-offset: 4px;
+    background: var(--surface-raised);
   }
   .toc-label {
     flex-shrink: 0;
@@ -165,12 +169,12 @@ const items = buildTocTree(headings);
     font-weight: 700;
   }
   /* The label and Back to top stay put; only the list between them scrolls. */
-  :is(.toc-side, .toc-popover) nav {
+  .toc-side nav {
     display: flex;
     flex-direction: column;
     min-height: 0;
   }
-  :is(.toc-side, .toc-popover) nav > ol {
+  .toc-side nav > ol {
     position: relative;
     min-height: 0;
     overflow-y: auto;
@@ -178,7 +182,7 @@ const items = buildTocTree(headings);
     scrollbar-width: thin;
   }
 
-  /* ---- side TOC (hidden below 80rem) ---- */
+  /* ---- side TOC (hidden below 74rem) ---- */
   /* Shows on focus, over the label, so keyboard users can jump to the article. */
   .toc-skip {
     position: absolute;
@@ -202,6 +206,61 @@ const items = buildTocTree(headings);
     max-height: calc(100dvh - 4rem);
     font-size: 0.875rem;
     line-height: 1.4;
+    border-inline-start: 1px solid var(--border);
+    padding-inline-start: 0.75rem;
+  }
+
+  .toc-side > nav > ol {
+    padding-inline-start: 0;
+  }
+
+  .toc-disclosure {
+    margin-block: 0 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+    background: var(--surface);
+  }
+
+  .toc-disclosure summary {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 44px;
+    padding-inline: 0.8rem;
+    font-weight: 550;
+    font-size: 0.88rem;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .toc-disclosure summary::after {
+    content: "";
+    width: 0.42rem;
+    height: 0.42rem;
+    margin-inline-start: auto;
+    margin-inline-end: 0.18rem;
+    border: solid var(--accent);
+    border-width: 0 1px 1px 0;
+    transform: rotate(45deg) translateY(-0.12rem);
+  }
+
+  .toc-disclosure[open] summary::after {
+    transform: rotate(225deg) translateY(-0.1rem);
+  }
+
+  .toc-disclosure summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .toc-disclosure summary span {
+    color: var(--muted-foreground);
+    font: 0.74rem var(--mono);
+  }
+
+  .toc-disclosure nav {
+    border-block-start: 1px solid var(--border);
+    padding: 0.25rem 0.8rem 0.7rem;
+    font-size: 0.88rem;
   }
 
   .toc-back-to-top {
@@ -215,7 +274,7 @@ const items = buildTocTree(headings);
   .toc-back-to-top:hover {
     color: var(--color-accent);
   }
-  :is(.toc-side, .toc-popover) .toc-back-to-top {
+  .toc-side .toc-back-to-top {
     flex-shrink: 0;
     margin-block-start: 0.5rem;
     padding-block: 0.5rem;
@@ -228,8 +287,8 @@ const items = buildTocTree(headings);
     display: none;
   }
 
-  /* ---- beside the centred column (>= 80rem) ---- */
-  @media (min-width: 80rem) {
+  /* ---- beside the centred column (>= 74rem) ---- */
+  @media (min-width: 74rem) {
     .toc-side {
       display: block;
       position: absolute;
@@ -245,19 +304,16 @@ const items = buildTocTree(headings);
         16rem,
         calc(var(--toc-space) - var(--toc-gap) - var(--toc-edge))
       );
-      container-type: inline-size;
     }
-    /* Too narrow to read, so the floating button takes over. */
-    @container (width < 7.5rem) {
-      .toc-side > nav,
-      .toc-skip {
-        display: none;
-      }
+
+    .toc-disclosure {
+      display: none;
     }
   }
 
   @media print {
-    .toc-side {
+    .toc-side,
+    .toc-disclosure {
       display: none !important;
     }
   }

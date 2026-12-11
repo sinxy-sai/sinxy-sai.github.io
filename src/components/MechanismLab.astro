@@ -1,0 +1,238 @@
+---
+import type { articleMotif } from "@/utils/articleMotif";
+
+interface Props {
+  motif: NonNullable<ReturnType<typeof articleMotif>>;
+}
+const { motif } = Astro.props;
+const vue = motif === "vue-dependencies";
+---
+
+<figure
+  class="mechanism-lab"
+  id="mechanism"
+  tabindex="-1"
+  data-lab={vue ? "vue" : "go"}
+  data-pagefind-ignore
+>
+  <figcaption class="lab-header">
+    <span class="plate-label">{vue ? "实验 01 / 依赖" : "实验 02 / 内存"}</span>
+    <strong
+      >{
+        vue ? "哪次写入会让 effect 重跑？" : "哪次 append 会写进原数组？"
+      }</strong
+    >
+  </figcaption>
+  {
+    vue ? (
+      <div class="lab-diagram vue-circuit" aria-label="依赖示意">
+        <div class="vue-inputs">
+          <span class="lab-terminal" data-lab-node="count">
+            <>
+              <code>count</code>
+              <b data-lab-value="count">0</b>
+            </>
+          </span>
+          <span class="lab-terminal" data-lab-node="label">
+            <>
+              <code>label</code>
+              <b data-lab-value="label">before</b>
+            </>
+          </span>
+        </div>
+        <svg
+          viewBox="0 0 130 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            class="lab-edge-count"
+            d="M0 25h34c31 0 31 25 62 25h34"
+            pathLength="1"
+          />
+          <path
+            class="lab-edge-pulse"
+            d="M0 25h34c31 0 31 25 62 25h34"
+            pathLength="1"
+          />
+          <path class="lab-edge-label" d="M0 75h40m-5-5 10 10m0-10-10 10" />
+        </svg>
+        <span class="lab-terminal" data-lab-node="effect">
+          <>
+            <code>effect</code>
+            <b>
+              <span data-lab-value="runs">0</span> 次
+            </b>
+          </>
+        </span>
+      </div>
+    ) : (
+      <div class="lab-diagram go-buffers" aria-label="底层数组示意">
+        <div>
+          <>
+            <span>原数组</span>
+            <ol aria-label="原数组的元素">
+              {[10, 20, 30, 40].map((n, i) => (
+                <li data-original-cell={i}>{n}</li>
+              ))}
+            </ol>
+          </>
+        </div>
+        <div>
+          <>
+            <span>返回切片</span>
+            <ol aria-label="返回切片的元素">
+              {Array.from({ length: 3 }, (_, i) => (
+                <li data-return-cell={i}>—</li>
+              ))}
+            </ol>
+          </>
+        </div>
+      </div>
+    )
+  }
+  <div
+    class="lab-actions"
+    data-lab-controls
+    hidden
+    role="group"
+    aria-label="操作"
+  >
+    {
+      vue ? (
+        <>
+          <button type="button" data-lab-action="read">
+            登记依赖
+          </button>
+          <button type="button" data-lab-action="count">
+            改 count
+          </button>
+          <button type="button" data-lab-action="same">
+            重复写入
+          </button>
+          <button type="button" data-lab-action="label">
+            改 label
+          </button>
+        </>
+      ) : (
+        <>
+          <button type="button" data-lab-action="shared">
+            容量 4 · append 99
+          </button>
+          <button type="button" data-lab-action="detached">
+            容量 2 · append 77
+          </button>
+        </>
+      )
+    }
+    <button type="button" data-lab-action="reset">复位</button>
+  </div>
+  <p class="lab-output" data-lab-output role="status">
+    {
+      vue
+        ? "先运行 effect 登记 count。改 label 或原值重写都不会让 effect 重跑。"
+        : "每种容量从 [10, 20, 30, 40] 开始。容量够时共享数组，不够时分配新数组。"
+    }
+  </p>
+</figure>
+
+<script>
+  function setupLabs() {
+    document
+      .querySelectorAll<HTMLElement>("[data-lab]:not([data-lab-ready])")
+      .forEach(lab => {
+        lab.dataset.labReady = "";
+        const controls = lab.querySelector<HTMLElement>("[data-lab-controls]");
+        const output = lab.querySelector<HTMLElement>("[data-lab-output]");
+        if (!controls || !output) return;
+        controls.hidden = false;
+        const originalCells = Array.from(
+          lab.querySelectorAll<HTMLElement>("[data-original-cell]")
+        );
+        const returnCells = Array.from(
+          lab.querySelectorAll<HTMLElement>("[data-return-cell]")
+        );
+        const initialMessage = output.textContent ?? "";
+        const state = { count: 0, label: "before", runs: 0 };
+        const dependencies = new Set<"count" | "label">();
+
+        function runEffect() {
+          dependencies.add("count");
+          state.runs++;
+        }
+
+        function showVue(action: string) {
+          let message = initialMessage;
+          let pulse = "";
+          if (action === "read") {
+            runEffect();
+            pulse = "track";
+            message = `effect 第 ${state.runs} 次运行，读取 count = ${state.count}。track 记录了 count 的依赖。`;
+          } else if (action === "count") {
+            state.count++;
+            if (dependencies.has("count")) {
+              runEffect();
+              pulse = "trigger";
+              message = `count 改为 ${state.count}，trigger 通知了 effect，这是第 ${state.runs} 次运行。`;
+            } else message = `count 改为 ${state.count}，但当前没有订阅者。`;
+          } else if (action === "same") {
+            pulse = "same";
+            message = `再次写入 ${state.count}，值未变化，没有通知。`;
+          } else if (action === "label") {
+            state.label = state.label === "before" ? "after" : "before";
+            pulse = "label";
+            message = `label 改为 ${state.label}。effect 没有读取它，因此不重跑。`;
+          } else if (action === "reset") {
+            Object.assign(state, { count: 0, label: "before", runs: 0 });
+            dependencies.clear();
+          }
+          for (const [key, value] of Object.entries(state)) {
+            const node = lab.querySelector(`[data-lab-value="${key}"]`);
+            if (node) node.textContent = String(value);
+          }
+          lab.toggleAttribute("data-lab-tracked", dependencies.has("count"));
+          return { message, pulse };
+        }
+
+        function showGo(action: string) {
+          const original = [10, 20, 30, 40];
+          let result: number[] = [];
+          let message = initialMessage;
+          if (action === "shared") {
+            original[2] = 99;
+            result = original.slice(0, 3);
+            message =
+              "长度 3 ≤ 容量 4，第三个位置写进原数组。两边看到的都是 99。";
+          } else if (action === "detached") {
+            result = [...original.slice(0, 2), 77];
+            message =
+              "长度 3 > 容量 2，新数组接收 77。原数组的第三个位置仍是 30。";
+          }
+          originalCells.forEach((cell, index) => {
+            cell.textContent = String(original[index]);
+          });
+          returnCells.forEach((cell, index) => {
+            cell.textContent = String(result[index] ?? "—");
+          });
+          return { message, pulse: action === "reset" ? "" : action };
+        }
+
+        controls.addEventListener("click", event => {
+          if (!(event.target instanceof Element)) return;
+          const action =
+            event.target.closest<HTMLButtonElement>("[data-lab-action]")
+              ?.dataset.labAction;
+          if (!action) return;
+          const next =
+            lab.dataset.lab === "vue" ? showVue(action) : showGo(action);
+          output.textContent = next.message;
+          // Replaying the same operation should restart its visual trace.
+          lab.removeAttribute("data-lab-pulse");
+          void lab.offsetWidth;
+          if (next.pulse) lab.dataset.labPulse = next.pulse;
+        });
+      });
+  }
+  document.addEventListener("astro:page-load", setupLabs);
+</script>

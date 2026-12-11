@@ -39,8 +39,8 @@ interface FeaturesConfig {
   lightAndDarkMode?: boolean;
   /**
    * Generate dynamic OG images per post and provide `/og.png` when the static
-   * `public/{site.ogImage}` file is absent. When false, that file is required
-   * for the default layout OG image (build fails if missing).
+   * `public/{site.ogImage}` file is absent. With generation disabled, omit
+   * `site.ogImage` to render without a cover; an explicit file must exist.
    */
   dynamicOgImage?: boolean;
   /** Show the /archives page and link it in nav. Defaults to true. */
@@ -112,17 +112,10 @@ interface AstroPaperConfig {
 type ResolvedSiteConfig = Required<
   Pick<
     SiteConfig,
-    | "url"
-    | "title"
-    | "description"
-    | "author"
-    | "lang"
-    | "timezone"
-    | "dir"
-    | "ogImage"
+    "url" | "title" | "description" | "author" | "lang" | "timezone" | "dir"
   >
 > &
-  Pick<SiteConfig, "profile" | "googleVerification">;
+  Pick<SiteConfig, "profile" | "googleVerification" | "ogImage">;
 
 export interface ResolvedAstroPaperConfig {
   site: ResolvedSiteConfig;

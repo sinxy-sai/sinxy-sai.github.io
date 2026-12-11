@@ -1,0 +1,57 @@
+---
+import type { PostHistoryEntry } from "@/utils/postHistory";
+import { postClock } from "@/utils/postTime";
+
+interface Props {
+  entries: PostHistoryEntry[];
+  timeZone: string;
+  commitRoot?: string;
+}
+const { entries, timeZone, commitRoot } = Astro.props;
+const format = postClock(timeZone);
+const label = {
+  released: "首次发布",
+  created: "纳入版本库",
+  updated: "编辑文章",
+  moved: "迁移文件",
+};
+---
+
+<section
+  class="post-history"
+  aria-labelledby="post-history-title"
+  data-pagefind-ignore
+>
+  <h2 id="post-history-title">编辑历史</h2>
+  <ol class="post-history-list">
+    {
+      entries.map(({ kind, date, commit }) => {
+        const value = format(date);
+        return (
+          <li class="post-revision" data-history-kind={kind}>
+            <time class="revision-time" datetime={value.iso} title={timeZone}>
+              <span>{value.day}</span> <span>{value.clock}</span>
+            </time>
+            <div class="revision-copy">
+              <h3>{label[kind]}</h3>
+              {commit?.subject && <p>{commit.subject}</p>}
+            </div>
+            {commit &&
+              (commitRoot ? (
+                <a
+                  class="revision-hash"
+                  href={`${commitRoot}${commit.hash}`}
+                  aria-label={`查看提交 ${commit.hash.slice(0, 7)}`}
+                >
+                  <code>{commit.hash.slice(0, 7)}</code>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <code class="revision-hash">{commit.hash.slice(0, 7)}</code>
+              ))}
+          </li>
+        );
+      })
+    }
+  </ol>
+</section>

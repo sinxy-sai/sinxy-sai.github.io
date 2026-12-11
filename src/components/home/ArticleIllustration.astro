@@ -1,0 +1,162 @@
+---
+interface Props {
+  motif?: "vue-dependencies" | "go-array";
+}
+const { motif } = Astro.props;
+const rules = Array.from({ length: 25 }, (_, i) => i);
+const rows = Array.from({ length: 10 }, (_, i) => i);
+---
+
+<svg
+  class="article-diagram"
+  viewBox="0 0 640 276"
+  aria-hidden="true"
+  focusable="false"
+>
+  <g class="diagram-grid">
+    {rules.map(i => <path d={`M${32 + i * 24} 32V244`} />)}
+    {rows.map(i => <path d={`M32 ${32 + i * 24}H608`} />)}
+  </g>
+  <path
+    class="diagram-frame"
+    d="M30 50V30h20m540 0h20v20m0 176v20h-20m-540 0H30v-20"></path>
+  <g class="diagram-meta">
+    <text x="48" y="67"
+      >{
+        motif === "vue-dependencies"
+          ? "01 / 依赖拓扑"
+          : motif === "go-array"
+            ? "02 / 内存切面"
+            : "阅读索引 / 结构示意"
+      }</text
+    >
+    <text x="592" y="230" text-anchor="end"
+      >{
+        motif === "vue-dependencies"
+          ? "PROXY → EFFECT"
+          : motif === "go-array"
+            ? "LEN / CAP"
+            : "NOTES"
+      }</text
+    >
+  </g>
+  {
+    motif === "vue-dependencies" ? (
+      <>
+        <g class="diagram-stroke">
+          <ellipse
+            cx="438"
+            cy="138"
+            rx="111"
+            ry="51"
+            transform="rotate(-26 438 138)"
+          />
+          <ellipse
+            cx="438"
+            cy="138"
+            rx="118"
+            ry="60"
+            transform="rotate(22 438 138)"
+            opacity=".36"
+          />
+          <circle cx="438" cy="138" r="78" opacity=".35" />
+          <circle cx="438" cy="138" r="44" class="diagram-face" />
+          <path d="M182 114h64c54 0 66 42 110 42h40" />
+          <path d="M182 183h40q28 0 42 16t52 12" stroke-dasharray="4 5" />
+          <path d="M389 149l7 7-7 7" />
+          <path d="M435 44v15m0 158v15m98-93h15m-222 0h15" opacity=".6" />
+          <path d="M87 98h95v31H87zm0 69h95v31H87z" class="diagram-face" />
+        </g>
+        <path
+          class="diagram-trace"
+          pathLength="1"
+          d="M182 114h64c54 0 66 42 110 42h40"
+        />
+        <rect x="178" y="110" width="8" height="8" class="diagram-signal" />
+        <circle cx="493" cy="93" r="4.5" class="diagram-signal" />
+        <g class="diagram-text" text-anchor="middle">
+          <>
+            <text x="134" y="119">
+              count
+            </text>
+            <text x="134" y="188">
+              label
+            </text>
+          </>
+          <>
+            <text x="438" y="143">
+              effect
+            </text>
+            <text x="246" y="99">
+              track
+            </text>
+            <text x="352" y="139">
+              trigger
+            </text>
+          </>
+        </g>
+      </>
+    ) : motif === "go-array" ? (
+      <>
+        <g class="diagram-stroke">
+          <path
+            d="M104 89v-9h228v9m-228 7h228v52H104zm57 0v52m57-52v52m57-52v52"
+            class="diagram-face"
+          />
+          <path
+            d="M160 150v16q0 20 20 20h102m-8-6 8 6-8 6"
+            stroke-dasharray="4 5"
+          />
+          <path
+            d="M296 161h171v51H296zm57 0v51m57-51v51"
+            class="diagram-face"
+          />
+          <path d="M340 122h54m-7-5 7 5-7 5m79 60h45" />
+        </g>
+        <path
+          class="diagram-trace"
+          pathLength="1"
+          d="M160 150v16q0 20 20 20h102"
+        />
+        <path class="diagram-signal" d="M218 96h57v52h-57zm192 65h57v51h-57z" />
+        <g class="diagram-text" text-anchor="middle">
+          {[10, 20, 99, 40].map((value, i) => (
+            <text
+              class:list={[{ "diagram-on-signal": i === 2 }]}
+              x={132 + i * 57}
+              y="128"
+            >
+              {value}
+            </text>
+          ))}
+          {[10, 20, 77].map((value, i) => (
+            <text
+              class:list={[{ "diagram-on-signal": i === 2 }]}
+              x={324 + i * 57}
+              y="192"
+            >
+              {value}
+            </text>
+          ))}
+          <>
+            <text x="415" y="126" text-anchor="start">
+              shared
+            </text>
+            <text x="521" y="192" text-anchor="start">
+              new
+            </text>
+          </>
+        </g>
+      </>
+    ) : (
+      <g class="diagram-stroke">
+        <path d="m164 171 145-79 166 58-145 79zm0-27 145-79 166 58-145 79zm0-27 145-79 166 58-145 79z" />
+        <path
+          d="M164 117v54m311-75v54m-145 25v54m-21-191v54"
+          stroke-dasharray="5 5"
+        />
+        <rect x="470" y="91" width="10" height="10" class="diagram-signal" />
+      </g>
+    )
+  }
+</svg>

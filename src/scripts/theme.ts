@@ -1,69 +1,38 @@
-const THEME_KEY = "theme";
-const LIGHT = "light";
-const DARK = "dark";
+type Theme = "dark" | "light";
 
-function getPreferredTheme(): string {
-  const stored = localStorage.getItem(THEME_KEY);
-  if (stored) return stored;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? DARK
-    : LIGHT;
-}
+let theme: Theme =
+  document.documentElement.dataset.theme === "light" ? "light" : "dark";
 
-// Reuse the value already set by the inline FOUC-prevention script if available.
-let themeValue: string =
-  (window as unknown as { __theme?: { value: string } }).__theme?.value ??
-  getPreferredTheme();
-
-function persist(): void {
-  localStorage.setItem(THEME_KEY, themeValue);
-  reflect();
-}
-
-function reflect(): void {
-  const root = document.firstElementChild;
-  root?.setAttribute("data-theme", themeValue);
-  root?.classList.toggle("dark", themeValue === DARK);
-  document.querySelector("#theme-btn")?.setAttribute("aria-label", themeValue);
-
-  // Fill <meta name="theme-color"> with the computed background colour so
-  // Android's browser chrome matches the page background.
-  const bg = window.getComputedStyle(document.body).backgroundColor;
+function syncTheme() {
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  root.dataset.js = "";
+  document
+    .querySelector("#theme-btn")
+    ?.setAttribute("aria-pressed", String(theme === "dark"));
+  const background = getComputedStyle(document.body).backgroundColor;
   document
     .querySelector("meta[name='theme-color']")
-    ?.setAttribute("content", bg);
+    ?.setAttribute("content", background);
 }
 
-function setup(): void {
-  reflect();
-  document.querySelector("#theme-btn")?.addEventListener("click", () => {
-    themeValue = themeValue === LIGHT ? DARK : LIGHT;
-    persist();
-  });
-}
-
-setup();
-
-// Re-run after View Transitions navigation.
-document.addEventListener("astro:after-swap", setup);
-
-// Carry the theme-color value across View Transitions to prevent the
-// Android navigation bar from flashing during page transitions.
-document.addEventListener("astro:before-swap", event => {
-  const color = document
-    .querySelector("meta[name='theme-color']")
-    ?.getAttribute("content");
-  if (color) {
-    (event as { newDocument: Document }).newDocument
-      .querySelector("meta[name='theme-color']")
-      ?.setAttribute("content", color);
+document.addEventListener("click", event => {
+  if (!(event.target instanceof Element) || !event.target.closest("#theme-btn"))
+    return;
+  theme = theme === "dark" ? "light" : "dark";
+  try {
+    localStorage.setItem("theme", theme);
+  } catch {
+    // The selection still applies for this visit.
   }
+  syncTheme();
 });
 
-// Sync with OS-level dark/light preference changes.
-window
-  .matchMedia("(prefers-color-scheme: dark)")
-  .addEventListener("change", ({ matches }) => {
-    themeValue = matches ? DARK : LIGHT;
-    persist();
-  });
+document.addEventListener("astro:before-swap", event => {
+  const incoming = (event as { newDocument: Document }).newDocument;
+  incoming.documentElement.dataset.theme = theme;
+  incoming.documentElement.dataset.js = "";
+});
+document.addEventListener("astro:after-swap", syncTheme);
+window.addEventListener("pageshow", syncTheme);
+syncTheme();

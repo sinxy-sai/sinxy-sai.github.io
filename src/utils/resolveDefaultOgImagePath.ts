@@ -19,12 +19,13 @@ function existsInPublic(filename: string): boolean {
  * Behavior:
  * - When `features.dynamicOgImage` is enabled, prefers `public/{site.ogImage}` when present,
  *   otherwise falls back to the generated `/og.png`.
- * - When disabled, requires `public/{site.ogImage}` to exist.
+ * - When disabled with no explicit image, allow a share card without a cover.
  */
 export function resolveDefaultOgImagePath(
   config: ResolvedAstroPaperConfig
-): string {
-  const filename = config.site.ogImage;
+): string | undefined {
+  const configuredImage = config.site.ogImage;
+  const filename = configuredImage ?? "default-og.jpg";
   if (
     filename.includes("..") ||
     filename.includes("/") ||
@@ -41,11 +42,13 @@ export function resolveDefaultOgImagePath(
       : getAssetPath("og.png");
   }
 
-  if (!existsInPublic(filename)) {
+  if (existsInPublic(filename)) return getAssetPath(filename);
+
+  if (configuredImage) {
     throw new Error(
       `AstroPaper: missing public/${filename}. Add that file, or set site.ogImage to an existing file under public/, or enable features.dynamicOgImage to fall back to /og.png.`
     );
   }
 
-  return getAssetPath(filename);
+  return undefined;
 }

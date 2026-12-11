@@ -2,6 +2,7 @@
 import type { HTMLAttributes } from "astro/types";
 import Socials from "./Socials.astro";
 import { useTranslations } from "@/i18n";
+import { getAssetPath } from "@/utils/withBase";
 
 type Props = {
   noMarginTop?: boolean;
@@ -14,17 +15,24 @@ const currentYear = new Date().getFullYear();
 ---
 
 <footer
-  class:list={["app-layout", { "mt-auto": !noMarginTop }, className]}
+  class:list={["site-footer", { "mt-auto": !noMarginTop }, className]}
   {...attrs}
 >
-  <div
-    class="border-border flex flex-col items-center justify-between border-t py-6 sm:flex-row-reverse sm:py-4"
-  >
-    <Socials />
-    <div class="my-2 flex flex-col items-center whitespace-nowrap sm:flex-row">
+  <div class="site-wide footer-register plate-label" aria-hidden="true">
+    <span>源码札记 / 终</span><span></span><b>+</b>
+  </div>
+  <div class="site-wide site-footer-inner">
+    <p class="site-footer-caption">
       <span>{t.footer.copyright} &#169; {currentYear}</span>
-      <span class="hidden sm:inline">&nbsp;|&nbsp;</span>
       <span>{t.footer.allRightsReserved}</span>
+    </p>
+    <div class="site-footer-links">
+      <a href={getAssetPath("rss.xml")}>RSS <span class="sr-only">订阅</span></a
+      >
+      <Socials />
+      <a href="#site-top" data-astro-reload class="footer-return"
+        >返回顶部 <span aria-hidden="true">↑</span></a
+      >
     </div>
   </div>
 </footer>

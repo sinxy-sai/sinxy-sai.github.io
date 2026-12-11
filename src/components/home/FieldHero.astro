@@ -1,0 +1,110 @@
+---
+import config from "@/config";
+import { fieldScenes } from "@/scripts/field-scenes";
+import FieldStill from "./FieldStill.astro";
+---
+
+<section class="field-hero" data-field-stage aria-labelledby="field-title">
+  <h1 id="field-title" class="sr-only">{config.site.title}</h1>
+  <div class="field-viewport" data-field-viewport aria-hidden="true">
+    <div class="field-register">
+      <i></i><i></i><i></i><i></i>
+      <span class="field-register-cross"></span>
+      <span class="field-register-cross"></span>
+      <span class="field-register-cross"></span>
+    </div>
+    <div class="field-stamp">
+      <svg viewBox="0 0 76 34" focusable="false"
+        ><path
+          d="M1 17h74M38 1v32M3 17C16 17 13 3 26 3c15 0 9 28 24 28 13 0 10-14 23-14"
+        ></path><circle cx="38" cy="17" r="3"></circle></svg
+      >
+    </div>
+    <span class="field-readout" data-field-readout>φ 0.90</span>
+    <span class="field-plate-id" data-field-index hidden>01 / 04</span>
+    <FieldStill />
+    <FieldStill portrait />
+    <canvas class="field-drawing" data-field-canvas></canvas>
+    <div class="field-scan" aria-hidden="true"></div>
+  </div>
+  <div
+    class="field-orbit-tools"
+    data-station-orbit
+    hidden
+    role="group"
+    aria-label="车站点云视角"
+  >
+    <div
+      class="field-orbit-pad"
+      data-station-pad
+      tabindex="0"
+      role="group"
+      aria-label="拖拽或用方向键调整方位和俯仰，按 Home 复位"
+      title="拖拽调整方位和俯仰"
+    >
+      <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+        <circle cx="14" cy="14" r="11"></circle>
+        <path d="M2 14h24M14 2v24" opacity=".52"></path>
+        <path class="field-orbit-needle" d="m14 5 3.2 12-3.2-2-3.2 2z"></path>
+      </svg>
+    </div>
+    <button
+      class="field-orbit-reset"
+      type="button"
+      data-station-reset
+      aria-label="复位车站视角"
+      title="复位车站视角"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+        ><path d="M5 9a7 7 0 1 1 0 7m0-7V4m0 5h5"></path></svg
+      >
+    </button>
+  </div>
+  <div class="field-bottom site-wide">
+    <div class="field-seam" aria-hidden="true"></div>
+    <a class="field-cta" href="#articles" data-astro-reload>
+      <span>阅读文章</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+        ><path d="M12 4v14m-5-5 5 5 5-5"></path></svg
+      >
+    </a>
+    <div
+      class="field-controls"
+      data-field-controls
+      hidden
+      role="group"
+      aria-label="开屏场景与动效控制"
+    >
+      {
+        fieldScenes.map(({ id, label, detail }, index) => (
+          <button
+            type="button"
+            class="field-scene-button"
+            data-field-select={id}
+            aria-label={detail}
+            aria-pressed={index === 0 ? "true" : "false"}
+          >
+            {label}
+          </button>
+        ))
+      }
+      <button
+        type="button"
+        class="field-pause"
+        data-field-pause
+        aria-pressed="false"
+        aria-label="暂停开屏动效"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"
+          ><path d="M7 5v10m6-10v10" data-pause-icon></path><path
+            d="m7 5 8 5-8 5z"
+            data-play-icon></path></svg
+        >
+      </button>
+    </div>
+  </div>
+</section>
+
+<script>
+  import "@/scripts/field-motion";
+</script>

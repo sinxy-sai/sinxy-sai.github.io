@@ -1,0 +1,72 @@
+---
+import { postClock } from "@/utils/postTime";
+import { readingPace, type PostReadingStats } from "@/utils/postReadingStats";
+
+interface Props {
+  publishedAt: Date;
+  editedAt?: Date;
+  stats?: PostReadingStats;
+  timeZone: string;
+  locale: string;
+}
+
+const { publishedAt, editedAt, stats, timeZone, locale } = Astro.props;
+const format = postClock(timeZone);
+const published = format(publishedAt);
+const edited = editedAt && format(editedAt);
+const number = new Intl.NumberFormat(locale);
+---
+
+<dl class="post-facts" aria-label="文章信息" data-pagefind-ignore>
+  <div title="正文统计，中文按字，其余按词，不计代码块和标点">
+    <dt>字数</dt>
+    <dd>
+      {
+        stats ? (
+          <>
+            {number.format(stats.units)} <span>字</span>
+          </>
+        ) : (
+          "—"
+        )
+      }
+    </dd>
+  </div>
+  <div
+    title={`按每分钟 ${readingPace.hanPerMinute} 个中文字、${readingPace.wordsPerMinute} 个其他词估算，不计代码块`}
+  >
+    <dt>预计阅读</dt>
+    <dd>
+      {
+        stats?.minutes ? (
+          <time datetime={`PT${stats.minutes}M`}>
+            约 {number.format(stats.minutes)} <span>分钟</span>
+          </time>
+        ) : (
+          "—"
+        )
+      }
+    </dd>
+  </div>
+  <div>
+    <dt>发布时间</dt>
+    <dd>
+      <time datetime={published.iso} title={timeZone}
+        ><span>{published.day}</span> <span>{published.clock}</span></time>
+    </dd>
+  </div>
+  <div>
+    <dt>最后编辑</dt>
+    <dd>
+      {
+        edited ? (
+          <time datetime={edited.iso} title={timeZone}>
+            <span>{edited.day}</span> <span>{edited.clock}</span>
+          </time>
+        ) : (
+          <span class="post-fact-missing">暂无记录</span>
+        )
+      }
+    </dd>
+  </div>
+</dl>

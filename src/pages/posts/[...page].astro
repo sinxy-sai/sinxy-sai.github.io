@@ -28,8 +28,13 @@ const t = useTranslations(locale);
 
   <Breadcrumb />
 
-  <Main pageTitle={t.pages.postsTitle} pageDesc={t.pages.postsDesc}>
-    <ul>
+  <Main
+    pageTitle={t.pages.postsTitle}
+    pageDesc={t.pages.postsDesc}
+    pageMeta={`${page.total} 篇`}
+    pageIndex="01 / 文章索引"
+  >
+    <ul class="story-list" role="list">
       {page.data.map(data => <Card {...data} />)}
     </ul>
   </Main>

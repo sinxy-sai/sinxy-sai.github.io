@@ -3,7 +3,6 @@ import { type CollectionEntry, getCollection, render } from "astro:content";
 import PostLayout from "@/layouts/PostLayout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Datetime from "@/components/Datetime.astro";
 import Tag from "@/components/Tag.astro";
 import { getPostSlug, getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
@@ -15,8 +14,15 @@ import BackButton from "./_components/BackButton.astro";
 import BackToTopButton from "./_components/BackToTopButton.astro";
 import AdjacentPostNav from "./_components/AdjacentPostNav.astro";
 import PostToc from "./_components/PostToc.astro";
+import PostFacts from "./_components/PostFacts.astro";
+import PostHistory from "./_components/PostHistory.astro";
 import PostEnd from "@/custom/PostEnd.astro";
 import config from "@/config";
+import MechanismLab from "@/components/MechanismLab.astro";
+import { articleMotif } from "@/utils/articleMotif";
+import { getPostHistory, githubCommitRoot } from "@/utils/postHistory";
+import { type PostReadingStats } from "@/utils/postReadingStats";
+import { resolveTimezone } from "@/utils/resolveTimezone";
 
 export async function getStaticPaths() {
   const posts = await getCollection("posts");
@@ -76,8 +82,22 @@ const {
   hideToc,
 } = post.data;
 
-const { Content, headings } = await render(post);
+const [
+  { Content, headings, remarkPluginFrontmatter },
+  { entries, latestEdit },
+] = await Promise.all([
+  render(post),
+  getPostHistory(post.filePath, pubDatetime, modDatetime),
+]);
+const stats = remarkPluginFrontmatter.postReadingStats as
+  PostReadingStats | undefined;
+const timeZone = resolveTimezone(timezone ?? config.site.timezone);
+const editFeature = config.features.editPost;
+const commitRoot = editFeature.enabled
+  ? githubCommitRoot(editFeature.url)
+  : undefined;
 const tocHeadings = config.features.toc && !hideToc ? headings : [];
+const motif = articleMotif(post.id);
 
 let ogImageUrl: string | undefined;
 
@@ -106,42 +126,62 @@ const ogImage = ogImageUrl
   ogImage={ogImage}
   canonicalURL={canonicalURL}
   pubDatetime={pubDatetime}
-  modDatetime={modDatetime}
+  modDatetime={latestEdit}
 >
   <Header />
 
-  <BackButton />
-
   <main
     id="main-content"
-    class:list={["app-layout", { "mt-8": !config.features.showBackButton }]}
+    class="reading-layout"
+    tabindex="-1"
     data-pagefind-body
   >
-    <h1
-      style={{ viewTransitionName: toTransitionName(post.id) }}
-      class="text-accent inline-block text-2xl font-bold sm:text-3xl"
-    >
-      {title}
-    </h1>
-
-    <div class="my-2 flex items-center gap-2">
-      <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
-      <span
-        aria-hidden="true"
-        class:list={[
-          "text-muted-foreground max-sm:hidden",
-          { hidden: !config.features.editPost?.enabled || hideEditPost },
-        ]}
-      >
-        |
-      </span>
-      <EditPost {hideEditPost} {post} class="max-sm:hidden" />
+    <div class="reading-progress" data-reading-progress aria-hidden="true">
     </div>
+    <header class="post-header">
+      <div data-pagefind-ignore><BackButton /></div>
+      <p class="plate-label page-index post-sheet" data-pagefind-ignore>
+        <i></i>阅读稿 / {
+          motif === "vue-dependencies"
+            ? "框架内核"
+            : motif === "go-array"
+              ? "语言运行时"
+              : "技术笔记"
+        }
+      </p>
+      <h1
+        style={{ viewTransitionName: toTransitionName(post.id) }}
+        class="post-title"
+      >
+        {title}
+      </h1>
+      {description && <p class="post-lede">{description}</p>}
+      <div class="post-details">
+        <PostFacts
+          publishedAt={pubDatetime}
+          editedAt={latestEdit}
+          {stats}
+          {timeZone}
+          {locale}
+        />
+        <div class="post-tools" data-pagefind-ignore>
+          {
+            motif && (
+              <a href="#mechanism" data-astro-reload class="editorial-link">
+                交互实验 <span aria-hidden="true">↓</span>
+              </a>
+            )
+          }
+          <EditPost {hideEditPost} {post} />
+        </div>
+      </div>
+    </header>
 
-    <div class="post-body mt-8">
+    <div class="post-body">
       <PostToc headings={tocHeadings} />
       <article
         id="article"
+        tabindex="-1"
         class:list={[
           "w-full",
           "app-prose max-w-app",
@@ -150,24 +190,16 @@ const ogImage = ogImageUrl
       >
         <Content />
       </article>
+      {motif && <MechanismLab {motif} />}
     </div>
 
-    <hr class="my-8 border-dashed" />
+    <PostHistory {entries} {timeZone} {commitRoot} />
 
-    <BackToTopButton headings={tocHeadings} />
-
-    <div class="sm:my-8 sm:flex sm:items-start sm:justify-between sm:gap-8">
-      <div class="mt-4 mb-8 flex items-start justify-between gap-4 sm:my-0">
-        <ul class="flex flex-wrap gap-4">
-          {
-            tags.map(tag => (
-              <Tag tag={slugifyStr(tag)} tagName={tag} size="sm" />
-            ))
-          }
-        </ul>
-        <EditPost class="flex-none sm:hidden" {hideEditPost} {post} />
-      </div>
-
+    <BackToTopButton />
+    <div class="post-end" data-pagefind-ignore>
+      <ul class="tag-pile" role="list">
+        {tags.map(tag => <Tag tag={slugifyStr(tag)} tagName={tag} />)}
+      </ul>
       <ShareLinks />
     </div>
 
@@ -175,56 +207,27 @@ const ogImage = ogImageUrl
       <PostEnd {post} />
     </div>
 
-    <hr class="my-8 border-dashed" />
-
     <AdjacentPostNav {prevPost} {nextPost} />
   </main>
   <Footer />
 </PostLayout>
 
 <script is:inline data-astro-rerun>
-  function createProgressBar() {
-    const progressContainer = document.createElement("div");
-    progressContainer.className =
-      "progress-container fixed top-0 z-10 h-1 w-full bg-background";
-
-    const progressBar = document.createElement("div");
-    progressBar.className = "progress-bar h-1 w-0 bg-accent";
-    progressBar.id = "myBar";
-
-    progressContainer.appendChild(progressBar);
-    document.body.appendChild(progressContainer);
-  }
-  createProgressBar();
-
-  function updateScrollProgress() {
-    document.addEventListener("scroll", () => {
-      const winScroll =
-        document.body.scrollTop || document.documentElement.scrollTop;
-      const height =
-        document.documentElement.scrollHeight -
-        document.documentElement.clientHeight;
-      const scrolled = (winScroll / height) * 100;
-      if (document) {
-        const myBar = document.getElementById("myBar");
-        if (myBar) {
-          myBar.style.width = scrolled + "%";
-        }
-      }
-    });
-  }
-  updateScrollProgress();
-
   function addHeadingLinks() {
     const headings = Array.from(
       document.querySelectorAll("#article :is(h2, h3, h4, h5, h6)")
     );
     for (const heading of headings) {
+      if (!heading.id || heading.querySelector(".heading-link")) continue;
       heading.classList.add("group");
       const link = document.createElement("a");
       link.className =
         "heading-link ms-2 no-underline opacity-75 md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100";
       link.href = "#" + heading.id;
+      link.setAttribute(
+        "aria-label",
+        `链接到小节 ${heading.textContent.trim()}`
+      );
 
       const span = document.createElement("span");
       span.ariaHidden = "true";
@@ -236,11 +239,12 @@ const ogImage = ogImageUrl
   addHeadingLinks();
 
   function attachCopyButtons() {
-    const copyButtonLabel = "Copy";
+    const copyButtonLabel = "复制";
     const codeBlocks = Array.from(document.querySelectorAll("pre"));
 
     for (const codeBlock of codeBlocks) {
       const wrapper = document.createElement("div");
+      wrapper.className = "code-unit";
       wrapper.style.position = "relative";
 
       const computedStyle = getComputedStyle(codeBlock);
@@ -252,7 +256,8 @@ const ogImage = ogImageUrl
         : "-top-3";
 
       const copyButton = document.createElement("button");
-      copyButton.className = `copy-code absolute end-3 ${topClass} rounded bg-muted border border-muted px-2 py-1 text-xs leading-4 text-foreground font-medium`;
+      copyButton.className = `copy-code absolute end-3 ${topClass} bg-surface border px-2 py-1 text-xs leading-4 text-foreground font-medium`;
+      copyButton.type = "button";
       copyButton.innerHTML = copyButtonLabel;
       codeBlock.setAttribute("tabindex", "0");
       codeBlock.appendChild(copyButton);
@@ -269,13 +274,18 @@ const ogImage = ogImageUrl
       const code = block.querySelector("code");
       const text = code?.innerText;
 
-      await navigator.clipboard.writeText(text ?? "");
-
-      button.innerText = "Copied";
+      try {
+        await navigator.clipboard.writeText(text ?? "");
+        button.innerText = "已复制";
+        button.dataset.copied = "";
+      } catch {
+        button.innerText = "复制失败";
+      }
 
       setTimeout(() => {
         button.innerText = copyButtonLabel;
-      }, 700);
+        delete button.dataset.copied;
+      }, 1100);
     }
   }
   attachCopyButtons();
@@ -320,7 +330,7 @@ const ogImage = ogImageUrl
         alt ? `Image preview: ${alt}` : "Image preview"
       );
       overlay.className =
-        "fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/70 backdrop-blur-sm opacity-0 transition-opacity duration-200 motion-reduce:transition-none";
+        "article-lightbox fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/75 opacity-0 transition-opacity duration-200 motion-reduce:transition-none";
 
       const closeButton = document.createElement("button");
       closeButton.type = "button";
@@ -654,8 +664,4 @@ const ogImage = ogImageUrl
       window.__closeLightbox?.()
     );
   }
-
-  document.addEventListener("astro:after-swap", () =>
-    window.scrollTo({ left: 0, top: 0, behavior: "instant" })
-  );
 </script>
