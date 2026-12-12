@@ -3,12 +3,14 @@ import { material as m } from "./atlas";
 import { panel } from "./district";
 import type { Blocks } from "./blocks";
 
+import { deciduous, maple, oak, lime } from "./trees";
+
 const iron = 0x243038,
   stone = 0xc2b9a7,
   ochre = 0xffa51c,
   white = 0xfdf8ea;
 
-function junction(
+export function junction(
   b: Blocks,
   x: number,
   z: number,
@@ -18,8 +20,8 @@ function junction(
   const edge = x + side * 10.6;
   const end = edge - 5.9 * side;
   b.bar([edge, 19, z], [edge, 28, z], 0.24, 0x809192, true);
-  b.bar([edge, 27.6, z], [end, 27.6, z], 0.23, 0x7d8986);
-  b.bar([edge, 26.2, z], [end, 27.6, z], 0.13, 0x626c70);
+  b.bar([edge, 27.6, z], [end, 27.6, z], 0.23, 0x7d8986, true);
+  b.bar([edge, 26.2, z], [end, 27.6, z], 0.13, 0x626c70, true);
   b.box(end, 25.38, z, 1.04, 2.25, 0.71, ochre);
   b.wall(end - 0.4, 25.52, z - 0.39, 0.8, 0, 1.96, iron);
   for (let j = 0; j < 3; j++) {
@@ -45,7 +47,7 @@ function escape(b: Blocks, x: number, z: number, s: number) {
   const front = x + s * 1.85;
   for (let j = 0; j < 5; j++) {
     const y = 27.8 + 4.4 * j;
-    b.box(x + s, y, z, 2.1, 0.19, 9.61, iron, 0, 0, true);
+    b.box(x + s, y, z, 2.27, 0.19, 9.61, iron, 0, 0, true);
     b.bar([front, y + 1.44, z - 4.85], [front, y + 1.44, z + 4.85], 0.13, iron);
     for (let i = -8; i <= 8; i++)
       b.bar(
@@ -79,16 +81,11 @@ function escape(b: Blocks, x: number, z: number, s: number) {
     }
   }
 }
-function tree(b: Blocks, x: number, z: number, n: number) {
+export function tree(b: Blocks, x: number, z: number, n: number) {
   const h = 6.3 + hash(n) * 2.3;
-  const hue = n % 7 === 0 ? panel.maple : n % 2 ? panel.oak : panel.lime;
+  const hue = n % 7 === 0 ? maple : n % 2 ? oak : lime;
   b.box(x, 19.56, z, 1.48, 0.12, 1.96, 0x22312f, 0, m.vents);
-  b.box(x, 19.57, z, 0.27, 3.4, 0.26, 0x695343);
-  for (const a of [0, 1.047, 2.094]) {
-    const u = Math.cos(a) * h * 0.36,
-      v = Math.sin(a) * h * 0.36;
-    b.wall(x - u, 19.68, z - v, 2 * u, 2 * v, h, 0xfbf8c9, hue);
-  }
+  deciduous(b, x, 19.67, z, h, hue, n, h * 0.276);
 }
 
 export function pedestrian(
@@ -96,16 +93,24 @@ export function pedestrian(
   x: number,
   z: number,
   seed: number,
-  walking = true
+  walking = true,
+  ground = 19.57
 ) {
   const coat = [0x304956, 0x9f632f, 0x59343c, 0x243240, 0x7d816c, 0x242531][
     seed % 6
   ];
   const h = 1.56 + 0.39 * hash(seed);
-  const ground = 19.57;
   const sign = seed % 2 === 0 ? 1 : -1;
   b.velocity = walking && seed % 3 === 0 ? 0.71 * sign : 0;
-  b.plane(x - 0.14, ground + 0.012, z - 0.26, 0.57, 1.12, 0x403c38);
+  b.plane(
+    x - 0.14,
+    ground + 0.025,
+    z - 0.26,
+    0.79,
+    1.47,
+    0x34302c,
+    panel.contact
+  );
   const shoulders: V = [x, ground + h - 0.38, z];
   for (const side of [-1, 1]) {
     b.bar(
@@ -143,8 +148,18 @@ export function sidewalks(b: Blocks) {
     for (const s of [-1, 1]) {
       if (x === 85 && z === 490 && s < 0) continue;
       const face = x + 15.19 * s;
-      b.box(x + 13 * s, 19.1, z, 4.9, 0.46, 48, 0x897c70, 0, m.roof);
-      b.box(x + 10.65 * s, 19.1, z, 0.24, 0.46, 48, stone);
+      b.box(
+        x + 13.11 * s,
+        19.1,
+        z,
+        4.68,
+        0.46,
+        48.08,
+        0xbcae9e,
+        0,
+        panel.paving
+      );
+      b.box(x + 10.65 * s, 19.08, z, 0.26, 0.55, 48.12, stone);
       for (let i = -2; i <= 2; i++) {
         const a = z + i * 9.2;
         const kind = [m.pizza, 0, m.deli, m.books, 0, m.pharmacy, m.cafe, 0][
@@ -171,11 +186,12 @@ export function sidewalks(b: Blocks) {
             1.72,
             k % 2 ? 0x49443e : 0x796b55
           );
-          const glass = face - 0.144 * s;
+          // Keep the mullions in front of the recessed display.
+          const glass = face - 0.19 * s;
           b.wall(glass, 20, pane - 0.038, 0, 0.076, 2.52, iron);
           b.wall(glass, 22.1, pane - 0.76, 0, 1.52, 0.056, iron);
           b.wall(
-            glass,
+            face - 0.152 * s,
             22.36,
             pane - 0.53,
             0,
@@ -189,7 +205,7 @@ export function sidewalks(b: Blocks) {
             for (let j = 0; j < 3; j++) {
               const h = 0.32 + 0.61 * hash(i * 43 + j * 26 + k + z);
               b.wall(
-                glass,
+                face - 0.134 * s,
                 20.2,
                 pane - 0.64 + j * 0.47,
                 0,
@@ -260,11 +276,10 @@ export function sidewalks(b: Blocks) {
   junction(b, 13, 446, 1, m.broadway);
   junction(b, 85, 475, 1, m.park);
   junction(b, 85, 526, -1, m.east42);
-  junction(b, 85, 572, 1, m.park);
   // Recessed subway stair, globe lamps and green railings against the curb.
   b.plane(25.82, 19.64, 390, 2.84, 8, 0x121719);
   for (const edge of [24.5, 27.2]) {
-    b.bar([edge, 20.95, 386], [edge, 20.95, 394], 0.16, 0x154637);
+    b.bar([edge, 20.95, 386], [edge, 20.95, 394], 0.16, 0x154637, true);
     for (let i = 0; i <= 24; i++)
       b.bar(
         [edge, 19.5, 386 + i / 3],
@@ -278,22 +293,7 @@ export function sidewalks(b: Blocks) {
   }
   b.wall(24.09, 21.45, 385.81, 3.42, 0, 1.84, white, m.subway);
   b.wall(24.34, 20.58, 392.83, 0, -6.78, 2.72, white, m.subway);
-  for (let i = -2; i <= 2; i++) {
-    const a = 121 + i * 8;
-    b.bar([a, 27, 467.5], [a, 31.3, 460.9], 0.17, stone);
-    b.wall(a, 28.58, 460.9, 4.38, 0, 2.68, white, m.flag);
-    b.wall(
-      a - 3.9,
-      22.7,
-      466.38,
-      7.8,
-      0,
-      2.66,
-      white,
-      [m.books, m.cafe, m.pizza, m.deli, m.pharmacy][i + 2]
-    );
-  }
-  for (const x of [38, 82])
+  for (const x of [74, 82])
     for (let i = 0; i < 13; i++)
       b.plane(x, 19.12, 415 + i * 2.7, 5, 1.42, stone);
   for (let z = 403; z < 459; z += 7) b.plane(61, 19.13, z, 34, 0.23, 0xedbb6a);

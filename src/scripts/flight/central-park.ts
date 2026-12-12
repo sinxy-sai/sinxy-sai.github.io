@@ -1,9 +1,11 @@
 import { hash, type V } from "./airship";
 import { type Blocks, tint } from "./blocks";
+import { deciduous, oak, lime, maple, crown } from "./trees";
 import { panel as p } from "./district";
 import { material as m } from "./atlas";
 import { gapstow } from "./gapstow";
 import { northSkyline, parkLandmark } from "./park-skyline";
+import { parkBounds } from "./park-floor";
 
 type XZ = [number, number];
 const tau = Math.PI * 2;
@@ -18,24 +20,10 @@ function plant(
   kind: number,
   seed: number
 ) {
-  const a = seed * 4.713;
-  const w = h * (0.8 + 0.46 * hash(seed));
-  const tinting = tint(0xfcf0d8, 0.78 + 0.22 * hash(seed + 14));
-  b.plane(x - 1.6, 19.38, z + 0.8, w * 1.14, w * 0.83, 0x243e26, p.shadow);
-  for (const t of [a, a + 1.571]) {
-    const u = Math.cos(t) * w * 0.5,
-      v = Math.sin(t) * w * 0.5;
-    b.wall(x - u, 19.27, z - v, u * 2, v * 2, h, tinting, kind);
-  }
-  // An inclined third crown closes the canopy on the overhead pass.
-  b.quad(
-    [x - w * 0.5, 19 + h * 0.58, z + w * 0.5],
-    [x + w * 0.5, 19 + h * 0.7, z + w * 0.5],
-    [x + w * 0.5, 19 + h * 0.57, z - w * 0.5],
-    [x - w * 0.5, 19 + h * 0.47, z - w * 0.5],
-    tinting,
-    kind
-  );
+  const w = h * (0.32 + 0.175 * hash(seed));
+  const near = z < 1135 && x > -60 && x < 215;
+  b.plane(x - 1.6, 19.38, z + 0.8, w * 2.95, w * 2.27, 0x243e26, p.shadow);
+  deciduous(b, x, 19.31, z, h, kind, seed, w, near);
 }
 
 function curve(
@@ -56,7 +44,7 @@ function curve(
       [x - v * k, level, z + u * k],
       [x + v * k, level, z - u * k],
     ];
-    if (i) b.quad(prev[0], cur[0], cur[1], prev[1], tone);
+    if (i) b.quad(prev[0], cur[0], cur[1], prev[1], tone, p.path);
     prev = cur;
   }
 }
@@ -99,6 +87,46 @@ function meadow(b: Blocks, x: number, z: number, w: number, d: number) {
   }
 }
 
+// Tilted slabs step into the pond. The wet lower course sits below the
+// reflection plane, with the broad, warmer faces exposed above it.
+function shoreRock(
+  b: Blocks,
+  x: number,
+  z: number,
+  w: number,
+  h: number,
+  color: number,
+  seed: number
+) {
+  const at = (i: number, top: boolean): V => {
+    const angle = ((i % 7) * Math.PI * 2) / 7 + seed;
+    const r = w * (0.47 + 0.2 * hash(seed + (i % 7)));
+    const u = Math.cos(angle) * r,
+      v = Math.sin(angle) * r;
+    return top
+      ? [
+          x + u * 0.69,
+          19.31 +
+            h * (0.75 + 0.18 * Math.cos(angle) + 0.09 * hash((i % 7) + seed)),
+          z + v * 0.6,
+        ]
+      : [x + u, 19.19, z + v];
+  };
+  const peak: V = [x, 19.3 + h, z];
+  for (let i = 0; i < 7; i++) {
+    const a = at(i, true),
+      c = at(i + 1, true);
+    b.quad(
+      a,
+      c,
+      at(i + 1, false),
+      at(i, false),
+      tint(color, 0.41 + 0.31 * hash(i + seed))
+    );
+    b.quad(a, c, peak, peak, tint(color, 0.82 + 0.18 * hash(i + seed)));
+  }
+}
+
 function ponds(b: Blocks) {
   let seed = 9478;
   const rand = () => hash(++seed);
@@ -135,24 +163,38 @@ function ponds(b: Blocks) {
         if (near && Math.abs(z - 991) < 3) continue;
         const w = 1.25 + rand() * 3.6,
           h = 0.48 + rand() * 1.8;
-        b.box(
-          x,
-          19.21,
-          z,
-          w,
-          h,
-          w * 0.84,
-          rand() < 0.6 ? 0x737268 : 0x969380,
-          0,
-          m.granite
-        );
+        const color = rand() < 0.6 ? 0x827970 : 0xb4a589;
+        if (near) {
+          shoreRock(b, x, z, w, h, color, seed);
+          if (i % 3 === 1) {
+            const bank = x + side * (w * 0.37 + 1.1);
+            crown(
+              b,
+              [bank, 19.81, z],
+              1.46,
+              0.96,
+              i % 2 ? oak : lime,
+              seed + 41
+            );
+            for (let k = 0; k < 9; k++) {
+              const a = x + side * (hash(seed + k) * 1.6 - 0.36);
+              const d = z + 0.55 + hash(seed + 3 * k) * 1.57;
+              b.bar(
+                [a, 19.29, d],
+                [a + 0.31 * Math.sin(k), 20 + hash(seed + k) * 1.37, d + 0.18],
+                0.12,
+                k % 2 ? 0x9a993b : 0xbeb25e
+              );
+            }
+          }
+        } else b.box(x, 19.21, z, w, h, w * 0.84, color, 0, m.granite);
         if (i % 2 === 0)
           plant(
             b,
             x + side * (4 + rand() * 4),
             z,
             6.2 + rand() * 9,
-            rand() > 0.84 ? p.maple : rand() > 0.42 ? p.oak : p.lime,
+            rand() > 0.84 ? maple : rand() > 0.42 ? oak : lime,
             seed
           );
       }
@@ -235,7 +277,8 @@ function perimeter(b: Blocks) {
 
 export function centralPark(b: Blocks) {
   perimeter(b);
-  b.plane(108, 19.31, 1305, 448, 742, 0xeffcdc, p.grass, 13, 22);
+  const { x, z, width, depth } = parkBounds;
+  b.plane(x, 19.31, z, width, depth, 0xeffcdc, p.grass, 13, 22);
   meadow(b, 119, 1186, 82, 71);
   meadow(b, 276, 1109, 28, 49);
   for (let i = 0; i < 6; i++) {
@@ -248,7 +291,7 @@ export function centralPark(b: Blocks) {
         Math.sin(i * 2.1 + j * 0.23) * (i === 0 || i === 5 ? 11 : 23);
       points.push([x, z]);
       if (j % 2 === 0 && (i === 0 || i === 5))
-        plant(b, x + 7, z, 9 + hash(32 + i + j) * 5, p.oak, j + i);
+        plant(b, x + 7, z, 9 + hash(32 + i + j) * 5, oak, j + i);
     }
     curve(b, points, i === 0 || i === 5 ? 5 : 3.18, stone);
   }
@@ -279,7 +322,7 @@ export function centralPark(b: Blocks) {
       continue;
     const h = 8 + rand() * 12;
     const hue = Math.sin(x * 0.091) + Math.sin(z * 0.126) + rand() * 2;
-    plant(b, x, z, h, hue > 2.61 ? p.maple : hue > 1.12 ? p.lime : p.oak, seed);
+    plant(b, x, z, h, hue > 2.61 ? maple : hue > 1.12 ? lime : oak, seed);
   }
   ponds(b);
   for (let i = 0; i < 48; i++)
@@ -288,7 +331,7 @@ export function centralPark(b: Blocks) {
       -112 + i * 9.23,
       939.8,
       9 + hash(56 + i) * 4,
-      i % 6 ? p.oak : p.lime,
+      i % 6 ? oak : lime,
       i
     );
 }

@@ -15,15 +15,28 @@ export const panel = {
   ribbon: 42,
   spectrum: 43,
   subway: 44,
-  oak: 45,
-  lime: 46,
-  maple: 47,
+  taxiStand: 45,
+  bus: 46,
+  pier: 47,
   grass: 48,
   pond: 49,
   lamp: 50,
   shadow: 51,
   towerGlass: 52,
   lawn: 53,
+  path: 54,
+  glass: 55,
+  leaves: 56,
+  asphalt: 57,
+  paving: 58,
+  contact: 59,
+  limestone: 60,
+  bronze: 61,
+  transom: 62,
+  avenue: 63,
+  wheel: 64,
+  windshield: 65,
+  enamel: 66,
 };
 export function districtAtlas() {
   const paper = document.createElement("canvas");
@@ -202,49 +215,22 @@ export function districtAtlas() {
     label(l, -17, 16, 34, 44, i > 2 && i < 6 ? ink : white);
     c.restore();
   }
+  start(panel.taxiStand, yellow);
+  for (let j = 0; j < 2; j++)
+    for (let i = 0; i < 8; i++)
+      rect((2 * i + j) * 32, 14 + j * 42, 32, 42, ink);
+  label("TAXI", 21, 356, 470, 311, ink);
+  label("★   STAND   ★", 22, 476, 468, 113, ink);
+  start(panel.bus, "#004b8d");
+  rect(14, 15, 484, 298, white);
+  label("M23", 30, 275, 452, 306, "#004b8d");
+  label("23 STREET", 20, 461, 472, 131);
+  start(panel.pier, "#113945");
+  for (const y of [15, 477]) rect(16, y, 480, 18, "#ffc271");
+  label("EAST RIVER", 27, 154, 458, 119);
+  label("FERRY", 20, 427, 472, 312, "#ffc271");
   let seed = 293;
   const rand = () => hash(++seed);
-  for (const [id, dark, mid, tip] of [
-    [panel.oak, "#143836", "#376544", "#93a956"],
-    [panel.lime, "#26492c", "#688939", "#cece58"],
-    [panel.maple, "#713523", "#c45a17", "#ffbb32"],
-  ] as const) {
-    start(id);
-    rect(246, 245, 18, 254, "#322825");
-    for (let j = 0; j < 25; j++) {
-      const a = j * 2.4,
-        r = 64 + rand() * 118;
-      const x = 256 + Math.cos(a) * r,
-        y = 231 + Math.sin(a) * r * 0.84;
-      c.beginPath();
-      c.moveTo(256, 427);
-      c.lineTo(x, y);
-      c.lineWidth = 8;
-      c.strokeStyle = "#41362a";
-      c.stroke();
-    }
-    for (let j = 0; j < 84; j++) {
-      const a = j * 2.4,
-        r = Math.sqrt(rand()) * 173;
-      const x = 249 + Math.cos(a) * r,
-        y = 220 + Math.sin(a) * r * 0.87;
-      const size = 24 + rand() * 40;
-      for (let i = 0; i < 63; i++) {
-        const t = rand() * Math.PI * 2,
-          rad = Math.sqrt(rand()) * size;
-        const dx = Math.sin(t) * rad,
-          dy = Math.cos(t) * rad;
-        const light =
-          rand() * 0.87 + (0.29 * (dx - dy)) / size + (0.27 * (235 - y)) / 142;
-        disc(
-          x + dx,
-          y + dy,
-          2 + rand() * 10,
-          light < 0.36 ? dark : light < 0.87 ? mid : tip
-        );
-      }
-    }
-  }
   start(panel.grass, "#759642");
   for (let i = 0; i < 16000; i++)
     rect(

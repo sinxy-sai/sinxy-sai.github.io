@@ -1,6 +1,8 @@
 import type { V } from "./airship";
 import { material as m } from "./atlas";
 import { type Blocks, tint } from "./blocks";
+import { panel } from "./district";
+import { terminalApproach } from "./station";
 
 const limestone = 0xf9deba,
   trim = 0xd0b38f,
@@ -106,7 +108,7 @@ export function grandCentral(b: Blocks) {
   const mid = 85,
     z = 629;
   b.box(mid, 19, 651, 104, 33, 42, 0xffede2, m.limestone, m.roof);
-  b.box(mid, 19, 647, 69, 36, 36, trim);
+  b.box(mid, 19, 647, 69, 36, 36, trim, panel.limestone);
   for (const s of [-1, 1]) {
     b.box(mid + s * 44, 19, 638, 20, 33, 22, limestone, m.limestone);
     b.box(mid + s * 44, 51, 638, 22, 1.7, 24, trim);
@@ -126,7 +128,14 @@ export function grandCentral(b: Blocks) {
     for (let i = 0; i < 20; i++) {
       const a = p(i),
         c = p(i + 1);
-      b.quad(a, c, [x, 42, z - 0.36], [x, 42, z - 0.36], metal);
+      b.quad(
+        a,
+        c,
+        [x, 42, z - 0.36],
+        [x, 42, z - 0.36],
+        i % 4 ? 0x283e48 : 0x946439,
+        panel.transom
+      );
       b.bar(a, c, 1.3, limestone, true);
       if (i % 2 === 0) b.bar([x, 42, z - 0.52], a, 0.21, 0xba9158);
       if (i % 4 === 2) b.box(a[0], a[1] - 0.55, z - 0.63, 0.7, 1.68, 1.1, trim);
@@ -139,11 +148,18 @@ export function grandCentral(b: Blocks) {
         1.64,
         0,
         10.4,
-        i % 3 ? 0x526365 : 0x9b815c
+        i % 3 ? 0x395063 : 0xa06b36,
+        panel.transom
       );
       b.wall(x + 2 * i - 0.76, 31.6, z - 0.49, 0.16, 0, 10.2, brass);
       b.wall(x + 2 * i - 0.65, 21, z - 0.85, 1.32, 0, 6, metal);
     }
+    for (let j = -6; j <= 6; j++) {
+      const a = x + j * 1.07;
+      b.box(a, 30.42, 626.57, 0.19, 0.85, 0.22, brass);
+      b.box(a, 50.52, 625.11, 0.47, 0.41, 0.62, trim);
+    }
+    b.box(x, 31.23, 626.57, 14.25, 0.14, 0.23, brass);
     for (const y of [33.3, 36.4, 39.5, 42])
       b.wall(x - 7.4, y, z - 0.6, 14.8, 0, 0.31, metal);
     b.wall(x - 7.4, 42.26, z - 0.59, 14.8, 0, 0.36, brass);
@@ -155,7 +171,9 @@ export function grandCentral(b: Blocks) {
       const x = mid + 10 * i + s * 1.37;
       if (i % 2 === 0) continue;
       b.box(x, 19, 627, 2.8, 11, 4.05, trim);
-      b.box(x, 29.8, 627, 2.1, 21.5, 2.25, limestone);
+      b.box(x, 29.8, 627, 2.1, 21.5, 2.25, limestone, panel.limestone);
+      for (const dx of [-0.65, -0.21, 0.21, 0.65])
+        b.box(x + dx, 31.03, 625.83, 0.126, 18, 0.19, trim);
       for (const y of [29, 30.5, 49.3, 50.2])
         b.box(x, y, 627, 2.85, 0.84, 3.1, trim);
     }
@@ -185,14 +203,14 @@ export function grandCentral(b: Blocks) {
   }
   b.box(mid, 62, 624, 2.3, 4.05, 2.2, limestone);
   b.box(mid, 66, 624, 1.31, 1.43, 1.4, limestone);
-  // Park Avenue viaduct, silhouetted against the lit entrance doors.
-  b.box(mid, 24.6, 615, 106, 1.96, 13, 0x3a5c59, 0, 0, true);
-  for (const y of [24.2, 26.3, 27.4])
-    b.box(mid, y, 608.4, 108, 0.36, 0.53, 0x547270);
-  for (let i = -8; i < 9; i++) {
-    const x = mid + i * 6;
-    b.box(x, 26.3, 608.4, 0.37, 1.36, 0.4, metal);
-    if (i % 3 === 0) b.box(x, 19, 614, 2.27, 5.8, 10, trim);
-    else b.wall(x - 2.9, 24.86, 608.41, 5.8, 0, 0.14, brass);
+  for (let j = 0; j < 48; j++) {
+    const pt = (i: number, r: number): V => [
+      85 + r * Math.cos((i * Math.PI) / 24),
+      58.8 + r * Math.sin((i * Math.PI) / 24),
+      622.75,
+    ];
+    b.bar(pt(j, 3.9), pt(j + 1, 3.9), 0.27, brass, true);
+    if (j % 4 === 0) b.bar(pt(j, 4.05), pt(j, 4.29), 0.14, metal);
   }
+  terminalApproach(b);
 }

@@ -84,7 +84,9 @@ function chrysler(b: Blocks) {
     for (const sz of [-1, 1]) {
       const a = x + sx * 19,
         c = z + sz * 19;
-      b.box(a, 110, c, 3.8, 48, 3.8, aluminium);
+      // Terminate the corner piers below the first fan. Their outer faces
+      // otherwise coincide exactly with its stainless steel cladding.
+      b.box(a, 110, c, 3.8, 46.39, 3.8, aluminium);
       // Projecting stainless steel eagles at the corners.
       const beak: V = [a + sx * 6, 149, c + sz * 6];
       b.bar([a, 146, c], beak, 2.63, aluminium, true);
@@ -105,6 +107,7 @@ function chrysler(b: Blocks) {
     const n = 13 - j,
       h = r * 0.68 + 2.1;
     b.box(x, base - 1, z, 2 * r - 0.4, 5.9, 2 * r - 0.4, 0x65757e);
+    if (j === 0) b.box(x, 156.12, z, 42.34, 0.55, 42.34, aluminium);
     for (let k = 0; k < 4; k++) {
       const u = Math.cos(k * Math.PI * 0.5),
         v = Math.sin(k * Math.PI * 0.5);
@@ -138,7 +141,7 @@ function chrysler(b: Blocks) {
         const a = p(i + 0.08, inset, 0.16),
           c = p(i + 0.92, inset, 0.16);
         b.quad(apex, c, a, a, (i + 2 * j) % 9 === 7 ? amber : shadow);
-        b.bar(a, c, 0.15, shadow);
+        b.bar(p(i + 0.08, inset, 0.28), p(i + 0.92, inset, 0.28), 0.15, shadow);
       }
     }
   }

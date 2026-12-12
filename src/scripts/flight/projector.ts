@@ -20,8 +20,8 @@ import {
   ease,
 } from "./cuts";
 import { passage, alongside } from "./passage";
-import { falcon, birdScale, eyeRadius } from "./falcon";
-import { reflectionWidth, reflectionHeight } from "./iris";
+import { falconPose, birdScale, eyeRadius } from "./falcon";
+import { makeEye, reflectionWidth, reflectionHeight } from "./iris";
 import { flock } from "./flock";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -61,7 +61,7 @@ function mount() {
     0,
     0
   );
-  const bird = falcon(reflection);
+  const eye = makeEye(reflection);
   let captured = false;
   const optics = el<HTMLCanvasElement>(".optics");
   const layer = optics.getContext("2d");
@@ -96,30 +96,19 @@ function mount() {
   }
   const ship = renderer(el<HTMLCanvasElement>(".vessel"), signal, request);
   const canvas = el<HTMLCanvasElement>(".vessel");
-  let compact = false,
-    resolution = 1,
-    missed = 0;
+  let compact = false;
 
   function resize() {
     const w = surface.clientWidth,
       h = surface.clientHeight;
     if (!w || !h) return;
     compact = w < 768;
-    if (optics.width !== w || optics.height !== h) {
-      optics.width = w;
-      optics.height = h;
-    }
-    for (const layer of [sky, canvas]) {
-      const density = Math.min(
-        layer === sky ? 1.35 : 2,
-        Math.max(layer === sky ? 1.25 : 1.5, devicePixelRatio),
-        Math.sqrt((layer === sky ? 1550000 : 3750000) / (w * h))
-      );
-      const target = playing
-        ? Math.max(Math.min(1, density), density * resolution)
-        : density;
-      const width = Math.round(w * target),
-        height = Math.round(h * target);
+    // Use the same pixel grid for the entire shot, including scrubbing.
+    // Extra samples on 1x screens keep thin cables and railings legible.
+    const density = Math.max(1.5, window.devicePixelRatio || 1);
+    const width = Math.round(w * density),
+      height = Math.round(h * density);
+    for (const layer of [sky, canvas, optics]) {
       if (layer.width !== width || layer.height !== height) {
         layer.width = width;
         layer.height = height;
@@ -134,7 +123,6 @@ function mount() {
     film.toggleAttribute("data-orbit", free);
     orbit.setAttribute("aria-pressed", String(free));
     last = 0;
-    resize();
     request();
   }
   function resetCamera() {
@@ -165,28 +153,7 @@ function mount() {
     const dt = last
       ? clamp((now - Math.max(last, holdUntil)) / 1000, 0, 0.11)
       : 0;
-    const tracking = current >= eyeStart - 0.5 && current < departure + 4.75;
-    if (
-      dt > 0 &&
-      dt <
-        (tracking || drag || speed || Math.abs(tx - cameraX) > 0.05
-          ? 0.014
-          : 0.029)
-    ) {
-      request();
-      return;
-    }
     last = now;
-    // Lower fill cost only after sustained slow frames. The optical overlay
-    // and the interface stay at display resolution.
-    if (playing && !drag && dt > 0) {
-      missed = dt > 0.048 ? missed + 1 : Math.max(0, missed - 1);
-      if (missed >= 9 && resolution > 0.7) {
-        resolution = Math.max(0.7, resolution - 0.15);
-        missed = 0;
-        resize();
-      }
-    }
     if (playing) {
       current += dt;
       if (current >= length) {
@@ -339,7 +306,8 @@ function mount() {
       if (copy) {
         ship.draw(undefined, 0, reflectionView, false);
         copy.drawImage(canvas, 0, 0, 864, 468);
-        const falloff = copy.createRadialGradient(432, 198, 157, 432, 198, 280);
+        // The fade ends inside all four edges of the reflection plate.
+        const falloff = copy.createRadialGradient(432, 234, 128, 432, 234, 234);
         falloff.addColorStop(0, "black");
         falloff.addColorStop(1, "transparent");
         copy.globalCompositeOperation = "destination-in";
@@ -353,7 +321,27 @@ function mount() {
       if (!view) lensEffects(layer, shot, shipTime);
       else layer.clearRect(0, 0, optics.width, optics.height);
       if (view && current < eyeStart) flock(layer, view);
-      if (!free) bird(layer, current, theater.open, !theater.open && compact);
+      const pose =
+        !free &&
+        falconPose(
+          current,
+          optics.width,
+          optics.height,
+          theater.open,
+          !theater.open && compact
+        );
+      if (pose) {
+        ship.bird(pose);
+        eye(
+          layer,
+          pose.x0,
+          pose.y0,
+          pose.radius,
+          current,
+          pose.roll,
+          pose.angle
+        );
+      }
     }
     if (!film.hasAttribute("data-projected")) {
       // Keep the live camera on its mark during the poster dissolve.

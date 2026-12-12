@@ -3,6 +3,8 @@ import { type Blocks, tint } from "./blocks";
 import { material as m } from "./atlas";
 import { panel as p } from "./district";
 
+import { crown, oak, lime } from "./trees";
+
 // The flight turns to the south over the Pond. The bridge is a vaulted
 // passage, including the soffit, masonry arch voussoirs, path and parapets.
 export function gapstow(b: Blocks) {
@@ -62,16 +64,21 @@ export function gapstow(b: Blocks) {
       if (Math.abs(u) > 14 && i % 7 === 1)
         b.box(start, 19, f, 1.3, a - 17, 1.2, base, m.granite);
       if (Math.abs(u) > 11 && hash(i + side) > 0.28) {
-        b.wall(
-          start - 1,
-          a - 2.8,
-          f + side * 0.4,
-          3.52,
-          0,
-          5.14,
-          0xedfccb,
-          p.oak
-        );
+        const drop = 0.76 + 2.35 * hash(i + 32 * side);
+        for (let j = 0; j < 4; j++) {
+          crown(
+            b,
+            [
+              start + 0.46 + 0.34 * Math.sin(i + j),
+              a + 0.96 - (drop * j) / 3,
+              f + side * 0.32,
+            ],
+            1.46 - j * 0.29,
+            0.87 - j * 0.11,
+            (i + j) % 3 ? oak : lime,
+            i + j * 51
+          );
+        }
       }
     }
   }

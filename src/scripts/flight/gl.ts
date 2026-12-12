@@ -24,15 +24,30 @@ export function link(
   return program;
 }
 
-export function attributes(
+// ELEMENT_ARRAY_BUFFER is context state, not part of the active program.
+// Switching between the 16-bit hull and the city must restore both buffers.
+export function quadMesh(
   gl: WebGLRenderingContext,
   program: WebGLProgram,
   data: Float32Array,
-  fields: Record<string, number>
+  fields: Record<string, number>,
+  indices: Uint16Array | Uint32Array | null,
+  dynamic = false
 ) {
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    data,
+    dynamic ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW
+  );
+  const elements = indices && gl.createBuffer();
+  const bytes = indices?.BYTES_PER_ELEMENT ?? 0;
+  const type = bytes === 4 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
+  if (indices) {
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+  }
   let stride = 0;
   const layout = Object.entries(fields).map(([name, n]) => {
     const info = { i: gl.getAttribLocation(program, name), n, offset: stride };
@@ -43,12 +58,27 @@ export function attributes(
     bind() {
       gl.useProgram(program);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
       for (const { i, n, offset } of layout) {
         gl.enableVertexAttribArray(i);
         gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride, offset);
       }
     },
+    update(start: number, points: Float32Array) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferSubData(
+        gl.ARRAY_BUFFER,
+        start * Float32Array.BYTES_PER_ELEMENT,
+        points
+      );
+    },
+    draw(first: number, count: number) {
+      if (bytes)
+        gl.drawElements(gl.TRIANGLES, count * 6, type, first * 6 * bytes);
+      else gl.drawArrays(gl.TRIANGLES, first * 6, count * 6);
+    },
     dispose() {
+      gl.deleteBuffer(elements);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
     },

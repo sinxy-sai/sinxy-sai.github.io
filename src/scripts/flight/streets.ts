@@ -1,17 +1,25 @@
+import { streetMesh } from "./street-mesh";
 import { makeAtlas } from "./atlas";
-import { attributes, link } from "./gl";
+import { surfaces, surfaceGrain, streetLight } from "./surfaces";
+import { foliageMap } from "./canopy";
+import { water } from "./central-park";
+import { riverLevel } from "./bridge";
+import { ferryTrip } from "./waterfront";
+import { link } from "./gl";
 import { manhattan } from "./manhattan";
 import { windows } from "./facades";
-import { districtAtlas } from "./district";
+import { floorDetail, parkFloor } from "./park-floor";
+import { districtAtlas, panel } from "./district";
 import { farPlane, partition, ranges, visibility, type Lens } from "./sectors";
-import { pondMirror } from "./reflection";
+import { waterMirror } from "./reflection";
 import type { View } from "./passage";
 
 const vertex = `
-attribute vec3 point;
+attribute vec3 point, normal;
+varying mediump vec3 faceNormal;
 attribute vec4 tex;
 attribute vec4 skin;
-attribute float travel;
+attribute vec2 travel;
 uniform vec3 camera, rightAxis, upAxis, forwardAxis;
 uniform vec4 frustum;
 uniform mediump float time;
@@ -19,16 +27,20 @@ varying mediump vec4 paint;
 varying highp vec2 uv;
 varying mediump vec2 axis;
 varying highp vec3 ray;
-varying mediump float height;
+varying highp float height;
 void main() {
   vec3 v=point-camera;
-  if(skin.a>=45.&&skin.a<48.)v.x+=(1.-tex.y)*sin(time*2.2+point.z*.31)*.23;
-  if(travel>20.) v.x+=travel*time;
-  else v.z+=travel*time;
+  faceNormal=normal;
+  v.xz+=travel*time;
+  // Carry the rest position through the projection so leaves sway with
+  // their branches instead of swimming through the texture.
+  ray=v;
+  if(skin.a==${panel.leaves}.) {
+    v.x+=.087*sin(time*1.78+point.x*.39+point.z*.33)*smoothstep(20.,32.,point.y);
+  }
   float z=dot(v,forwardAxis);
   vec2 xy=vec2(dot(v,rightAxis),dot(v,upAxis));
   gl_Position=vec4(xy*frustum.xy+z*frustum.zw,z*(1.+1.5/${farPlane}.)-1.5,z);
-  ray=v;
   uv=tex.xy;
   axis=tex.zw;
   height=point.y;
@@ -40,21 +52,35 @@ varying mediump vec4 paint;
 varying highp vec2 uv;
 varying mediump vec2 axis;
 varying highp vec3 ray;
-varying mediump float height;
+varying highp float height;
 uniform mediump float time;
-uniform sampler2D tiles, district, reflected;
+uniform sampler2D tiles, district, reflected, ground;
 uniform vec2 screen;
 uniform vec2 visibility;
-uniform float mirror;
+uniform float mirror, clipHeight;
 uniform vec3 camera;
 uniform float daylight;
 ${windows}
+${surfaces}
 void main(){
+  #ifdef USE_LOG_DEPTH
+    gl_FragDepthEXT=log2(1.+1./gl_FragCoord.w)/log2(1.+${farPlane}.);
+  #endif
+  float coverage=1.;
   float id=floor(paint.a+.5);
-  if(mirror<0. && (height<19.6 || id==49.)) discard;
+  if(mirror<0. && (height<=clipHeight || id==49. || id==9.)) discard;
+  if(id==${panel.contact}.) {
+    float alpha=.79*(1.-smoothstep(.16,.51,length(uv-.5)));
+    alpha*=1.-smoothstep(visibility.x,visibility.y,length(ray));
+    gl_FragColor=vec4(paint.rgb*alpha*.41,alpha);
+    return;
+  }
   vec3 shade=paint.rgb;
   float depth=length(ray);
   vec3 dir=ray/depth;
+  vec3 world=ray+camera;
+  vec3 n=normalize(faceNormal);
+  vec3 normalDir=dot(n,dir)>0.?-n:n;
   bool windowed=id>.5 && id<7.5 || id==18.;
   bool water=id==9.;
   vec2 coord=uv;
@@ -62,16 +88,30 @@ void main(){
   // tile vertically would force the inscription onto a very coarse mip.
   if(id==19.) coord.y=.43+.14*coord.y;
   if(water) coord+=vec2(time*.076,-time*.038);
-  vec2 page=vec2(mod(id-1.,4.),floor((id-1.)*.25));
-  vec3 albedo=texture2D(tiles,(page+.006+fract(coord)*.988)*vec2(.25,.125)).rgb;
+  vec3 albedo=vec3(1.);
+  #ifdef USE_GRAD
+    vec2 delta=coord*vec2(.247,.1235);
+    vec2 dx=dFdx(delta), dy=dFdy(delta);
+  #endif
+  if(id>.5 && id<32.5){
+    vec2 page=vec2(mod(id-1.,4.),floor((id-1.)*.25));
+    vec2 tileUV=(page+.006+fract(coord)*.988)*vec2(.25,.125);
+    #ifdef USE_GRAD
+      albedo=texture2DGradEXT(tiles,tileUV,dx,dy).rgb;
+    #else
+      albedo=texture2D(tiles,tileUV).rgb;
+    #endif
+  }
   #ifdef USE_DERIVATIVES
     vec2 pixel=fwidth(uv);
+    vec3 footprint=fwidth(world)*.6;
   #else
     vec2 pixel=vec2(depth*.000048);
+    vec3 footprint=vec3(depth*.00062);
   #endif
   if(windowed)albedo=facade(id,dir,albedo,pixel,axis);
   if(id==20. && length(uv-.5)>.49) discard;
-  if(id>.5) shade*=albedo;
+  shade*=albedo;
   float azimuth=-3.14159*smoothstep(21.22,24.04,time);
   vec3 sun=normalize(vec3(.061*cos(azimuth)+sin(azimuth),.196,cos(azimuth)-.061*sin(azimuth)));
   float towards=max(0.,dot(sun,dir));
@@ -79,7 +119,7 @@ void main(){
   float skyLight=smoothstep(15.,135.,height);
   float emit=shade.r*smoothstep(.11,.31,shade.r-shade.b);
   if(windowed){
-    float pane=step(albedo.r,albedo.b);
+    float pane=smoothstep(-.035,.035,albedo.b-albedo.r);
     float reflectedSun=exp(-abs(dir.x-sun.x)*14.)*smoothstep(-.55,.23,dir.y);
     shade+=pane*(vec3(.068,.116,.157)*(skyLight+.14)+vec3(1.,.53,.18)*reflectedSun*.48);
     shade+=vec3(1.,.48,.14)*pow(emit,2.)*.95;
@@ -90,36 +130,86 @@ void main(){
   float lit=.12+.62*skyLight+.26*glare;
   shade*=mix(fill,key,lit);
   if(id!=14.) shade+=vec3(1.,.6,.29)*emit*.56;
-  if(id>18.5)shade+=albedo*(1.-day)*.24;
-  if(id==14.) shade*=vec3(.9,.92,1.04);
-  if(id==0. && height>=19. && height<19.12){
-    float rain=texture2D(tiles,vec2(.006,.253)+fract((ray.xz+camera.xz)*.064)*vec2(.238,.119)).r;
-    shade+=vec3(.65,.35,.21)*glare*(.13+rain*.5);
+  if(id>18.5 && id<32.5)shade+=albedo*(1.-day)*.24;
+  if(id==0. || id==14. || id==${panel.limestone}. || id==${panel.bronze}.) {
+    float facing=max(0.,dot(normalDir,normalize(vec3(.68,.79,.43))));
+    float bounce=max(0.,normalDir.y);
+    float falloff=.82+.28*facing+.125*bounce;
+    shade*=falloff;
+    if(id==14.) {
+      vec2 st=world.xy+world.z*vec2(.7,-.56);
+      vec3 stone=texture2D(grainMap,st*.103).rgb-.5;
+      shade*=vec3(1.05,1.07,1.13)*(1.+.17*stone.r+.16*stone.b);
+    }
+    if(id==${panel.limestone}. && abs(normalDir.y)<.4)
+      shade=masonry(world,n,shade,vec2(max(footprint.x,footprint.z)*.51,footprint.y*1.32));
+    if(id==${panel.bronze}.) {
+      vec3 r=reflect(dir,normalDir);
+      float spec=pow(max(0.,dot(r,sun)),18.);
+      shade+=vec3(.081,.142,.163)*max(0.,r.y+.18)+vec3(.75,.44,.175)*spec;
+    }
   }
+  if(id==${panel.asphalt}. || id==${panel.avenue}. || id==${panel.paving}.)
+    shade=pavement(world,dir,paint.rgb,id,glare,day,footprint.xz);
+  if(id==${panel.transom}.) {
+    vec2 st=vec2(world.x+world.z,world.y);
+    float pane=noise2(floor(st*vec2(.5,.31)));
+    float blind=.5+.5*cos(world.y*4.);
+    float light=.55+.31*pane+.14*blind;
+    vec3 sky=vec3(.19,.36,.49)*(1.-abs(dot(dir,normalDir)));
+    float band=exp(-abs(dir.x-.21)*7.);
+    shade=paint.rgb*light+sky+vec3(.33,.20,.095)*band;
+  }
+  if(height>18.98 && height<22.5 && id!=50. && id!=49. && world.z<944.)
+    shade=mix(shade,streetLighting(world,shade,day),1.-smoothstep(19.7,22.5,height));
   if(water){
     float wave=albedo.r-.27;
     float glint=exp(-abs(dir.x-.06+wave*.32)*10.);
     shade=albedo*mix(vec3(.45,.52,.63),vec3(.95,1.,1.),day);
+    if(mirror>0.) {
+      vec3 waves=texture2D(grainMap,world.xz*vec2(.047,.13)+time*.028).rgb-.5;
+      vec2 offset=vec2(waves.b*.006+wave*.07,wave*.14+waves.g*.004);
+      vec4 reflectedBank=texture2D(reflected,gl_FragCoord.xy/screen+offset);
+      float strength=(1.-smoothstep(5.25,6.2,time))*reflectedBank.a;
+      shade=mix(shade,vec3(.023,.057,.079)+reflectedBank.rgb*.94,strength*.79);
+      float stern=${ferryTrip.x}.-12.+time*${ferryTrip.speed}-world.x;
+      float wake=abs(world.z-${ferryTrip.z}.)-4.25-stern*.24;
+      float foam=(1.-smoothstep(.18,1.88,abs(wake+wave*6.+waves.b)));
+      foam*=smoothstep(-2.,3.,stern)*(1.-smoothstep(10.,43.,stern));
+      shade+=vec3(.53,.71,.72)*foam*(.7+waves.g);
+    }
     shade+=vec3(1.,.57,.22)*glint*(.24+max(0.,wave)*6.);
   }
-  vec3 world=ray+camera;
+  if(id==${panel.leaves}.)shade=canopy(world,n,dir,sun,paint.rgb,day);
   if(id>32.5 && id<48.5) {
     vec2 cell=vec2(mod(id-33.,4.),floor((id-33.)*.25));
     vec2 xy=uv;
     if(id==34.)xy.x+=.123*time;
     if(id==37.||id==43.)xy.x+=.012*sin(time*3.+xy.y*5.);
-    vec2 st=(id>=45. && id<=47.) ? clamp(xy,.004,.996) : fract(xy);
-    vec4 ink=texture2D(district,(cell+.006+.988*st)*.25);
+    vec2 st=fract(xy);
+    vec2 sheet=(cell+.006+.988*st)*.25;
+    #ifdef USE_GRAD
+      vec4 ink=texture2DGradEXT(district,sheet,dFdx(xy)*.247,dFdy(xy)*.247);
+    #else
+      vec4 ink=texture2D(district,sheet);
+    #endif
     if(id<44.5) {
       float flash=1.-smoothstep(.015,.095,abs(fract(xy.x*.73+xy.y*.35-time*.31+id*.31)-.5));
       float scan=1.-.14*(1.-smoothstep(.001,.009,pixel.y))*sin(xy.y*670.);
       shade=ink.rgb*(1.19+.075*sin(time*3.2+id))*scan;
       shade+=flash*vec3(.29,.23,.16);
+    }else if(id<47.5) {
+      shade=ink.rgb*paint.rgb*(1.04-.12*day);
     }else{
-      if(ink.a<.38)discard;
-      float grain=.8+.23*noise2(floor(world.xz*.51));
-      shade=ink.rgb*paint.rgb*mix(vec3(.99,.88,.73),vec3(1.21,1.15,.92),day)*grain;
-      if(id<47.5)shade*=1.42-.68*uv.y;
+        float grain=.8+.23*noise2(floor(world.xz*.51));
+        shade=ink.rgb*paint.rgb*mix(vec3(.99,.88,.73),vec3(1.21,1.15,.92),day)*grain;
+        vec3 mask=texture2D(ground,uv/vec2(13.,22.)).rgb;
+        float mow=sin(dot(world.xz,vec2(.42,.19)));
+        float speck=noise2(floor(world.xz*.87));
+        vec3 meadow=vec3(.534,.676,.26)*(.8+.088*mow+.104*speck);
+        shade=mix(shade,meadow,mask.b);
+        shade=mix(shade,vec3(.677,.571,.423)*(.85+.24*day+.1*speck),mask.g);
+        shade*=1.-mask.r*vec3(.8,.71,.49);
     }
   }
   if(id==49.) {
@@ -141,10 +231,42 @@ void main(){
     shade+=vec3(.09,.17,.21)*(ripple-.16);
   }
   if(id==50.) shade=paint.rgb*1.6;
-  if(id==51.) {
+  if(id==${panel.wheel}.){
     float r=length(uv-.5);
-    if(r>.49)discard;
-    shade=mix(vec3(.055,.126,.076),vec3(.263,.382,.13),smoothstep(.27,.51,r));
+    if(r>.5)discard;
+    float hub=1.-smoothstep(.22,.26,r);
+    shade=mix(vec3(.047,.059,.071),vec3(.384,.412,.43),hub);
+    shade+=vec3(.15,.17,.19)*line(r-.276,.017,min(.06,pixel.y));
+    shade*=.67+.48*uv.y;
+  }
+  if(id==${panel.enamel}. || id==${panel.windshield}.){
+    vec3 r=reflect(dir,normalDir);
+    float sky=smoothstep(.14,.85,r.y);
+    float spec=pow(max(0.,dot(r,sun)),28.);
+    float rim=pow(1.-clamp(abs(dot(dir,n)),0.,1.),3.);
+    if(id==${panel.windshield}.){
+      shade=paint.rgb*(.47+.57*sky)+vec3(.158,.219,.29)*rim;
+      shade+=vec3(.128,.111,.087)*smoothstep(.79,.84,uv.y);
+    }else{
+      shade+=paint.rgb*(.18+.14*sky);
+      shade+=.104*rim;
+    }
+    shade+=vec3(.97,.66,.26)*spec;
+  }
+  if(id==55.) {
+    // Glass reflects the sky and the billboard canyon. View angle changes
+    // the balance of transmission and reflection on each separate pane.
+    vec3 normal=paint.r<.5?vec3(0.,1.,0.):vec3(axis.y,0.,-axis.x);
+    vec3 r=reflect(dir,normal);
+    float fresnel=pow(1.-clamp(abs(dot(dir,normal)),0.,1.),4.);
+    vec2 st=vec2(atan(r.x,-r.z)*1.27,-r.y*1.44);
+    vec3 signs=texture2D(district,(vec2(2.,0.)+.01+.98*fract(st+vec2(.33,.34)))*.25).rgb;
+    vec3 sky=mix(vec3(.075,.193,.291),vec3(.28,.59,.79),smoothstep(-.1,.46,r.y));
+    float rim=1.-smoothstep(0.,.019,min(.5-abs(uv.x-.5),.5-abs(uv.y-.5)));
+    float sunline=exp(-12.*abs(r.x+.28));
+    shade=sky+vec3(.22,.245,.287)*fresnel+signs*.265+vec3(.675,.366,.159)*sunline;
+    shade+=rim*vec3(.62,.94,1.);
+    coverage=.24+.42*fresnel+.28*rim;
   }
   if(id==52.){
     // Keep mullions plumb on the triangular faces of One World Trade.
@@ -155,11 +277,6 @@ void main(){
     shade=paint.rgb*(.59+.39*light+.32*skyLight);
     shade+=vec3(.995,.62,.24)*glow*.44+vec3(.24,.31,.32)*frame;
     shade+=vec3(.79,.47,.19)*step(.975,light);
-  }
-  if(id==53.) {
-    float mow=sin(dot(world.xz,vec2(.42,.19)));
-    float speck=noise2(floor(world.xz*.87));
-    shade=paint.rgb*vec3(.94,.99,.82)*(.8+.088*mow+.104*speck);
   }
   if(world.z>683.&&world.z<919.&&id<32.5){
     float plaza=smoothstep(683.,758.,world.z)*(1.-smoothstep(870.,919.,world.z))*(1.-smoothstep(19.,69.,height));
@@ -190,48 +307,43 @@ void main(){
     float glow=(1.-smoothstep(.14,.46,inset.x))*(1.-smoothstep(.07,.40,inset.y));
     shade+=vec3(.94,.555,.224)*glow*smoothstep(.75,.97,light)*north*(.63-.37*day-.23*farRow);
   }
-  float alpha=1.-smoothstep(visibility.x,visibility.y,depth);
+  float alpha=coverage*(1.-smoothstep(visibility.x,visibility.y,depth));
   gl_FragColor=vec4(shade*alpha,alpha);
 }`;
 
 // Generate the static street geometry once. Only time, daylight and the
 // optical basis change per frame; traffic moves in the vertex shader.
 export function streets(gl: WebGLRenderingContext) {
-  const prefix = gl.getExtension("OES_standard_derivatives")
-    ? "#extension GL_OES_standard_derivatives : enable\n#define USE_DERIVATIVES\n"
-    : "";
+  const derivatives = gl.getExtension("OES_standard_derivatives");
+  const prefix =
+    [
+      derivatives &&
+        "#extension GL_OES_standard_derivatives : enable\n#define USE_DERIVATIVES",
+      derivatives &&
+        gl.getExtension("EXT_shader_texture_lod") &&
+        "#extension GL_EXT_shader_texture_lod : enable\n#define USE_GRAD",
+      // Let the GPU reject hidden fragments before shading on 24-bit
+      // buffers. Lower precision devices need logarithmic depth instead.
+      gl.getParameter(gl.DEPTH_BITS) < 24 &&
+        gl.getExtension("EXT_frag_depth") &&
+        "#extension GL_EXT_frag_depth : enable\n#define USE_LOG_DEPTH",
+    ]
+      .filter(Boolean)
+      .join("\n") + "\n";
   const program = link(gl, vertex, prefix + fragment);
-  const { panels: faces, sectors } = partition(manhattan());
-  const data = new Float32Array(faces.length * 72);
-  let k = 0;
-  for (const f of faces) {
-    const { paint, tile, width, height, velocity } = f;
-    const [a, b] = f.corners;
-    const dx = b[0] - a[0],
-      dz = b[2] - a[2],
-      run = Math.hypot(dx, dz) || 1;
-    for (const i of [0, 1, 2, 0, 2, 3]) {
-      const [x, y, z] = f.corners[i];
-      data[k++] = x;
-      data[k++] = y;
-      data[k++] = z;
-      data[k++] = f.start + (i === 1 || i === 2 ? width : 0);
-      data[k++] = i >= 2 ? height : 0;
-      data[k++] = dx / run;
-      data[k++] = dz / run;
-      data[k++] = (paint >> 16) / 255;
-      data[k++] = ((paint >> 8) & 255) / 255;
-      data[k++] = (paint & 255) / 255;
-      data[k++] = tile;
-      data[k++] = velocity;
-    }
-  }
-  const mesh = attributes(gl, program, data, {
-    point: 3,
-    tex: 4,
-    skin: 4,
-    travel: 1,
-  });
+  const city = manhattan();
+  const { panels: faces, sectors } = partition(
+    city.filter(
+      f => !floorDetail(f) && f.tile !== panel.glass && f.tile !== panel.contact
+    )
+  );
+  const opaque = faces.length;
+  const contacts = city.filter(f => f.tile === panel.contact);
+  faces.push(...contacts);
+  const solidCount = faces.length;
+  const panes = city.filter(f => f.tile === panel.glass);
+  faces.push(...panes);
+  const mesh = streetMesh(gl, program, faces);
   function upload(source: HTMLCanvasElement) {
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -247,14 +359,18 @@ export function streets(gl: WebGLRenderingContext) {
       gl.texParameterf(
         gl.TEXTURE_2D,
         anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,
-        Math.min(4, gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT))
+        gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)
       );
 
     return texture;
   }
-  const pond = pondMirror(gl);
+  const mirrorPass = waterMirror(gl);
   const texture = upload(makeAtlas()),
-    art = upload(districtAtlas());
+    art = upload(districtAtlas()),
+    floor = upload(parkFloor(city)),
+    grain = upload(surfaceGrain()),
+    foliage = upload(foliageMap()),
+    lighting = upload(streetLight(city));
   const uniform = (key: string) => gl.getUniformLocation(program, key);
   const eye = uniform("camera"),
     right = uniform("rightAxis"),
@@ -265,16 +381,39 @@ export function streets(gl: WebGLRenderingContext) {
     distance = uniform("visibility"),
     daylight = uniform("daylight"),
     mirror = uniform("mirror"),
+    clipHeight = uniform("clipHeight"),
+    grainUnit = uniform("grainMap"),
+    foliageUnit = uniform("foliage"),
+    lightingUnit = uniform("lightMap"),
     screen = uniform("screen"),
     waterUnit = uniform("reflected"),
+    floorUnit = uniform("ground"),
     artUnit = uniform("district");
+  const glass = panes.map(({ corners: [a, , c] }, i) => ({
+    first: solidCount + i,
+    x: (a[0] + c[0]) * 0.5,
+    y: (a[1] + c[1]) * 0.5,
+    z: (a[2] + c[2]) * 0.5,
+    depth: 0,
+  }));
   function project(lens: Lens) {
     gl.uniform3fv(eye, lens.position);
     gl.uniform3fv(right, lens.right);
     gl.uniform3fv(up, lens.up);
     gl.uniform3fv(forward, lens.forward);
     for (const { first, count } of ranges(sectors, lens))
-      gl.drawArrays(gl.TRIANGLES, first * 6, count * 6);
+      mesh.draw(first, count);
+    gl.depthMask(false);
+    mesh.draw(opaque, contacts.length);
+    if (glass.length) {
+      const [x, y, z] = lens.position,
+        [u, v, w] = lens.forward;
+      for (const pane of glass)
+        pane.depth = u * (pane.x - x) + v * (pane.y - y) + w * (pane.z - z);
+      glass.sort((a, b) => b.depth - a.depth);
+      for (const pane of glass) if (pane.depth > -22) mesh.draw(pane.first, 1);
+    }
+    gl.depthMask(true);
   }
   return {
     draw(view: View, day: boolean) {
@@ -282,6 +421,18 @@ export function streets(gl: WebGLRenderingContext) {
       gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.activeTexture(gl.TEXTURE6);
+      gl.bindTexture(gl.TEXTURE_2D, foliage);
+      gl.uniform1i(foliageUnit, 6);
+      gl.activeTexture(gl.TEXTURE5);
+      gl.bindTexture(gl.TEXTURE_2D, lighting);
+      gl.uniform1i(lightingUnit, 5);
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, grain);
+      gl.uniform1i(grainUnit, 4);
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, floor);
+      gl.uniform1i(floorUnit, 3);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, art);
       gl.uniform1i(artUnit, 1);
@@ -300,10 +451,14 @@ export function streets(gl: WebGLRenderingContext) {
       gl.uniform1f(daylight, day ? 1 : 0);
       // The reflection pass must never sample its own colour attachment.
       gl.uniform1i(waterUnit, 0);
-      const reflect = pond.ready && view.t > 19.5 && view.t < 24.85;
+      const river = view.t < 6.2;
+      const reflect =
+        (river || (view.t > 19.5 && view.t < 24.85)) && mirrorPass.ready;
       if (reflect) {
         gl.uniform1f(mirror, -1);
-        pond.draw(view, project);
+        const level = river ? riverLevel : water;
+        gl.uniform1f(clipHeight, level + 0.015);
+        mirrorPass.draw(view, level, project);
         gl.uniform1i(waterUnit, 2);
         gl.uniform2f(screen, gl.drawingBufferWidth, gl.drawingBufferHeight);
       }
@@ -313,10 +468,14 @@ export function streets(gl: WebGLRenderingContext) {
       gl.enable(gl.CULL_FACE);
     },
     dispose() {
-      pond.dispose();
+      mirrorPass.dispose();
+      gl.deleteTexture(grain);
+      gl.deleteTexture(foliage);
+      gl.deleteTexture(lighting);
       mesh.dispose();
       gl.deleteTexture(texture);
       gl.deleteTexture(art);
+      gl.deleteTexture(floor);
     },
   };
 }

@@ -4,6 +4,7 @@ import { material as m } from "./atlas";
 import { panel as p } from "./district";
 import { pedestrian } from "./sidewalks";
 import { sedan } from "./cars";
+import { fifthAvenue } from "./fifth-avenue";
 
 const steel = 0x1d2634,
   trim = 0x6c7680,
@@ -41,11 +42,13 @@ function sign(
       1,
       (run / total) * repeats
     );
+    const nx = ((z2 - z) / d) * 0.29,
+      nz = ((x - x2) / d) * 0.29;
     for (const level of [y, y + h]) {
       b.bar([x, level, z], [x2, level, z2], 0.52, steel, true);
       b.bar(
-        [x, level + 0.08, z - 0.27],
-        [x2, level + 0.08, z2 - 0.27],
+        [x + nx, level + 0.08, z + nz],
+        [x2 + nx, level + 0.08, z2 + nz],
         0.081,
         0xffd489
       );
@@ -218,7 +221,7 @@ function plaza(b: Blocks) {
     const s = x < 70 ? -1 : 1;
     b.box(x + s * 1.1, 19.2, z, 2.1, 8.7, w, steel, m.steel);
     b.box(x, 25.9, z, 1.32, 0.49, w, trim);
-    b.box(x, 25.83, z, 1.38, 0.1, w, 0xffbc64, p.lamp);
+    b.box(x, 25.83, z, 1.38, 0.1, w + 0.08, 0xffbc64, p.lamp);
     const n = Math.floor(w / 4.2);
     for (let i = 0; i < n; i++) {
       const a = z + ((i + 0.5 - n * 0.5) * w) / n;
@@ -525,4 +528,5 @@ export function timesSquare(b: Blocks) {
   plaza(b);
   redSteps(b);
   oneTimesSquare(b);
+  fifthAvenue(b);
 }

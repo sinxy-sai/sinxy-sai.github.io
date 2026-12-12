@@ -20,8 +20,8 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
     for (const { first, count } of ranges(sectors, view))
       for (let i = first; i < first + count; i++) {
         const f = panels[i];
-        const dx = f.velocity > 20 ? f.velocity * view.t : 0;
-        const dz = f.velocity <= 20 ? f.velocity * view.t : 0;
+        const dx = f.across ? f.velocity * view.t : 0;
+        const dz = f.across ? 0 : f.velocity * view.t;
         const positions = f.corners.map(v =>
           view.project([v[0] + dx, v[1], v[2] + dz])
         );
@@ -51,7 +51,10 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
       ctx.closePath();
       ctx.globalAlpha = 1 - ease((z - fade) / (end - fade));
       const fog = 1 - Math.exp(-z * 0.0022);
-      const k = (day ? 0.91 : 0.65) * (1 - fog) * (tile ? 0.45 : 1);
+      const k =
+        (day ? 0.91 : 0.65) *
+        (1 - fog) *
+        (tile && tile < panel.pond ? 0.45 : 1);
       const r = (paint >> 16) * k + (day ? 215 : 166) * fog;
       const g = ((paint >> 8) & 255) * k + (day ? 180 : 124) * fog;
       const b = (paint & 255) * k + (day ? 149 : 104) * fog;
@@ -63,12 +66,13 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
         "," +
         Math.round(b) +
         ")";
-      const foliage = tile >= panel.oak && tile <= panel.maple;
-      if (!foliage && tile !== panel.shadow) ctx.fill();
+      if (tile === panel.contact) ctx.globalAlpha *= 0.48;
+      if (tile === panel.glass) ctx.globalAlpha *= 0.23;
+      if (tile !== panel.shadow) ctx.fill();
       if (
         !tile ||
         tile >= panel.pond ||
-        z > (foliage ? 565 : 280) ||
+        z > 280 ||
         pts.length !== 4 ||
         pts.some(v => v[2] === 1)
       )
@@ -87,7 +91,7 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
       );
       if (tile >= panel.square) {
         ctx.globalAlpha *= 1 - fog * 0.58;
-        const extent = tile >= panel.oak ? 1 : width;
+        const extent = tile >= panel.taxiStand ? 1 : width;
         const offset = start + (tile === panel.ticker ? view.t * 0.123 : 0);
         for (let p = 0; p < extent - 1e-6;) {
           const u = (offset + p) % 1;

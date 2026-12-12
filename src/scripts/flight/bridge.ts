@@ -1,13 +1,18 @@
 import { type V } from "./airship";
 import { material as m } from "./atlas";
 import type { Blocks } from "./blocks";
+import { panel as p } from "./district";
+
+export const riverLevel = -6;
 
 const steel = 0x35434b,
   iron = 0x1d2932,
   sand = 0xffedcd;
 export function eastRiver(b: Blocks) {
-  b.plane(0, -6, 50, 1700, 470, 0xffffff, m.river, 30, 18);
-  b.box(0, 15, 109, 57, 4, 340, 0x4b5157, 0, 0, true);
+  b.plane(0, riverLevel, 50, 1700, 470, 0xffffff, m.river, 30, 18);
+  b.box(0, 15, 109, 57, 4, 340, 0x454e57, 0, p.asphalt, true);
+  for (const x of [-13, 13])
+    b.plane(x, 19.04, 109, 24, 340, 0x414e59, p.avenue);
   for (const x of [-27, 0, 27]) {
     b.box(x, 19, 109, 1.1, 1, 340, steel);
     for (let i = 0; i < 3; i++)
@@ -16,7 +21,8 @@ export function eastRiver(b: Blocks) {
       b.wall(x - 0.1, 19, z, 0.2, 0, 2.5, steel);
       if (z % 20 === 0) {
         b.bar([x, 19, z], [x, 25, z], 0.25, iron);
-        b.box(x, 25, z, 0.42, 0.63, 0.42, 0xffb548);
+        b.box(x, 25, z, 0.58, 0.73, 0.58, 0xffc376, p.lamp);
+        b.box(x, 25.73, z, 0.71, 0.13, 0.71, steel);
       }
     }
     for (let i = -1; i < 25; i++) {
@@ -94,11 +100,11 @@ export function eastRiver(b: Blocks) {
       z < 108
         ? 20 + 64 * (z / 108) ** 2
         : z > 235
-          ? 84 - (z - 235) * 0.96
+          ? 21.8 + 62.2 * ((276 - z) / 41) ** 1.16
           : high(z),
       z,
     ];
-    for (let z = 0; z < 282; z += 3) {
+    for (let z = 0; z < 276; z += 3) {
       const a = cable(z),
         c = cable(z + 3);
       b.bar(a, c, 0.8, iron, true);
@@ -113,6 +119,7 @@ export function eastRiver(b: Blocks) {
     for (const z of [108, 235])
       for (const side of [-1, 1])
         for (let i = 1; i <= 9; i++) {
+          if (z === 235 && side === 1 && i > 6) continue;
           b.bar([x, 82, z], [x, 20, z + side * (i * 5 + 10)], 0.14, iron);
         }
   }

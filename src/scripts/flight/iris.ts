@@ -79,13 +79,14 @@ export function makeEye(reflectedCity: HTMLCanvasElement) {
     y: number,
     r: number,
     time: number,
-    angle: number
+    angle: number,
+    yaw: number
   ) => {
     const { width: w, height: h } = ctx.canvas;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
-    ctx.scale(r, r);
+    ctx.scale(r * (0.34 + 0.66 * Math.cos(yaw)), r);
     const lid = ctx.createLinearGradient(0, -1.32, 0, 1.35);
     lid.addColorStop(0, "#684120");
     lid.addColorStop(0.4, "#ffae31");
@@ -155,6 +156,18 @@ export function makeEye(reflectedCity: HTMLCanvasElement) {
     ctx.arc(0.08, 0.12, 0.89, 4.07, 4.94);
     ctx.stroke();
     ctx.restore();
+    // The superciliary ridge rests over the globe as the head turns.
+    ctx.globalAlpha = ease((time - exterior + 0.41) / 0.64);
+    ctx.beginPath();
+    ctx.moveTo(-1.88, -0.16);
+    ctx.bezierCurveTo(-0.78, -0.83, 0.14, -1.12, 1.72, -0.98);
+    ctx.bezierCurveTo(0.77, -1.64, -0.96, -1.45, -1.88, -0.16);
+    const brow = ctx.createLinearGradient(0, -1.51, 0, -0.42);
+    brow.addColorStop(0, "#37485d");
+    brow.addColorStop(0.7, "#151e29");
+    brow.addColorStop(1, "#c48631");
+    ctx.fillStyle = brow;
+    ctx.fill();
     ctx.restore();
     // Only in the extreme macro: a narrow travelling specular streak.
     if (r > h * 0.056 && reflection > 0) {

@@ -121,6 +121,11 @@ export function dressFront(
       tone: number
     ) {
       const t = start + run / 2;
+      // Embed the contact face in the wall, leaving the front exactly
+      // where it was. Back faces must not share the facade's depth.
+      const inset = out === 0 ? 0.06 + depth * 0.12 : 0;
+      depth += inset;
+      out -= inset;
       b.box(
         origin + t * dx + (out + depth * 0.5) * nx,
         height,
@@ -155,7 +160,7 @@ export function dressFront(
         strip(-0.53, fy - 0.28, width + 1.06, 0.43, 0, 0.62, stone);
         strip(-0.37, fy - 0.54, width + 0.74, 0.24, 0, 0.41, tint(stone, 0.46));
       } else if (!glass) {
-        strip(0, fy + 0.31, width, 0.17, 0, 0.26, stone);
+        strip(-0.08, fy + 0.31, width + 0.16, 0.17, 0, 0.26, stone);
       }
       if (brick || style === m.limestone) {
         for (let j = (i * 7) % 5; j < n; j += 7) {

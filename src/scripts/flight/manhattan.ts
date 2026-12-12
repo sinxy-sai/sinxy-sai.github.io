@@ -2,6 +2,8 @@ import { hash, type V } from "./airship";
 import { material as m } from "./atlas";
 import { Blocks } from "./blocks";
 import { eastRiver } from "./bridge";
+import { waterfront } from "./waterfront";
+import { panel as p } from "./district";
 import { downtown } from "./downtown";
 import { flatiron, grandCentral } from "./avenue";
 import { midtown } from "./midtown";
@@ -9,6 +11,8 @@ import { sidewalks } from "./sidewalks";
 import { dressFront } from "./facades";
 import { sedan } from "./cars";
 import { timesSquare } from "./times-square";
+import { flatironSquare } from "./flatiron-square";
+import { crosstown } from "./crosstown";
 import { centralPark } from "./central-park";
 
 const iron = 0x263440,
@@ -16,36 +20,42 @@ const iron = 0x263440,
   cream = 0xffefcf;
 
 function traffic(b: Blocks) {
-  // Quays, avenue medians and a broad crossing connecting two parallel blocks.
-  b.box(0, -6, 774, 1560, 25, 990, 0x454c51, 0, m.roof);
-  b.wall(-780, -6, 278, 1560, 0, 25, 0x9c999a, m.granite, 37, 1);
-  b.box(0, -2, 269, 950, 3, 23, 0x706559);
-  b.box(0, 15, 276, 950, 2.5, 6, 0x423b35);
-  b.box(0, 18.5, 276, 950, 1.5, 6, 0xbca17f);
-  for (let x = -405; x <= 405; x += 18) {
-    b.box(x, -6, 275, 2.75, 21, 6, 0x58545a);
-    b.wall(x + 2.2, 1, 277, 13.6, 0, 11, 0x767575, m.vents);
-    b.box(x, -6, 258, 1.65, 9, 2, 0x3b4144);
-    b.wall(x + 1.3, 16, 272.85, 6, 0, 0.42, 0xff9948);
-  }
-  b.plane(0, 19.03, 432, 960, 51, 0x39444e);
-  for (const x of [13, 85, -59, 157]) {
-    b.plane(x, 19.04, 630, 24, 706, 0x303e48);
-    b.plane(x, 19.07, 630, 0.27, 706, 0xffbf5a);
-    for (const z of [309, 384, 475, 523, 575, 634])
+  waterfront(b);
+  // The first avenue starts on the exact end edge of the bridge. The
+  // markings and tracks are part of the asphalt, not competing decals.
+  for (const x of [13, 85, -59, 161]) {
+    const start = x === 85 ? 399 : 279,
+      end = x === 85 ? 624 : 914;
+    b.plane(x, 19.04, (start + end) / 2, 24, end - start, 0x414e59, p.avenue);
+    const crossings =
+      x === 85 ? [475, 523, 575] : [309, 384, 475, 523, 575, 634];
+    for (const z of crossings)
       for (let i = -5; i <= 5; i++) {
         b.plane(x + i * 2, 19.09, z, 1.2, 4.75, 0xe1dbca);
       }
-  }
-  for (const x of [-13.5, 13.5, 85]) {
-    for (const d of [-1, 1]) {
-      for (let z = 21; z < 720; z += 8) {
-        if ((x < 0 && z > 276) || (x === 85 && z < 465)) continue;
-        b.plane(x + d * 4, 19.1, z, 0.19, 4.3, 0xc6c6b6);
+    if (x === -59 || x === 161) {
+      for (const side of [-1, 1]) {
+        for (let j = 0; j < 9; j++) {
+          const z = 316 + j * 8.3 + hash(x + j) * 2.6;
+          sedan(b, x + side * 2.43, z, side * 1.62, j);
+        }
+        for (let z = 290; z < 405; z += 19) {
+          const a = x + side * 6.15;
+          b.box(a, 19.06, z, 0.19, 6.7, 0.21, steel);
+          b.box(a, 25.76, z, 1.14, 0.31, 0.51, 0xffcd75, p.lamp, p.lamp);
+        }
       }
+    }
+  }
+  for (const x of [-13, 13, 85]) {
+    for (const d of [-1, 1]) {
       for (let i = 0; i < 26; i++) {
         const z = 12 + i * 29 + hash(i * 97 + d) * 16;
-        if ((x < 0 && z > 210) || (x === 85 && (z < 438 || z > 560))) continue;
+        if (
+          (x < 0 && z > 223) ||
+          (x === 85 && (z < (d > 0 ? 400 : 526) || z > (d > 0 ? 506 : 635)))
+        )
+          continue;
         const cx = x + d * (hash(i + d * 273) > 0.56 ? 6 : 2.35);
         sedan(b, cx, z, d * 6, i);
       }
@@ -55,11 +65,23 @@ function traffic(b: Blocks) {
   for (const x of [13, 85])
     for (let z = 289; z < 674; z += 23)
       for (const side of [-1, 1]) {
-        if (z > 390 && z < 465) continue;
+        if ((z > 390 && z < 465) || (x === 85 && (z < 465 || z > 571)))
+          continue;
         const edge = x + side * 11.2;
-        b.bar([edge, 19, z], [edge, 26.5, z], 0.2, steel);
-        b.bar([edge, 26.5, z], [edge - 2 * side, 27.25, z], 0.27, iron);
-        b.box(edge - 2 * side, 27, z, 1.2, 0.24, 0.56, 0xffcc6a, 0, 0, true);
+        b.bar([edge, 19, z], [edge, 26.5, z], 0.2, steel, true);
+        b.bar([edge, 26.5, z], [edge - 2 * side, 27.25, z], 0.27, iron, true);
+        b.box(
+          edge - 2 * side,
+          27,
+          z,
+          1.2,
+          0.24,
+          0.56,
+          0xffcc6a,
+          p.lamp,
+          p.lamp,
+          true
+        );
       }
   // Steel viaduct and a passing elevated train. The lowest beam clears
   // the eye by more than five metres at the bottom of the dive.
@@ -80,11 +102,13 @@ function traffic(b: Blocks) {
   }
   b.wall(6, 33.5, 355.48, 14, 0, 4.65, 0xffffff, m.exit);
   b.velocity = 22;
+  b.across = true;
   for (let i = 0; i < 12; i++) {
     const x = -64 - i * 18.4;
     b.box(x, 36.1, 361, 18, 4.1, 4, 0xb1b8bc);
     b.wall(x - 9, 36.4, 358.92, 18, 0, 3.7, 0xffffff, m.train, 3);
   }
+  b.across = false;
   b.velocity = 0;
 }
 
@@ -134,7 +158,10 @@ export function manhattan(opening = false) {
     const hue = style === m.curtain || style === m.mirror ? 0xf7f8ff : 0xfff5e4;
     const stepping = style === m.deco || style === m.limestone;
     const lower = stepping ? h * 0.68 : h;
-    b.box(x, 19.2, z, w, lower, d, hue, style, m.roof);
+    // The western carriageway runs under the first block.
+    const portal = x === -23 && z === 308;
+    const lift = portal ? 8.2 : 0;
+    b.box(x, 19.2 + lift, z, w, lower - lift, d, hue, style, m.roof, portal);
     if (detail === 0) return;
     const cap = 19.2 + h;
     b.box(x, lower + 18.8, z, w + 1.2, 1.3, d + 1, steel);
@@ -168,9 +195,20 @@ export function manhattan(opening = false) {
     b.box(x, cap + mast, z, 0.7, 0.83, 0.74, 0xff5226);
     if (detail < 2) return;
     dressFront(b, x, z, w, d, lower, style);
-    b.box(x, 19.12, z, w + 4, 0.38, d + 3, 0x9c8a79);
-    b.box(x, 19.52, z, w + 0.4, 6, d + 0.36, 0xd8b599, m.curtain);
-    b.box(x, 25.52, z, w + 2.2, 0.68, d + 1.92, iron, 0, 0, true);
+    const baseX = portal ? -34.25 : x,
+      baseWidth = portal ? 18.5 : w;
+    b.box(baseX, 19.12, z, baseWidth + 4, 0.38, d + 3, 0xb9ab99, 0, p.paving);
+    b.box(
+      baseX,
+      19.52,
+      z,
+      baseWidth + 0.4,
+      6.09,
+      d + 0.36,
+      0xd8b599,
+      m.curtain
+    );
+    b.box(baseX, 25.52, z, baseWidth + 2.2, 0.68, d + 1.92, iron, 0, 0, true);
     for (const side of [-1, 1]) {
       b.box(
         x + side * (w * 0.5 - 0.46),
@@ -238,6 +276,8 @@ export function manhattan(opening = false) {
     }
   downtown(b);
   flatiron(b);
+  flatironSquare(b);
+  crosstown(b);
   grandCentral(b);
   midtown(b);
   timesSquare(b);

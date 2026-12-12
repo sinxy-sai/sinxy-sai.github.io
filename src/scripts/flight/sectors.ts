@@ -47,7 +47,7 @@ export function partition(faces: Panel[]) {
       high: V = [-Infinity, -Infinity, -Infinity];
     for (const f of bin) {
       panels.push(f);
-      const move = f.velocity > 20 ? 0 : 2;
+      const move = f.across ? 0 : 2;
       for (const corner of f.corners) {
         for (let j = 0; j < 3; j++) {
           const v = corner[j],

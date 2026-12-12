@@ -588,6 +588,14 @@ html:has(.theater[open]) {
   .film-controls:not([hidden]) {
     row-gap: 0;
   }
+  /* Keep the curb visible on the bank into 23rd Street. The title and
+     transport still have their own high-contrast ends of the gradient. */
+  .cinema [data-city]:not([data-bird]) .street-shade {
+    mask-image: linear-gradient(black 36%, transparent 52% 66%, black 83%);
+  }
+  .cinema [data-city]:not([data-bird]) .stage-view::after {
+    mask-image: linear-gradient(black 44%, transparent 58% 63%, black 77%);
+  }
   .transport {
     gap: 0.76rem;
   }

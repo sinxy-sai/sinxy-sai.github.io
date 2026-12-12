@@ -1,4 +1,6 @@
-import { attributes, link } from "./gl";
+import { quadMesh, link } from "./gl";
+import { falconFallback, type Pose } from "./falcon";
+import { falconPass } from "./falcon-pass";
 import { streets } from "./streets";
 import { cityFallback } from "./street-fallback";
 import type { View } from "./passage";
@@ -110,7 +112,7 @@ type Draw = (
   view: View | undefined,
   day: boolean
 ) => void;
-type Engine = { draw: Draw; dispose: () => void };
+type Engine = { draw: Draw; bird: (pose: Pose) => void; dispose: () => void };
 
 function graphics(gl: WebGLRenderingContext, faces: Face[]): Engine {
   const program = link(gl, vertex, fragment);
@@ -150,18 +152,22 @@ function graphics(gl: WebGLRenderingContext, faces: Face[]): Engine {
       index += stride;
     }
   }
-  const mesh = attributes(gl, program, data, {
-    point: 3,
-    normal: 3,
-    albedo: 3,
-    offset: 3,
-    st: 2,
-    motor: 3,
-  });
-  const triangles = gl.createBuffer();
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triangles);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+  const mesh = quadMesh(
+    gl,
+    program,
+    data,
+    {
+      point: 3,
+      normal: 3,
+      albedo: 3,
+      offset: 3,
+      st: 2,
+      motor: 3,
+    },
+    indices
+  );
   const city = streets(gl);
+  const bird = falconPass(gl);
   const uniform = (name: string) => gl.getUniformLocation(program, name);
   const side = uniform("side"),
     up = uniform("up"),
@@ -194,14 +200,15 @@ function graphics(gl: WebGLRenderingContext, faces: Face[]): Engine {
           1 - 2 * shot.y
         );
         gl.uniform4f(motion, shot.distance, shot.open, angle, shot.scan);
-        gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
+        mesh.draw(0, faces.length);
       }
       if (view) city.draw(view, day);
     },
+    bird: bird.draw,
     dispose() {
+      bird.dispose();
       mesh.dispose();
       city.dispose();
-      gl.deleteBuffer(triangles);
     },
   };
 }
@@ -275,6 +282,7 @@ function raster(canvas: HTMLCanvasElement, faces: Face[]): Engine {
   const ctx = canvas.getContext("2d")!;
   const city = cityFallback(ctx);
   return {
+    bird: falconFallback(ctx),
     draw(shot, angle, view, day) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (view) city(view, day);
@@ -320,7 +328,7 @@ export function renderer(
   const gl = canvas.getContext("webgl", {
     alpha: true,
     antialias: true,
-    powerPreference: "low-power",
+    powerPreference: "high-performance",
   });
   if (!gl) return raster(canvas, faces);
   let engine: Engine;
@@ -345,6 +353,7 @@ export function renderer(
   );
   return {
     draw: (shot, angle, view, day) => engine.draw(shot, angle, view, day),
+    bird: pose => engine.bird(pose),
     dispose: () => engine.dispose(),
   };
 }

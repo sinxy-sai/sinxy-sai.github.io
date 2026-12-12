@@ -1,6 +1,8 @@
 import { add, cross, scale, unit, type V } from "./airship";
 import { material as m } from "./atlas";
 
+export type Crown = { center: V; radius: number; height: number };
+
 export type Panel = {
   corners: [V, V, V, V];
   paint: number;
@@ -9,6 +11,9 @@ export type Panel = {
   start: number;
   height: number;
   velocity: number;
+  across: boolean;
+  // All faces of the same canopy lobe share an ellipsoid.
+  crown?: Crown;
 };
 
 export const tint = (n: number, f: number) =>
@@ -21,6 +26,7 @@ export const tint = (n: number, f: number) =>
 export class Blocks {
   faces: Panel[] = [];
   velocity = 0;
+  across = false;
   quad(
     a: V,
     b: V,
@@ -30,7 +36,8 @@ export class Blocks {
     tile = 0,
     width = 1,
     height = 1,
-    start = 0
+    start = 0,
+    crown?: Crown
   ) {
     this.faces.push({
       corners: [a, b, c, d],
@@ -40,6 +47,8 @@ export class Blocks {
       start,
       height,
       velocity: this.velocity,
+      across: this.across,
+      crown,
     });
   }
   wall(
@@ -121,9 +130,15 @@ export class Blocks {
       width * 0.5
     );
     const extend = (p: V, d: number) => add(p, scale(v, d));
-    this.quad(extend(a, 1), extend(b, 1), extend(b, -1), extend(a, -1), paint);
     const u = cross(v, dir);
     if (!solid) {
+      this.quad(
+        extend(a, 1),
+        extend(b, 1),
+        extend(b, -1),
+        extend(a, -1),
+        paint
+      );
       this.quad(
         add(a, u),
         add(b, u),
