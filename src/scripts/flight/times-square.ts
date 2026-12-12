@@ -7,6 +7,7 @@ import { sedan } from "./cars";
 import { fifthAvenue } from "./fifth-avenue";
 import { bleachers, broadway } from "./broadway";
 import { paramount, telephoneBuilding } from "./broadway-towers";
+import { citicorp, knickerbocker, marquis, rockefeller } from "./skyline";
 import { sign as art } from "./retail";
 import { lantern } from "./street-furniture";
 import { foodCart } from "./corner";
@@ -383,27 +384,10 @@ export function timesSquare(b: Blocks) {
   b.plane(82, 19.16, 811, 111, 236, 0x414655, p.asphalt);
   paramount(b);
   telephoneBuilding(b);
-  for (const [x, z, w, h, d, skin] of [
-    [12, 890, 61, 68, 63, m.curtain],
-    [155, 872, 50, 98, 76, m.steel],
-    [-32, 827, 29, 134, 38, m.deco],
-    [185, 772, 52, 124, 68, m.mirror],
-  ]) {
-    b.box(x, 19, z, w, h, d, 0xbec2cd, skin, m.roof);
-    for (let j = 0; j < 4; j++)
-      b.box(
-        x,
-        19 + h + j * 2,
-        z,
-        w * 0.45 - j * 3,
-        2,
-        d * 0.4 - j * 3,
-        trim,
-        m.vents
-      );
-    for (let y = 29; y < h + 18; y += 16)
-      b.box(x, y, z, w + 1.5, 0.64, d + 1.5, trim);
-  }
+  citicorp(b, 185, 772);
+  rockefeller(b, -32, 827);
+  knickerbocker(b, 12, 890);
+  marquis(b, 155, 872);
   const east: XZ[] = [
     [92, 816],
     [92, 791],

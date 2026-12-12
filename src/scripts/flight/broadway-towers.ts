@@ -165,7 +165,6 @@ export function paramount(b: Blocks) {
   }
   for (const y of [39.84, 43.31, 65.59, 82.28, 90.24])
     cornice(b, x, z, 63, 66, y, ivory, 0.56);
-  south.plaque("paramount", 69.25, 33.98, 6.3, 1.16, gilt);
   for (const s of [-1, 1])
     for (let j = 0; j < 3; j++) {
       const end = s * (18.17 + j * 3.32);
@@ -334,7 +333,6 @@ export function telephoneBuilding(b: Blocks) {
         const h = 4.78 - Math.abs(i) * 0.66;
         f.block(i * 1.6, 57.38 - h, 0.31, h, 0.32, 0.4, trim, p.freestone);
       }
-      f.plaque("att", 89.21, 16.45, 4.65, 1.04, trim);
     }
     for (const s of [-1, 1]) {
       const a = s * (f.width / 2 - 1.02);

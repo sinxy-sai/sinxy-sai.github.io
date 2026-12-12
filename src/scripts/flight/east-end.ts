@@ -93,7 +93,7 @@ export function eastFront(
         0.52,
         z === 429 ? 0x865036 : 0x285345
       );
-      if (j === -1)
+      if (!main && j === -1)
         b.wall(
           a - 4.55,
           23.28,
@@ -120,7 +120,8 @@ export function eastFront(
         );
     }
   }
-  const n = Math.floor(d / 2.46);
+  // The flagship has its own double-height windows on the west face.
+  const n = main ? 0 : Math.floor(d / 2.46);
   for (let i = 0; i < n; i++) {
     const a = south + ((i + 0.5) * d) / n;
     b.wall(
@@ -136,42 +137,10 @@ export function eastFront(
     b.box(left - 0.43, 19.57, a - 1.16, 0.43, 5.48, 0.19, stone, p.freestone);
     b.box(left - 0.42, 22.93, a, 0.31, 0.14, 2.28, frame);
     b.box(left - 0.56, 22.61, a, 0.27, 0.126, 1.97, 0xffbd60, p.lamp, p.lamp);
-    if (main) {
-      b.wall(
-        left - 0.07,
-        26.32,
-        a - 1.02,
-        0,
-        2.04,
-        5.99,
-        i % 4 ? 0x3b5566 : 0xc48953,
-        p.transom
-      );
-      b.box(left - 0.14, 25.67, a - 1.15, 0.33, 7.32, 0.23, 0xac9577, p.bronze);
-    }
   }
   if (!main) return;
-  b.box(
-    left - 0.51,
-    32.78,
-    z,
-    1.31,
-    0.6,
-    d + 0.45,
-    0xab9071,
-    p.bronze,
-    p.bronze,
-    true
-  );
-  for (const [i, kind] of [sign.dunkin, sign.zara, sign.starbucks].entries()) {
+  for (let i = 0; i < 3; i++) {
     const a = z + ((i - 1) * d) / 3;
-    const trim = [0xd85217, 0x262532, 0x126149][i];
-    b.box(left - 1.25, 22.9, a, 2.12, 0.37, 10.32, trim, 0, p.bronze, true);
-    b.box(left - 0.68, 23.27, a, 0.67, 2.34, 10.31, frame);
-    b.wall(left - 1.055, 23.32, a + 5.04, 0, -10.08, 2.17, 0xffffff, kind);
-    b.box(left - 2.26, 22.72, a, 0.11, 0.18, 10.22, 0xffc578, p.lamp);
-    b.bar([left, 27.32, a], [left - 4, 30.2, a], 0.158, ivory, true);
-    b.wall(left - 4.03, 27.81, a + 3.37, 0, -3.37, 2.34, ivory, m.flag);
     lantern(b, 162.81, a - 3.14);
     tree(b, 163.43, a + 2.62, 107 + i);
     for (let j = 0; j < 5; j++)

@@ -12,7 +12,7 @@ const mid = 85,
 
 // Carve a section between two points. The stone figures are modelled
 // in relief but have backs and tops for the flight over the architrave.
-function carve(
+export function carve(
   b: Blocks,
   a: V,
   c: V,

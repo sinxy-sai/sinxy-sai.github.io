@@ -12,7 +12,6 @@ export const material = {
   roof: 8,
   river: 9,
   exit: 10,
-  theater: 11,
   tower: 12,
   train: 13,
   granite: 14,
@@ -20,72 +19,62 @@ export const material = {
   vents: 16,
   flag: 17,
   flatiron: 18,
-  terminal: 19,
+  landmarkNames: 19,
   clock: 20,
   broadway: 21,
   west23: 22,
   park: 23,
   east42: 24,
   subway: 25,
-  theatreNames: 26,
   deli: 27,
   pizza: 28,
   oneWay: 29,
   taxi: 30,
   books: 31,
-  avenueNames: 32,
 };
 
-// Each of the two wide-sign cells holds three inscriptions. Keep a gutter
-// between them for mipmapping on the long approach down the avenue.
+// One inset row per real entrance or street sign, with room for mipmaps.
+export const inscriptionRows = 5;
 export const inscription = {
-  paramount: [
-    material.theatreNames,
+  terminal: [
+    material.landmarkNames,
     0,
+    "GRAND CENTRAL TERMINAL",
+    "#d2b798",
+    "#423526",
+    "bold 100px Georgia, serif",
+  ],
+  paramount: [
+    material.landmarkNames,
+    1,
     "Paramount",
     "#192e30",
     "#ffdb8c",
     "bold italic 100px Georgia, serif",
   ],
-  att: [
-    material.theatreNames,
-    1,
-    "AT&T",
-    "#231e25",
-    "#ffefcf",
-    "bold 100px Georgia, serif",
-  ],
   taxi: [
-    material.theatreNames,
+    material.landmarkNames,
     2,
     "TAXI  ONLY",
     "#ffc134",
     "#1f2225",
     "900 100px Arial",
   ],
-  life: [
-    material.avenueNames,
-    0,
-    "NEW YORK LIFE",
-    "#17334b",
-    "#fff5d3",
-    "bold 100px Georgia, serif",
+  macys: [
+    material.landmarkNames,
+    3,
+    "macy’s",
+    "#211c23",
+    "#fff9ef",
+    "bold 100px Arial",
   ],
-  hearst: [
-    material.avenueNames,
-    1,
-    "H E A R S T",
-    "#162936",
-    "#edfcff",
-    "900 100px Arial",
-  ],
-  radiator: [
-    material.avenueNames,
-    2,
-    "AMERICAN RADIATOR",
-    "#17161b",
-    "#ffcb6c",
-    "bold 100px Georgia, serif",
+  tiffany: [
+    material.landmarkNames,
+    4,
+    "TIFFANY & CO.",
+    "#101e24",
+    "#fff9e8",
+    "bold 100px 'Times New Roman', serif",
   ],
 } as const;
 export function makeAtlas() {
@@ -228,11 +217,6 @@ export function makeAtlas() {
   }
   type("MANHATTAN", 30, 160, 75, "#fff5da");
   type("5 AV    ↗", 28, 401, 172, "#fff5da");
-  tile(material.theater, "#c72c0f");
-  for (let j = 0; j < 24; j++)
-    for (const x of [6, 486]) rect(x, 8 + j * 21, 18, 13, "#ffdf75");
-  for (const [i, c] of [..."RADIO"].entries())
-    type(c, 90, 94 + 100 * i, 98, "#ffecd2", 900);
   tile(material.tower, "#13232f");
   rect(8, 6, 12, 500, "#ff4405");
   type("N", 76, 233, 282, "#f2ead6");
@@ -290,10 +274,6 @@ export function makeAtlas() {
       rect(x + 10, y + 94, 69, 6, "#654937");
       rect(x + 18, y + 7, 51, 5, "#b07a53");
     }
-  tile(material.terminal, "#d2b798");
-  ctx.font = "bold 54px Georgia,serif";
-  ctx.fillStyle = "#423526";
-  ctx.fillText("GRAND CENTRAL TERMINAL", 12, 275, 488);
   const circle = (x: number, y: number, r: number, color: string) => {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -425,11 +405,13 @@ export function makeAtlas() {
   ctx.fillStyle = "#ffe7bb";
   ctx.fillText("BOOKS", 53, 345, 406);
   for (const y of [40, 455]) rect(14, y, 484, 11, "#b48645");
+  const rowHeight = size / inscriptionRows;
   for (const [id, row, text, base, ink, font] of Object.values(inscription)) {
     if (row === 0) tile(id, base);
     ctx.save();
-    ctx.translate(0, (row * 512) / 3);
-    rect(0, 0, 512, 171, base);
+    ctx.translate(0, row * rowHeight);
+    ctx.scale(1, rowHeight / 170);
+    rect(0, 0, 512, 170, base);
     ctx.translate(256, 85);
     ctx.font = font;
     ctx.textAlign = "center";
@@ -438,16 +420,18 @@ export function makeAtlas() {
       actualBoundingBoxAscent: ascent,
       actualBoundingBoxDescent: descent,
     } = metrics;
-    const width = text === "Paramount" ? 348 : text === "AT&T" ? 267 : 457;
-    if (width < 400) {
-      for (const side of [-1, 1]) {
-        const x = side * 207;
-        if (text === "Paramount") {
-          ctx.font = "54px Georgia, serif";
-          ctx.fillStyle = ink;
-          ctx.fillText("★", x, 18);
-        } else for (let j = -1; j <= 1; j++) rect(x - 35, j * 17, 70, 4, ink);
-      }
+    let width = 457;
+    if (text === "macy’s") {
+      width = 340;
+      ctx.font = "146px Arial";
+      ctx.fillStyle = "#ff1a38";
+      ctx.fillText("★", -169, 48);
+      ctx.translate(61, 0);
+    } else if (text === "Paramount") {
+      width = 348;
+      ctx.font = "54px Georgia, serif";
+      ctx.fillStyle = ink;
+      for (const side of [-1, 1]) ctx.fillText("★", side * 207, 18);
     }
     ctx.font = font;
     ctx.scale(width / metrics.width, 108 / (ascent + descent));

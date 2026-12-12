@@ -99,15 +99,6 @@ export function hearst(b: Blocks, x: number, z: number, w: number, d: number) {
       for (let i = 1; i < 4; i++)
         b.bar(slice(i / 4, e), slice(i / 4, c), 0.27, 0x1b3543);
     }
-    if (k === 0)
-      f.plaque(
-        "hearst",
-        base + courses * rise + 0.33,
-        18.47,
-        3.38,
-        0.67,
-        steel
-      );
   }
 }
 
@@ -231,8 +222,6 @@ export function newYorkLife(
           drum(b, a, c, top + 1.7, top + 3.16, 0.85, 0.04, gilt, 4);
         }
       }
-      if (near && side === "west")
-        f.plaque("life", 44.2, 21.75, 3.79, 1.36, gilt);
     }
     cornice(b, x, z, width, depth, top - 0.47, stone, 0.89);
   }
@@ -373,10 +362,6 @@ export function radiator(
         const [a, , c] = f.point(u, top, 0.33);
         drum(b, a, c, top + h + 0.22, top + h + 1.15, 0.56, 0.08, gilt, 4);
       }
-      // Mount the sign on the parapet, above the neighbouring cornice
-      // in the sightline from the Flatiron crossing.
-      if (top === 88.4 && side === "west")
-        f.plaque("radiator", top - 0.35, 24.91, 3.46, 1.36, gilt);
     }
     cornice(b, x, z, width, depth, top - 0.56, gilt, 0.84);
   }

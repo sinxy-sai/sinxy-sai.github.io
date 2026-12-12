@@ -50,6 +50,7 @@ async function project(root: HTMLElement) {
   const opening = el("[data-opening]"),
     film = el("[data-film]"),
     surface = el("[data-surface]"),
+    streetShade = el(".street-shade"),
     box = el(".cinema");
   const theater = el<HTMLDialogElement>(".theater"),
     expand = el<HTMLButtonElement>(".expand");
@@ -266,6 +267,12 @@ async function project(root: HTMLElement) {
     if (!free && !view && current < approach + 5)
       alongside(current, shot, ratio);
     film.toggleAttribute("data-city", !!view);
+    // In the theatre there is no title covering the west bank. Ease its
+    // shade back in as the second tower passes, also on a direct seek.
+    streetShade.style.opacity =
+      theater.open && current < 7
+        ? (0.28 + 0.72 * ease((current - 4.5) / 2.5)).toFixed(3)
+        : "";
     film.toggleAttribute(
       "data-bird",
       !free && current >= eyeStart && current < departure + 2

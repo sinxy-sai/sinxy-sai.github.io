@@ -336,7 +336,7 @@ export function grandCentral(b: Blocks) {
     );
   for (const y of [51.42, 54.63, 55.71])
     b.box(mid, y, 625.66, 70.54, 0.22, 3.2, limestone, panel.freestone);
-  b.wall(63, 51.77, 624.79, 44, 0, 2.64, 0xffffff, m.terminal);
+  b.wall(63, 51.77, 624.79, 44, 0, 2.64, 0xffffff, "terminal");
   clockGroup(b);
   stationRoof(b);
   terminalApproach(b);

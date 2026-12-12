@@ -83,9 +83,6 @@ void main(){
   bool windowed=id>.5 && id<7.5 || id==18.;
   bool water=id==9.;
   vec2 coord=uv;
-  // Match the narrow sign's texel density on both axes. Sampling a full
-  // tile vertically would force the inscription onto a very coarse mip.
-  if(id==19.) coord.y=.43+.14*coord.y;
   if(water) coord+=vec2(time*.076,-time*.038);
   vec3 albedo=vec3(1.);
   #ifdef USE_GRAD
@@ -129,7 +126,7 @@ void main(){
   shade*=mix(fill,key,lit);
   if(id!=14.) shade+=vec3(1.,.6,.29)*emit*.56;
   if(id>18.5 && id<32.5)shade+=albedo*(1.-day)*.24;
-  if(id==${material.theatreNames}. || id==${material.avenueNames}.)
+  if(id==${material.landmarkNames}.)
     shade=albedo*paint.rgb*(1.14-.23*day);
   if(id==0. || id==14. || id==${panel.limestone}. || id==${panel.bronze}.) {
     float facing=max(0.,dot(normalDir,normalize(vec3(.68,.79,.43))));

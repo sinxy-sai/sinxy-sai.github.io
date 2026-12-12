@@ -1,5 +1,5 @@
 import { add, cross, scale, unit, type V } from "./airship";
-import { inscription, material as m } from "./atlas";
+import { inscription, inscriptionRows, material as m } from "./atlas";
 
 export type Crown = { center: V; radius: number; height: number };
 
@@ -44,8 +44,8 @@ export class Blocks {
     if (typeof tile === "string") {
       const [id, row] = inscription[tile];
       tile = id;
-      startY = (row + 0.08) / 3;
-      height = 0.28;
+      startY = (row + 0.08) / inscriptionRows;
+      height = 0.84 / inscriptionRows;
     }
     this.faces.push({
       corners: [a, b, c, d],

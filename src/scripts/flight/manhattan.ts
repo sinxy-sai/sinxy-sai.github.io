@@ -5,11 +5,25 @@ import { eastRiver } from "./bridge";
 import { waterfront } from "./waterfront";
 import { panel as p } from "./district";
 import { downtown } from "./downtown";
+import { americanExpress, eightSpruce, winterGarden } from "./brookfield";
+import { chase, macys, plaza, thirtyHudsonYards } from "./river-towers";
 import { flatiron, grandCentral } from "./avenue";
 import { midtown } from "./midtown";
 import { sidewalks } from "./sidewalks";
 import { dior, vuitton } from "./flagships";
 import { hearst, newYorkLife, radiator } from "./madison-towers";
+import { tiffany } from "./tiffany";
+import {
+  crownBuilding,
+  electricBuilding,
+  fortyWall,
+  metLife,
+  oneWall,
+  pineStreet,
+  sherryNetherland,
+  waldorfAstoria,
+  walkerTower,
+} from "./skyline";
 import { dressFront } from "./facades";
 import { sedan } from "./cars";
 import { timesSquare } from "./times-square";
@@ -202,6 +216,25 @@ export function manhattan(opening = false) {
     const plant = detail ? 2 + rand() * 6 : 0;
     const mast = detail ? 4 + rand() ** 2 * 26 : 0;
     const tank = detail === 2 && !stepping && rand() < 0.57;
+    if (z === 305) {
+      if (x === -167) return winterGarden(b, x, z);
+      if (x === 193) return chase(b, x, z);
+      if (x === 265) return macys(b, x + 6, z);
+      if (x === 337) return plaza(b, x, z);
+      // The tower and its retail podium span the last two river lots.
+      if (x === 409) return thirtyHudsonYards(b, x + 36, z);
+      if (x === 481) return;
+    }
+    if (x === -239 && z === 367) return eightSpruce(b, x + 20, z);
+    if (x === -167 && z === 429) return americanExpress(b, x, z);
+    if (x === -95 && z === 549) return pineStreet(b, x + 10, z);
+    if (x === 121 && z === 372) return fortyWall(b, x, z);
+    if (x === -23 && z === 607) return metLife(b, x + 8, z);
+    if (x === -23 && z === 665) return oneWall(b, x, z);
+    if (x === 337 && z === 491) return walkerTower(b, x, z);
+    if (x === 193 && z === 677) return electricBuilding(b, x, z);
+    if (x === -95 && z === 739) return crownBuilding(b, x, z);
+    if (x === 265 && z === 801) return waldorfAstoria(b, x, z);
     if (x === 49 && z === 308) {
       vuitton(b, x, z, w, d);
       return;
@@ -209,6 +242,12 @@ export function manhattan(opening = false) {
     if (x === 121 && z === 549) {
       dior(b, x, z, w, d);
       hearst(b, x + 1, z + 6, w - 14, d - 14);
+      return;
+    }
+    if (z === 429 && (x === 193 || x === 265)) {
+      eastFront(b, x, z, w, d);
+      if (x === 193) tiffany(b, x, z, w, d);
+      else sherryNetherland(b, x, z, w, d);
       return;
     }
     if (x === 193 && z === 491) {
@@ -371,8 +410,5 @@ export function manhattan(opening = false) {
       );
     }
   }
-  // Street signs are fixed to the actual facades; they have proper parallax.
-  b.wall(-2, 31, 295, 0, 11, 29, 0xffffff, m.theater);
-  b.wall(28, 32, 383, 0, -13, 33, 0xffffff, m.tower);
   return b.faces;
 }

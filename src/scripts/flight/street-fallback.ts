@@ -1,5 +1,5 @@
 import type { V } from "./airship";
-import { makeAtlas, material } from "./atlas";
+import { makeAtlas } from "./atlas";
 import { districtAtlas, panel } from "./district";
 import { retailAtlas, sign } from "./retail";
 import { partition, ranges, visibility } from "./sectors";
@@ -74,7 +74,7 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
       if (
         !tile ||
         (tile >= panel.pond && tile < sign.shack) ||
-        (z > 280 && tile < sign.shack) ||
+        (z > 280 && tile < sign.shack && startY === undefined) ||
         pts.length !== 4 ||
         pts.some(v => v[2] === 1)
       )
@@ -118,14 +118,9 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
         ctx.drawImage(
           atlas,
           ((tile - 1) % 4) * 512,
-          Math.floor((tile - 1) / 4) * 256 +
-            (tile === material.terminal ? 110 : (startY ?? 0) * 256),
+          Math.floor((tile - 1) / 4) * 256 + (startY ?? 0) * 256,
           512,
-          tile === material.terminal
-            ? 36
-            : startY === undefined
-              ? 256
-              : height * 256,
+          startY === undefined ? 256 : height * 256,
           0,
           0,
           1,

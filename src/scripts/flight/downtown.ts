@@ -2,6 +2,7 @@ import { add, scale, type V } from "./airship";
 import { type Blocks, tint } from "./blocks";
 import { material as m } from "./atlas";
 import { panel } from "./district";
+import { cornice, elevation } from "./elevation";
 import { oculus } from "./oculus";
 
 const chalk = 0xffe6c2,
@@ -174,8 +175,55 @@ function woolworth(b: Blocks) {
     z = 322;
   b.box(x, 19, z, 56, 64, 45, chalk, m.limestone, m.roof);
   b.box(x, 83, z, 31, 45, 30, chalk, m.deco);
+  const facade = elevation(b, x, z, 56, 45, "south");
+  for (const y of [35, 62, 80.5]) cornice(b, x, z, 56, 45, y, stone);
+  // The entrance sits behind the two projecting wings. Light the recessed
+  // windows separately so the arch and the bronze doors read from the river.
+  facade.arch(0, 19.55, 28.1, 5.6, 0.98, 1.65, chalk, 0xffc078);
+  for (const s of [-1, 1]) {
+    facade.arch(s * 9.65, 19.55, 28.1, 2.41, 0.55, 1.07, stone, 0xb97e49);
+    facade.block(s * 6.8, 22, 0.71, 2.68, 1.95, 0.64, 0xffd289, panel.lamp);
+    const wing = elevation(b, x + 21 * s, z - 13, 16, 22, "south");
+    for (const u of [-3.25, 3.25]) {
+      wing.arch(u, 19.55, 28, 2.51, 0.46, 1.09, chalk, 0xf4ad60);
+      wing.block(u, 25.3, 5.9, 0.71, 3.81, 4, 0x1e4946, panel.bronze);
+      wing.panelAt(u, 25.28, 5.89, 0.22, 3.88, 0xffcb7e, panel.lamp);
+    }
+    b.bar(
+      wing.point(0, 29, 0.56),
+      wing.point(0, 34.4, 7.9),
+      0.21,
+      bronze,
+      true
+    );
+    b.wall(...wing.point(0, 31.2, 7.9), 5.22, 0, 3.18, chalk, m.flag);
+    b.bar(
+      facade.point(5 * s, 28.9),
+      facade.point(5 * s, 24.78, 6),
+      0.13,
+      bronze
+    );
+  }
+  facade.block(0, 24.29, 12.73, 0.56, 6.15, 6.2, bronze, panel.bronze);
+  facade.panelAt(0, 24.32, 12.69, 0.22, 6.23, 0xffda91, panel.lamp);
+  for (let i = -3; i <= 3; i++) {
+    const u = i * 4;
+    facade.block(u, 35, 0.63, 45, 0.79, 0.98, chalk, panel.freestone);
+    for (const s of [-1, 1])
+      b.bar(
+        facade.point(u, 76, 0.78),
+        facade.point(u + 1.9 * s, 79.4, 0.78),
+        0.5,
+        chalk
+      );
+  }
   for (const i of [-1, 1]) {
     b.box(x + 21 * i, 19, z - 13, 16, 74, 22, stone, m.deco);
+    for (const j of [-1, 0, 1]) {
+      const a = x + i * 21 + j * 6.5;
+      b.box(a, 21, z - 24, 1.07, 75, 1.22, chalk, panel.freestone);
+      drum(b, a, z - 24, 96, 101, 1.38, 0, copper, 4);
+    }
     for (const j of [-1, 1]) {
       const a = x + i * 14,
         c = z + j * 14;
@@ -184,7 +232,7 @@ function woolworth(b: Blocks) {
     }
   }
   for (let i = 0; i < 7; i++) {
-    b.box(x - 12 + 4 * i, 82, z - 15, 0.82, 51, 1.6, chalk);
+    b.box(x - 12 + 4 * i, 82, z - 15, 0.82, 51, 1.6, chalk, panel.freestone);
     b.box(x + 15, 82, z - 12 + 4 * i, 1.6, 51, 0.82, chalk);
   }
   b.box(x, 128, z, 32, 6, 32, chalk);
@@ -199,9 +247,15 @@ function woolworth(b: Blocks) {
       p(i + 1, 134, 14),
       p(i + 1, 163, 2),
       p(i, 163, 2),
-      tint(copper, 0.52 + 0.16 * i)
+      tint(copper, 0.64 + 0.12 * i),
+      panel.bronze
     );
     b.bar(p(i, 134, 14), p(i, 163, 2), 1, 0xb7d6cb);
+    for (let j = 1; j < 8; j++) {
+      const y = 134 + j * 3.625,
+        r = 14.15 - j * 1.5;
+      b.bar(p(i, y, r), p(i + 1, y, r), 0.33, 0x79b3a1);
+    }
   }
   b.box(x, 163, z, 3.8, 3.7, 3.8, gold);
   b.bar([x, 166, z], [x, 174, z], 0.53, bronze);
