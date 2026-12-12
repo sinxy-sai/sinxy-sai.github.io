@@ -28,6 +28,7 @@ function empire(b: Blocks) {
       const px = x + w * (i / n - 0.5);
       const t = i === 0 || i === n ? 1.6 : 0.72;
       b.box(px, y, z - d * 0.5, t, top - y, 0.89, crown ? amber : ivory);
+      b.box(px, y, z + d * 0.5, t, top - y, 0.89, crown ? amber : ivory);
       b.box(
         x + w * 0.5,
         y,

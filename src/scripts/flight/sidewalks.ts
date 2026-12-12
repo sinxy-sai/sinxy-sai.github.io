@@ -1,5 +1,6 @@
 import { hash, type V } from "./airship";
 import { material as m } from "./atlas";
+import { panel } from "./district";
 import type { Blocks } from "./blocks";
 
 const iron = 0x243038,
@@ -79,34 +80,31 @@ function escape(b: Blocks, x: number, z: number, s: number) {
   }
 }
 function tree(b: Blocks, x: number, z: number, n: number) {
-  b.box(x, 19.57, z, 0.28, 4.1, 0.27, 0x675042);
-  const crown: V = [x, 25.5 + (n % 3) * 0.61, z];
-  const foot: V = [x, 22.06, z];
-  const p = (i: number): V => [
-    x + 1.46 * Math.cos((i * Math.PI) / 4),
-    24 + 0.44 * Math.sin(i * 7 + n),
-    z + 1.89 * Math.sin((i * Math.PI) / 4),
-  ];
-  for (let i = 0; i < 8; i++) {
-    b.quad(
-      p(i),
-      p(i + 1),
-      crown,
-      crown,
-      [0x6e723c, 0x656433, 0x8b7c3e, 0x8b844f][(n + i) % 4]
-    );
-    b.quad(p(i), p(i + 1), foot, foot, 0x354b33);
+  const h = 6.3 + hash(n) * 2.3;
+  const hue = n % 7 === 0 ? panel.maple : n % 2 ? panel.oak : panel.lime;
+  b.box(x, 19.56, z, 1.48, 0.12, 1.96, 0x22312f, 0, m.vents);
+  b.box(x, 19.57, z, 0.27, 3.4, 0.26, 0x695343);
+  for (const a of [0, 1.047, 2.094]) {
+    const u = Math.cos(a) * h * 0.36,
+      v = Math.sin(a) * h * 0.36;
+    b.wall(x - u, 19.68, z - v, 2 * u, 2 * v, h, 0xfbf8c9, hue);
   }
 }
 
-function pedestrian(b: Blocks, x: number, z: number, seed: number) {
+export function pedestrian(
+  b: Blocks,
+  x: number,
+  z: number,
+  seed: number,
+  walking = true
+) {
   const coat = [0x304956, 0x9f632f, 0x59343c, 0x243240, 0x7d816c, 0x242531][
     seed % 6
   ];
   const h = 1.56 + 0.39 * hash(seed);
   const ground = 19.57;
   const sign = seed % 2 === 0 ? 1 : -1;
-  b.velocity = seed % 3 === 0 ? 0.71 * sign : 0;
+  b.velocity = walking && seed % 3 === 0 ? 0.71 * sign : 0;
   b.plane(x - 0.14, ground + 0.012, z - 0.26, 0.57, 1.12, 0x403c38);
   const shoulders: V = [x, ground + h - 0.38, z];
   for (const side of [-1, 1]) {
@@ -173,6 +171,33 @@ export function sidewalks(b: Blocks) {
             1.72,
             k % 2 ? 0x49443e : 0x796b55
           );
+          const glass = face - 0.144 * s;
+          b.wall(glass, 20, pane - 0.038, 0, 0.076, 2.52, iron);
+          b.wall(glass, 22.1, pane - 0.76, 0, 1.52, 0.056, iron);
+          b.wall(
+            glass,
+            22.36,
+            pane - 0.53,
+            0,
+            1.06,
+            0.085,
+            0xffad52,
+            panel.lamp
+          );
+          if (!k) b.wall(glass, 20.53, pane + 0.35, 0, 0.063, 0.64, stone);
+          else
+            for (let j = 0; j < 3; j++) {
+              const h = 0.32 + 0.61 * hash(i * 43 + j * 26 + k + z);
+              b.wall(
+                glass,
+                20.2,
+                pane - 0.64 + j * 0.47,
+                0,
+                0.37,
+                h,
+                [0x283540, 0x5b3825, 0xc07e48][j]
+              );
+            }
         }
         b.box(face - 0.46 * s, 22.88, a, 1.44, 0.32, 8.87, iron);
         if (!kind) {

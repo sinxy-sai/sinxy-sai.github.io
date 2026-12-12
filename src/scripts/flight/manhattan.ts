@@ -6,6 +6,10 @@ import { downtown } from "./downtown";
 import { flatiron, grandCentral } from "./avenue";
 import { midtown } from "./midtown";
 import { sidewalks } from "./sidewalks";
+import { dressFront } from "./facades";
+import { sedan } from "./cars";
+import { timesSquare } from "./times-square";
+import { centralPark } from "./central-park";
 
 const iron = 0x263440,
   steel = 0x55616b,
@@ -43,63 +47,7 @@ function traffic(b: Blocks) {
         const z = 12 + i * 29 + hash(i * 97 + d) * 16;
         if ((x < 0 && z > 210) || (x === 85 && (z < 438 || z > 560))) continue;
         const cx = x + d * (hash(i + d * 273) > 0.56 ? 6 : 2.35);
-        const body = [
-          0xffa900, 0xefc142, 0x798a99, 0xf4eee4, 0x19242a, 0x9a3923,
-        ][i % 6];
-        b.velocity = d * 6;
-        b.plane(cx + 0.29, 19.14, z - 0.48, 2.65, 5.41, 0x101824);
-        b.box(cx, 19.13, z, 1.85, 0.46, 3.9, 0x101520);
-        b.box(cx, 19.28, z, 2.04, 1.02, 4.55, body);
-        b.box(cx, 20.29, z, 1.92, 0.76, 2.82, 0x344453);
-        b.plane(cx, 21.06, z, 1.94, 2.42, body);
-        for (const side of [-1, 1]) {
-          for (const end of [-1, 1]) {
-            b.wall(
-              cx + side * 1.04,
-              19.12,
-              z + 1.47 * end - 0.42,
-              0,
-              0.84,
-              0.74,
-              0x121825
-            );
-            b.wall(
-              cx + side * 1.052,
-              19.23,
-              z + 1.47 * end - 0.23,
-              0,
-              0.46,
-              0.47,
-              0x60696c
-            );
-          }
-          b.wall(cx + side * 0.97, 20.3, z - 0.07, 0, 0.14, 0.76, 0x1c2227);
-        }
-        if (i % 6 < 2) {
-          b.box(cx, 21.06, z, 0.86, 0.28, 0.42, 0xffb320);
-          for (const s of [-1, 1])
-            b.wall(
-              cx + s * 1.037,
-              19.54,
-              z + s * 0.62,
-              0,
-              -1.24 * s,
-              0.64,
-              0xffffff,
-              m.taxi
-            );
-        }
-        b.wall(cx - 0.34, 19.42, z - 2.31, 0.68, 0, 0.24, 0xe6ddb8);
-        for (const k of [-1, 1])
-          b.wall(
-            cx + 0.64 * k - 0.21,
-            19.63,
-            z - 2.29,
-            0.43,
-            0,
-            0.31,
-            d > 0 ? 0xff3210 : 0xffeda2
-          );
+        sedan(b, cx, z, d * 6, i);
       }
     }
   }
@@ -167,7 +115,7 @@ function waterTower(b: Blocks, x: number, y: number, z: number) {
   }
 }
 
-export function manhattan() {
+export function manhattan(opening = false) {
   const b = new Blocks();
   let seed = 48;
   const rand = () => hash(++seed);
@@ -219,6 +167,7 @@ export function manhattan() {
     b.bar([x, cap, z], [x, cap + mast, z], 0.47, iron);
     b.box(x, cap + mast, z, 0.7, 0.83, 0.74, 0xff5226);
     if (detail < 2) return;
+    dressFront(b, x, z, w, d, lower, style);
     b.box(x, 19.12, z, w + 4, 0.38, d + 3, 0x9c8a79);
     b.box(x, 19.52, z, w + 0.4, 6, d + 0.36, 0xd8b599, m.curtain);
     b.box(x, 25.52, z, w + 2.2, 0.68, d + 1.92, iron, 0, 0, true);
@@ -273,7 +222,9 @@ export function manhattan() {
       const x = 13 + i * 72 + 36,
         z = 305 + 62 * j;
       if (i >= -2 && i <= 1 && j < 7) continue;
-      if (i >= -1 && i <= 1 && j < 10) continue;
+      if (i >= -1 && i <= 1 && j >= 7) continue;
+      if (i >= -3 && i <= 6 && j >= 10) continue;
+      if (i === 2 && j >= 7) continue;
       const h = z > 800 ? 52 + rand() ** 2 * 108 : 46 + rand() ** 2 * 88;
       tower(
         x,
@@ -289,6 +240,17 @@ export function manhattan() {
   flatiron(b);
   grandCentral(b);
   midtown(b);
+  timesSquare(b);
+  if (!opening) centralPark(b);
+  for (const [x, z, w, d, h, skin] of [
+    [-118, 891, 32, 46, 72, m.brownstone],
+    [-63, 893, 27, 39, 126, m.steel],
+    [192, 889, 42, 47, 162, m.limestone],
+    [237, 892, 39, 42, 72, m.brick],
+    [286, 890, 47, 45, 86, m.limestone],
+    [340, 893, 33, 38, 74, m.deco],
+  ])
+    tower(x, z, w, d, h, skin, 1);
   // Broad cross street at z=432 lets the path pass diagonally between blocks.
   const rows = [
     [308, 49, 0, 38, 49, 0],

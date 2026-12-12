@@ -95,7 +95,7 @@ async function render() {
         rgba[p * 4 + 3] = Math.min(255, (255 * (738 - dist)) / 172);
       }
   }
-  for (const face of manhattan()) {
+  for (const face of manhattan(true)) {
     const pts = clip(face.corners.map(eye.project)).map(([x, y, z]): V => [
       width / 2 + ((x - eye.x) * focal) / eye.focal,
       height / 2 + ((y - eye.y) * focal) / eye.focal,

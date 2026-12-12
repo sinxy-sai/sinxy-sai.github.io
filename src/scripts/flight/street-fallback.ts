@@ -1,5 +1,8 @@
 import type { V } from "./airship";
 import { makeAtlas, material } from "./atlas";
+import { districtAtlas, panel } from "./district";
+import { partition, ranges } from "./sectors";
+import type { Panel } from "./blocks";
 import { manhattan } from "./manhattan";
 import { clip, type View } from "./passage";
 
@@ -7,33 +10,40 @@ import { clip, type View } from "./passage";
 // plane before sorting, so crossing a cable never flips it across the sky.
 export function cityFallback(ctx: CanvasRenderingContext2D) {
   const atlas = makeAtlas();
-  const mesh = manhattan();
+  const artwork = districtAtlas();
+  const { panels, sectors } = partition(manhattan());
   return (view: View, day: boolean) => {
     const { width: w, height: h } = ctx.canvas;
-    const visible: { pts: V[]; z: number; tile: number; paint: number }[] = [];
-    for (const f of mesh) {
-      const dx = f.velocity > 20 ? f.velocity * view.t : 0;
-      const dz = f.velocity <= 20 ? f.velocity * view.t : 0;
-      const positions = f.corners.map(v =>
-        view.project([v[0] + dx, v[1], v[2] + dz])
-      );
-      const pts = positions.some(v => v[2] < 1) ? clip(positions) : positions;
-      if (
-        pts.length < 3 ||
-        pts.every(v => v[0] < 0) ||
-        pts.every(v => v[0] > 1) ||
-        pts.every(v => v[1] < 0) ||
-        pts.every(v => v[1] > 1)
-      )
-        continue;
-      const z = pts.reduce((s, v) => s + v[2], 0) / pts.length;
-      if (z > 720) continue;
-      visible.push({ pts, z, tile: f.tile, paint: f.paint });
-    }
+    const visible: { pts: V[]; z: number; face: Panel }[] = [];
+    for (const { first, count } of ranges(sectors, view))
+      for (let i = first; i < first + count; i++) {
+        const f = panels[i];
+        const dx = f.velocity > 20 ? f.velocity * view.t : 0;
+        const dz = f.velocity <= 20 ? f.velocity * view.t : 0;
+        const positions = f.corners.map(v =>
+          view.project([v[0] + dx, v[1], v[2] + dz])
+        );
+        const pts = positions.some(v => v[2] < 1) ? clip(positions) : positions;
+        if (
+          pts.length < 3 ||
+          pts.every(v => v[0] < 0) ||
+          pts.every(v => v[0] > 1) ||
+          pts.every(v => v[1] < 0) ||
+          pts.every(v => v[1] > 1)
+        )
+          continue;
+        const z = pts.reduce((s, v) => s + v[2], 0) / pts.length;
+        if (z > 720) continue;
+        visible.push({ pts, z, face: f });
+      }
     visible.sort((a, b) => b.z - a.z);
     ctx.save();
     ctx.globalAlpha = 1;
-    for (const { pts, z, paint, tile } of visible) {
+    for (const {
+      pts,
+      z,
+      face: { paint, tile, width, start },
+    } of visible) {
       ctx.beginPath();
       for (const p of pts) ctx.lineTo(p[0] * w, p[1] * h);
       ctx.closePath();
@@ -50,8 +60,15 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
         "," +
         Math.round(b) +
         ")";
-      ctx.fill();
-      if (!tile || z > 280 || pts.length !== 4 || pts.some(v => v[2] === 1))
+      const foliage = tile >= panel.oak && tile <= panel.maple;
+      if (!foliage && tile !== panel.shadow) ctx.fill();
+      if (
+        !tile ||
+        tile >= panel.pond ||
+        z > (foliage ? 565 : 280) ||
+        pts.length !== 4 ||
+        pts.some(v => v[2] === 1)
+      )
         continue;
       const [a, c, , d] = pts;
       ctx.save();
@@ -65,18 +82,39 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
         a[0] * w,
         a[1] * h
       );
-      ctx.drawImage(
-        atlas,
-        ((tile - 1) % 4) * 512,
-        Math.floor((tile - 1) / 4) * 256 +
-          (tile === material.terminal ? 110 : 0),
-        512,
-        tile === material.terminal ? 36 : 256,
-        0,
-        0,
-        1,
-        1
-      );
+      if (tile >= panel.square) {
+        ctx.globalAlpha = 1 - fog * 0.58;
+        const extent = tile >= panel.oak ? 1 : width;
+        const offset = start + (tile === panel.ticker ? view.t * 0.123 : 0);
+        for (let p = 0; p < extent - 1e-6;) {
+          const u = (offset + p) % 1;
+          const du = Math.min(extent - p, 1 - u);
+          ctx.drawImage(
+            artwork,
+            (((tile - 33) % 4) + u) * 512,
+            Math.floor((tile - 33) / 4) * 512,
+            512 * du,
+            512,
+            p / extent,
+            0,
+            du / extent,
+            1
+          );
+          p += du;
+        }
+      } else
+        ctx.drawImage(
+          atlas,
+          ((tile - 1) % 4) * 512,
+          Math.floor((tile - 1) / 4) * 256 +
+            (tile === material.terminal ? 110 : 0),
+          512,
+          tile === material.terminal ? 36 : 256,
+          0,
+          0,
+          1,
+          1
+        );
       ctx.restore();
     }
     ctx.restore();

@@ -22,19 +22,18 @@ function gull(
   const offset = lead + 1.7 * Math.sin(t * 0.84 + id);
   const track = route(t + offset / speed);
   const glide = 0.66 + 0.34 * Math.sin(t * 1.6 + id * 3.03);
-  const exit = ease((t - 14.2 - id * 0.31) / 2.8);
-  const x =
-    track.position[0] +
-    east +
-    Math.sin(phase * 0.178) * 1.42 +
-    exit * (id % 2 === 0 ? -29 : 33);
+  const exit = ease((t - 22.68 - id * 0.17) / 2.62);
+  const lateral =
+    east + Math.sin(phase * 0.178) * 1.42 + exit * (id % 2 === 0 ? -29 : 33);
+  const bearing = track.heading * ease((t - 13.45) / 1.6);
+  const x = track.position[0] + lateral * Math.cos(bearing);
   const y =
     track.position[1] +
     alt +
     0.69 * Math.cos(0.93 * t + id) +
     Math.sin(phase - 1) * glide * 0.085 +
     exit * (7 + id);
-  const z = track.position[2];
+  const z = track.position[2] - lateral * Math.sin(bearing);
   const [px, py, depth] = project([x, y, z]);
   if (px < -0.24 || px > 1.24 || py < -0.22 || py > 1.22 || depth < 2) return;
   const heading = track.heading + Math.sin(t * 0.95 + id) * 0.15;
@@ -139,7 +138,7 @@ function primaries(ctx: CanvasRenderingContext2D, view: View, side: number) {
   const power = Math.max(0, Math.sin(phase - 0.44)) ** 1.6 * lift;
   const reach =
     (power * 1.02 + Math.max(0, side * bank) * 1.2) *
-    (1 - ease((t - 14.6) / 1.9));
+    (1 - ease((t - 24.2) / 1.7));
   if (reach < 0.26) return;
   const size = Math.min(w * 0.225, h * 0.318);
   ctx.save();
@@ -184,9 +183,9 @@ const formation = [
   [9.4, -2.7, 0.68],
 ];
 export function flock(ctx: CanvasRenderingContext2D, view: View) {
-  if (view.t >= 18.4) return;
+  if (view.t >= 25.9) return;
   ctx.save();
-  ctx.globalAlpha = 1 - ease((view.t - 14.72) / 1.55);
+  ctx.globalAlpha = 1 - ease((view.t - 24.25) / 1.55);
   for (const [i, [lead, x, y]] of formation.entries())
     gull(ctx, view, i, lead, x, y);
   primaries(ctx, view, -1);

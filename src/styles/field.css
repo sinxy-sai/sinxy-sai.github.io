@@ -391,7 +391,7 @@
   align-items: center;
 }
 .reel button {
-  flex-basis: 0;
+  flex-basis: 3rem;
   min-width: 0;
   gap: 0.6rem;
   display: flex;
@@ -602,7 +602,12 @@ html:has(.theater[open]) {
   }
   .reel button {
     font: 600 0.67rem var(--mono);
-    min-width: 20px;
+    flex-basis: 0;
+    min-width: 0;
+    justify-content: center;
+  }
+  .timeline .reel {
+    gap: 1px;
   }
   .reel button b {
     display: none;

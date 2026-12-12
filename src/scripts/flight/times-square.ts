@@ -1,0 +1,528 @@
+import { hash, type V } from "./airship";
+import type { Blocks } from "./blocks";
+import { material as m } from "./atlas";
+import { panel as p } from "./district";
+import { pedestrian } from "./sidewalks";
+import { sedan } from "./cars";
+
+const steel = 0x1d2634,
+  trim = 0x6c7680,
+  white = 0xfff5dd,
+  red = 0xf62415;
+type XZ = [number, number];
+
+// Continuous UV distance around a bent marquee, including the ticker.
+function sign(
+  b: Blocks,
+  points: XZ[],
+  y: number,
+  h: number,
+  id: number,
+  repeats = 1
+) {
+  let run = 0;
+  const lengths = points
+    .slice(1)
+    .map(([x, z], i) => Math.hypot(x - points[i][0], z - points[i][1]));
+  const total = lengths.reduce((a, c) => a + c, 0);
+  for (const [i, d] of lengths.entries()) {
+    const [x, z] = points[i],
+      [x2, z2] = points[i + 1];
+    b.wall(
+      x,
+      y,
+      z,
+      x2 - x,
+      z2 - z,
+      h,
+      white,
+      id,
+      (d / total) * repeats,
+      1,
+      (run / total) * repeats
+    );
+    for (const level of [y, y + h]) {
+      b.bar([x, level, z], [x2, level, z2], 0.52, steel, true);
+      b.bar(
+        [x, level + 0.08, z - 0.27],
+        [x2, level + 0.08, z2 - 0.27],
+        0.081,
+        0xffd489
+      );
+    }
+    run += d;
+  }
+  for (const [x, z] of [points[0], points.at(-1)!])
+    b.bar([x, y, z], [x, y + h, z], 0.54, steel, true);
+}
+
+function ball(b: Blocks, x: number, z: number) {
+  // A faceted light sphere on the mast above the narrow end of Broadway.
+  b.bar([x, 98, z], [x, 124, z], 0.46, trim, true);
+  const point = (i: number, j: number): V => {
+    const lat = (j / 8 - 0.5) * Math.PI,
+      a = ((i + j * 0.5) * Math.PI) / 8;
+    return [
+      x + 4.4 * Math.sin(a) * Math.cos(lat),
+      116 + 4.4 * Math.sin(lat),
+      z + 4.4 * Math.cos(a) * Math.cos(lat),
+    ];
+  };
+  for (let j = 0; j < 8; j++)
+    for (let i = 0; i < 16; i++) {
+      const a = point(i, j),
+        c = point(i + 1, j),
+        d = point(i + 1, j + 1),
+        e = point(i, j + 1);
+      const colors = [0xffffcf, 0x5cbfff, 0xff5146, 0xfee897, 0xf4ffe2];
+      b.quad(a, c, e, e, colors[(i + 2 * j) % 5], p.lamp);
+      b.quad(e, c, d, d, colors[(i * 3 + j) % 5], p.lamp);
+      b.bar(c, e, 0.112, 0x807488);
+    }
+}
+function oneTimesSquare(b: Blocks) {
+  const x = 69,
+    z = 868;
+  b.box(x, 19, z + 19, 19, 81, 37, 0x657386, m.steel, m.roof);
+  for (const s of [-1, 1]) {
+    const a = x + s * 9.62;
+    b.box(a, 19, z + 15, 1, 80, 30, trim, m.vents);
+    for (let i = 0; i < 13; i++) {
+      const h = 20 + i * 6;
+      b.bar([a, h, z], [a, h + 6, z + 5], 0.36, steel, true);
+      b.bar([a, h + 6, z], [a, h, z + 5], 0.36, steel, true);
+    }
+    b.box(a, 100, z + 3, 0.55, 4.5, 0.55, trim);
+  }
+  for (const [y, w, h, id] of [
+    [20, 21, 7, p.subway],
+    [27.6, 24, 3, p.ticker],
+    [31, 23, 19, p.ny],
+    [51, 22, 23, p.square],
+    [74.6, 21, 4, p.ticker],
+    [79, 19, 17, p.orbit],
+    [96.6, 19, 5, p.steps],
+  ]) {
+    sign(
+      b,
+      [
+        [x - w / 2, z - 0.55],
+        [x + w / 2, z - 0.55],
+      ],
+      y,
+      h,
+      id
+    );
+  }
+  const east: XZ[] = [
+    [79.65, 871],
+    [79.65, 900],
+  ];
+  sign(b, east, 26, 22, p.theater);
+  sign(b, east, 48.5, 3.2, p.ticker);
+  sign(b, east, 52.2, 23, p.spectrum);
+  sign(
+    b,
+    [
+      [78.7, 905.7],
+      [59.3, 905.7],
+    ],
+    52,
+    29,
+    p.ny
+  );
+  for (let i = -3; i <= 3; i++)
+    b.box(x + i * 2.5, 101, z + 2, 0.32, 5, 0.32, steel);
+  b.box(x, 105, z + 2, 17, 1, 5, steel);
+  ball(b, x, z + 2);
+}
+
+function redSteps(b: Blocks) {
+  const x = 79,
+    z = 778;
+  b.box(x, 19.14, z + 8, 17, 0.53, 31, 0xc9b49f, 0, m.roof);
+  for (let i = 0; i < 24; i++) {
+    const y = 19.69 + 0.246 * i,
+      f = z + i * 0.678;
+    b.box(x, y, f, 12.6, 0.251, 0.69, red);
+    b.plane(x, y + 0.256, f, 12.6, 0.668, i % 3 ? 0xe3131e : 0xff301a, p.lamp);
+    for (const a of [-6.34, 0, 6.34])
+      if (i % 3 === 0) b.bar([x + a, y, f], [x + a, y + 1.23, f], 0.061, trim);
+  }
+  for (const a of [-6.35, 0, 6.35])
+    b.bar([x + a, 20.91, z], [x + a, 26.8, z + 16.15], 0.076, white);
+  b.box(x, 19.65, z + 17.47, 12.6, 5.74, 3.19, steel, m.curtain);
+  b.wall(x + 5, 20.45, z + 19.1, -10, 0, 4.38, white, p.steps);
+  for (const s of [-1, 1]) {
+    b.bar([x + s * 7, 19.6, z + 17], [x + s * 7, 29, z + 17], 0.18, trim);
+    b.wall(x + s * 7 - 2, 26, z + 17, 4, 0, 2.7, white, p.steps);
+  }
+  for (let i = 0; i < 104; i++) {
+    const side = i % 2 ? 1 : -1;
+    const a = x + side * (0.7 + hash(90 + i) * 6.3);
+    const f = (i % 3 ? 741 : 800) + hash(473 + i) * (i % 3 ? 34 : 23);
+    pedestrian(b, a, f, i + 237, false);
+  }
+}
+
+function plaza(b: Blocks) {
+  // The pedestrian island stops at the two crosswalks. Keep a taxi
+  // lane on either side and moving traffic beside the park.
+  b.box(79, 19.17, 768, 16.8, 0.38, 62, 0x969191, 0, m.granite);
+  b.box(79, 19.17, 817, 13, 0.38, 35, 0x969191, 0, m.granite);
+  for (const x of [71.14, 86.86]) {
+    for (let j = 0; j < 21; j++) {
+      const z = 738 + j * 2;
+      b.box(x, 19.55, z, 0.27, 0.91, 0.27, trim);
+      b.box(x, 20.3, z, 0.29, 0.09, 0.29, white, p.lamp);
+    }
+    for (const z of [744, 764, 773, 809, 821]) {
+      const a = x + (x < 79 ? 1 : -1);
+      b.box(a, 19.55, z, 0.92, 0.58, 4, 0x534a46);
+      b.box(a, 20.13, z, 1.03, 0.12, 4.12, 0xb78467);
+    }
+  }
+  for (const [x, z] of [
+    [75, 747],
+    [82, 761],
+    [75, 763],
+    [83, 812],
+    [78, 824],
+  ]) {
+    b.bar([x, 19.53, z], [x, 22.68, z], 0.09, trim);
+    b.box(x, 20.36, z, 1.31, 0.12, 1.31, red);
+    const edge = (n: number): V => [
+      x + 1.98 * Math.cos((n * Math.PI) / 4),
+      22.15,
+      z + 1.98 * Math.sin((n * Math.PI) / 4),
+    ];
+    const top: V = [x, 22.81, z];
+    for (let i = 0; i < 8; i++)
+      b.quad(edge(i), edge(i + 1), top, top, i % 2 ? red : 0xc52224);
+  }
+  for (let j = 0; j < 7; j++) {
+    sedan(b, 63.7, 714 + j * 8, -0.18, j % 3);
+    sedan(b, 95.6, 705 + j * 7, 1.32, j % 4);
+  }
+  for (let j = 0; j < 5; j++) {
+    sedan(b, 89, 805 + j * 8.45, -0.34, j % 3);
+    sedan(b, 70, 806 + j * 7.5, -0.12, j % 2);
+  }
+  for (let j = 0; j < 13; j++) sedan(b, -384 + j * 11, 925, 21, j % 5, true);
+  for (const [x, z, w] of [
+    [56.1, 735, 66],
+    [91.9, 774, 26],
+    [106.6, 719, 43],
+    [129.6, 872, 74],
+  ]) {
+    const s = x < 70 ? -1 : 1;
+    b.box(x + s * 1.1, 19.2, z, 2.1, 8.7, w, steel, m.steel);
+    b.box(x, 25.9, z, 1.32, 0.49, w, trim);
+    b.box(x, 25.83, z, 1.38, 0.1, w, 0xffbc64, p.lamp);
+    const n = Math.floor(w / 4.2);
+    for (let i = 0; i < n; i++) {
+      const a = z + ((i + 0.5 - n * 0.5) * w) / n;
+      b.wall(
+        x - 0.045 * s,
+        19.4,
+        a - 1.92,
+        0,
+        3.84,
+        5.9,
+        0xa07049,
+        m.curtain,
+        0.19,
+        0.25
+      );
+      b.box(x, 19.28, a - 2, 0.57, 6.6, 0.28, trim);
+      if (i % 4 === 0) pedestrian(b, x - 1.3 * s, a, 317 + i, false);
+    }
+  }
+}
+
+export function timesSquare(b: Blocks) {
+  b.plane(82, 19.16, 811, 111, 236, 0x29313b);
+  for (const [x, z, w, h, d, skin] of [
+    [24, 735, 63, 127, 66, m.steel],
+    [135, 716, 56, 104, 55, m.deco],
+    [12, 890, 61, 68, 63, m.curtain],
+    [155, 872, 50, 98, 76, m.steel],
+    [-32, 827, 29, 134, 38, m.deco],
+    [185, 772, 52, 124, 68, m.mirror],
+  ]) {
+    b.box(x, 19, z, w, h, d, 0xbec2cd, skin, m.roof);
+    for (let j = 0; j < 4; j++)
+      b.box(
+        x,
+        19 + h + j * 2,
+        z,
+        w * 0.45 - j * 3,
+        2,
+        d * 0.4 - j * 3,
+        trim,
+        m.vents
+      );
+    for (let y = 29; y < h + 18; y += 16)
+      b.box(x, y, z, w + 1.5, 0.64, d + 1.5, trim);
+  }
+  const east: XZ[] = [
+    [92, 816],
+    [92, 791],
+  ];
+  const west: XZ[] = [
+    [67.4, 793],
+    [67.4, 820],
+  ];
+  sign(b, east, 20, 7, p.subway);
+  sign(b, east, 27.6, 20, p.citrus);
+  sign(b, east, 48.3, 22, p.record);
+  sign(b, west, 21, 24, p.orbit);
+  sign(b, west, 45.65, 2.8, p.ticker);
+  sign(
+    b,
+    [
+      [61.8, 796],
+      [61.8, 840],
+    ],
+    50,
+    17,
+    p.theater
+  );
+  const corner: XZ[] = [
+    [91.5, 788],
+    [91.5, 770],
+  ];
+  for (let i = 1; i <= 12; i++) {
+    const a = (i * Math.PI) / 24;
+    corner.push([102.5 - 11 * Math.cos(a), 770 - 11 * Math.sin(a)]);
+  }
+  corner.push([135, 759]);
+  sign(b, corner, 28, 27, p.ny);
+  sign(b, corner, 55.4, 3.3, p.ticker, 2);
+  sign(b, corner, 59, 15, p.spectrum);
+  sign(
+    b,
+    [
+      [92, 773],
+      [92, 765],
+    ],
+    29,
+    43,
+    p.broadway
+  );
+  sign(
+    b,
+    [
+      [56.55, 709],
+      [56.55, 739],
+    ],
+    31,
+    24,
+    p.record
+  );
+  sign(
+    b,
+    [
+      [56.55, 739],
+      [56.55, 768],
+    ],
+    31,
+    24,
+    p.orbit
+  );
+  sign(
+    b,
+    [
+      [56.55, 709],
+      [56.55, 768],
+    ],
+    56,
+    3,
+    p.ticker,
+    2
+  );
+  sign(
+    b,
+    [
+      [56.55, 713],
+      [56.55, 768],
+    ],
+    60,
+    31,
+    p.theater
+  );
+  sign(
+    b,
+    [
+      [50, 789],
+      [66, 789],
+    ],
+    24,
+    24,
+    p.ribbon
+  );
+  sign(
+    b,
+    [
+      [25, 789],
+      [49, 789],
+    ],
+    24,
+    24,
+    p.spectrum
+  );
+  sign(
+    b,
+    [
+      [39, 789],
+      [64, 789],
+    ],
+    50,
+    20,
+    p.citrus
+  );
+  sign(
+    b,
+    [
+      [65.9, 796],
+      [65.9, 789],
+    ],
+    28,
+    45,
+    p.broadway
+  );
+  sign(
+    b,
+    [
+      [67.4, 821],
+      [67.4, 846],
+    ],
+    23,
+    24,
+    p.steps
+  );
+  sign(
+    b,
+    [
+      [106.2, 742],
+      [106.2, 698],
+    ],
+    27,
+    33,
+    p.citrus
+  );
+  sign(
+    b,
+    [
+      [106.2, 742],
+      [106.2, 698],
+    ],
+    61,
+    4,
+    p.ticker
+  );
+  sign(
+    b,
+    [
+      [106.2, 738],
+      [106.2, 700],
+    ],
+    66,
+    25,
+    p.ribbon
+  );
+  sign(
+    b,
+    [
+      [129, 866],
+      [129, 835],
+    ],
+    27,
+    26,
+    p.spectrum
+  );
+  sign(
+    b,
+    [
+      [129, 902],
+      [129, 867],
+    ],
+    27,
+    26,
+    p.theater
+  );
+  sign(
+    b,
+    [
+      [129, 907],
+      [129, 835],
+    ],
+    54,
+    4,
+    p.ticker,
+    3
+  );
+  sign(
+    b,
+    [
+      [129, 894],
+      [129, 836],
+    ],
+    59,
+    37,
+    p.record
+  );
+  sign(
+    b,
+    [
+      [43, 860],
+      [43, 919],
+    ],
+    28,
+    29,
+    p.record
+  );
+  sign(
+    b,
+    [
+      [43, 860],
+      [43, 919],
+    ],
+    58,
+    4,
+    p.ticker,
+    2
+  );
+  for (const x of [69, 90]) {
+    for (let z = 702; z < 857; z += 6) {
+      b.plane(x, 19.23, z, 0.19, 3.5, white);
+      if (z % 24 === 6)
+        b.box(x + (x === 69 ? 1 : -1), 19.24, z, 0.31, 1.02, 0.31, trim);
+    }
+    for (let i = 0; i < 6; i++) {
+      const z = 714 + 25 * i,
+        side = x === 69 ? -1 : 1;
+      b.bar([x, 19, z], [x, 28, z], 0.16, trim);
+      b.bar([x, 28, z], [x + side * 4, 28, z], 0.17, trim);
+      b.wall(x + side * 4 - 0.6, 26, z - 0.12, 1.17, 0, 2, 0xffb534);
+      b.wall(x + side * 4 - 0.45, 26.13, z - 0.18, 0.89, 0, 1.79, steel);
+      b.wall(
+        x + side * 4 - 0.25,
+        26.31,
+        z - 0.23,
+        0.5,
+        0,
+        0.44,
+        i % 3 ? 0x16ff86 : 0xff2515,
+        p.lamp
+      );
+    }
+  }
+  for (const z of [706, 733, 837, 850, 918]) {
+    for (let i = -9; i <= 9; i++)
+      b.plane(82 + i * 2.42, 19.24, z, 1.29, 5, 0xe7d9bf);
+  }
+  plaza(b);
+  redSteps(b);
+  oneTimesSquare(b);
+}

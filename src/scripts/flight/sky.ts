@@ -252,7 +252,7 @@ export function atmosphere(canvas: HTMLCanvasElement) {
       ctx.rotate(-view.bank * weight);
       ctx.scale(1 + 0.57 * weight, 1 + 0.57 * weight);
       ctx.translate(
-        -w * (0.5 + view.heading * 0.28 * weight),
+        -w * (0.5 + Math.sin(view.heading) * 0.28 * weight),
         h * (-0.5 + 0.41 * view.elevation * weight)
       );
     }
@@ -280,10 +280,10 @@ export function atmosphere(canvas: HTMLCanvasElement) {
     }
     ctx.restore();
     // Keep the distant antennae below the silhouette as the bird climbs.
-    const rise = view ? 0.42 * limit((18.6 - view.t) / 3.7) ** 1.25 : 0;
+    const rise = view ? 0.42 * limit((28.2 - view.t) / 3.7) ** 1.25 : 0;
     const horizon =
       shot === 2 ? 0.33 : shot === 1 ? -0.057 : weight * 0.22 + rise;
-    const horizonFade = view ? limit((view.t - 14.5) / 2.7) : 1;
+    const horizonFade = view ? limit((view.t - 24.1) / 2.7) : 1;
     if (!horizonFade) return;
     const factor = Math.max(h / 875, w / 2040);
     for (let i = 0; i < 4; i++) {

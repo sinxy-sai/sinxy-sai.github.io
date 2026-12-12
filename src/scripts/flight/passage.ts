@@ -3,8 +3,10 @@ import { ease, exterior, departure } from "./cuts";
 import type { Shot } from "./renderer";
 
 // Right-handed screen basis over a city whose avenues run towards +Z.
-// Distances are in metres. Each row sets time, east, height, heading,
-// elevation and bank. The forward speed remains continuous at every key.
+// Each row sets time, east, height, heading, elevation, bank and optionally
+// north. The first stretch follows the avenues at a steady 42 m/s. Over the
+// park the camera banks through a half turn and looks back towards Midtown.
+export const speed = 42;
 const path = [
   [0, -47, 78, 0.342, -0.068, -0.112],
   [1.35, -25, 57, 0.26, -0.182, -0.21],
@@ -22,14 +24,25 @@ const path = [
   [11.86, 91.5, 42, -0.028, 0.012, -0.24],
   [12.64, 89, 48, -0.137, -0.042, -0.132],
   [13.47, 80, 60, -0.011, 0.016, 0.278],
-  [14.36, 82, 97, 0.065, 0.286, 0.171],
-  [15.24, 90, 136, -0.038, 0.227, -0.186],
-  [16.5, 98, 174, -0.091, 0.129, 0.071],
-  [17.9, 96, 202, 0.318, -0.048, -0.07],
-  [19.8, 78, 232, -0.263, -0.121, 0.053],
-  [21, 64, 245, -0.268, -0.14, 0.085],
-];
-export const speed = 42;
+  [14.12, 77, 78, -0.035, 0.078, 0.14, 595],
+  [14.89, 79, 84, -0.003, -0.157, -0.07, 636],
+  [15.82, 85, 63, -0.062, -0.196, -0.201, 692],
+  [16.83, 77, 43, -0.05, -0.083, 0.062, 748],
+  [17.82, 74, 32, 0.113, 0.101, 0.19, 799],
+  [18.55, 85, 33, 0.306, 0.2, 0.288, 840],
+  [19.29, 105, 55, 0.297, 0.173, 0.136, 884],
+  [19.85, 123, 80, 0.29, -0.069, 0.018, 917],
+  [20.58, 140, 106, 0.04, -0.392, -0.24, 970],
+  [21.47, 136, 91, -0.51, -0.501, -0.445, 1032],
+  [22.27, 103, 69, -1.196, -0.398, -0.538, 1072],
+  [23.03, 55, 51, -2.23, -0.269, -0.481, 1076],
+  [23.76, 29, 35, -2.997, -0.192, -0.294, 1048],
+  [24.27, 28, 39, -3.306, 0.024, -0.191, 1010],
+  [24.88, 38, 76, -3.435, 0.43, 0.087, 971],
+  [25.52, 53, 137, -3.352, 0.364, 0.153, 944],
+  [26.1, 65, 174, -3.228, 0.132, 0.078, 931],
+  [27, 77, 207, -3.2, 0.034, 0.025, 910],
+].map(k => [...k.slice(0, 6), k[6] ?? k[0] * speed]);
 
 export function route(t: number) {
   const k = Math.max(
@@ -54,7 +67,7 @@ export function route(t: number) {
       span * s * (1 - s) * (a * (1 - s) - b * s)
     );
   };
-  const position: V = [interpolate(1), interpolate(2), t * speed];
+  const position: V = [interpolate(1), interpolate(2), interpolate(6)];
   return {
     position,
     heading: interpolate(3),
@@ -156,7 +169,14 @@ export function clip(p: V[]): V[] {
 
 export function sunPosition(view: View) {
   const [x, y, z] = view.position;
-  return view.project([x + 73, y + 147, z + 1000]);
+  // Keep the graphic disc on the illuminated side as the camera turns.
+  const azimuth = -Math.PI * ease((view.t - 21.22) / 2.82);
+  const [u, v, d] = view.project([
+    x + 73 * Math.cos(azimuth) + 1000 * Math.sin(azimuth),
+    y + 147,
+    z + 1000 * Math.cos(azimuth) - 73 * Math.sin(azimuth),
+  ]);
+  return d > 0 ? ([u, v, d] as V) : ([-4, -4, 1] as V);
 }
 
 // Match the flight vector of the bird first. Let it outpace the lens

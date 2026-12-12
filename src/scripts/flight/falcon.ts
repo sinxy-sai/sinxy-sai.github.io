@@ -47,7 +47,7 @@ export function falcon(reflection: HTMLCanvasElement) {
     const q = t - eyeStart;
     const side = ease((q - 1.75) / 2.32);
     const dive = ease((t - departure + 0.3) / 1.91);
-    const beat = (t - 23.2) * 6.48 + dive * 5.2;
+    const beat = (q - 2.8) * 6.48 + dive * 5.2;
     const size = birdScale(q, w, h) * (1 - dive * 0.5);
     const axis = full || phone ? 0.5 : 0.626;
     const x0 =

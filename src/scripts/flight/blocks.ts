@@ -6,6 +6,7 @@ export type Panel = {
   paint: number;
   tile: number;
   width: number;
+  start: number;
   height: number;
   velocity: number;
 };
@@ -20,12 +21,23 @@ export const tint = (n: number, f: number) =>
 export class Blocks {
   faces: Panel[] = [];
   velocity = 0;
-  quad(a: V, b: V, c: V, d: V, paint: number, tile = 0, width = 1, height = 1) {
+  quad(
+    a: V,
+    b: V,
+    c: V,
+    d: V,
+    paint: number,
+    tile = 0,
+    width = 1,
+    height = 1,
+    start = 0
+  ) {
     this.faces.push({
       corners: [a, b, c, d],
       paint,
       tile,
       width,
+      start,
       height,
       velocity: this.velocity,
     });
@@ -40,7 +52,8 @@ export class Blocks {
     paint: number,
     tile = 0,
     u = 1,
-    v = 1
+    v = 1,
+    start = 0
   ) {
     this.quad(
       [x, y + h, z],
@@ -50,7 +63,8 @@ export class Blocks {
       paint,
       tile,
       u,
-      v
+      v,
+      start
     );
   }
   plane(

@@ -1,6 +1,7 @@
 import { add, scale, type V } from "./airship";
 import { type Blocks, tint } from "./blocks";
 import { material as m } from "./atlas";
+import { panel } from "./district";
 
 const chalk = 0xffe6c2,
   bronze = 0x88705b,
@@ -80,7 +81,8 @@ function worldTrade(b: Blocks) {
         edge(c, 0),
         edge(c, 0.86),
         edge(a, 0.86),
-        tint(color, 0.88 + 0.12 * Math.cos(k * 0.39))
+        tint(color, 0.88 + 0.12 * Math.cos(k * 0.39)),
+        panel.towerGlass
       );
       b.quad(
         edge(a, 0.86),

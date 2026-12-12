@@ -8,9 +8,12 @@ import {
   edits,
   shots,
   approach,
+  squareStart,
+  parkStart,
   eyeStart,
   exterior,
   streetRate,
+  catchTime,
   departure,
   length,
   clamp,
@@ -50,7 +53,6 @@ function mount() {
   const { signal } = controller;
   const landscape = atmosphere(sky);
   const reflection = document.createElement("canvas");
-  const catchTime = 16.5;
   const reflectionView = passage(
     catchTime,
     reflectionWidth / reflectionHeight,
@@ -110,11 +112,14 @@ function mount() {
     for (const layer of [sky, canvas]) {
       const density = Math.min(
         layer === sky ? 1.35 : 2,
-        Math.max(1.25, devicePixelRatio),
-        Math.sqrt((layer === sky ? 1550000 : 2600000) / (w * h))
+        Math.max(layer === sky ? 1.25 : 1.5, devicePixelRatio),
+        Math.sqrt((layer === sky ? 1550000 : 3750000) / (w * h))
       );
-      const width = Math.round(w * density * resolution),
-        height = Math.round(h * density * resolution);
+      const target = playing
+        ? Math.max(Math.min(1, density), density * resolution)
+        : density;
+      const width = Math.round(w * target),
+        height = Math.round(h * target);
       if (layer.width !== width || layer.height !== height) {
         layer.width = width;
         layer.height = height;
@@ -129,6 +134,7 @@ function mount() {
     film.toggleAttribute("data-orbit", free);
     orbit.setAttribute("aria-pressed", String(free));
     last = 0;
+    resize();
     request();
   }
   function resetCamera() {
@@ -146,7 +152,11 @@ function mount() {
           (playing
             ? 0.04
             : ((edits[i + 1]?.time ?? length) - edits[i].time) * 0.42);
-    if (!playing && edits[i].time === eyeStart) current = exterior - 0.05;
+    if (!playing) {
+      if (edits[i].time === squareStart) current = squareStart + 1.8;
+      if (edits[i].time === parkStart) current = parkStart + 1.03;
+      if (edits[i].time === eyeStart) current = exterior - 0.05;
+    }
     update();
   }
   function paint(now: number) {
@@ -169,10 +179,10 @@ function mount() {
     last = now;
     // Lower fill cost only after sustained slow frames. The optical overlay
     // and the interface stay at display resolution.
-    if (playing && !drag && dt > 0 && resolution > 0.7) {
+    if (playing && !drag && dt > 0) {
       missed = dt > 0.048 ? missed + 1 : Math.max(0, missed - 1);
-      if (missed >= 9) {
-        resolution *= 0.82;
+      if (missed >= 9 && resolution > 0.7) {
+        resolution = Math.max(0.7, resolution - 0.15);
         missed = 0;
         resize();
       }
@@ -243,7 +253,8 @@ function mount() {
             lens
           )
         : undefined;
-    if (!free && !view && current < 30) alongside(current, shot, ratio);
+    if (!free && !view && current < approach + 5)
+      alongside(current, shot, ratio);
     film.toggleAttribute("data-city", !!view);
     film.toggleAttribute(
       "data-bird",

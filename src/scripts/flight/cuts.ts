@@ -2,10 +2,13 @@ import type { Shot } from "./renderer";
 // The camera follows the avenue in metres, then the bird and the airship
 // share an exterior tracking shot. All cue times are in film seconds.
 export const streetRate = 0.8;
-export const eyeStart = 20.4;
-export const exterior = 22.04;
-export const departure = 25.35;
-export const approach = 25;
+export const eyeStart = 32.4;
+export const exterior = eyeStart + 1.64;
+export const departure = eyeStart + 4.95;
+export const approach = Math.round(eyeStart + 4.6);
+export const catchTime = eyeStart * streetRate + 0.18;
+export const squareStart = 18.1;
+export const parkStart = 24.7;
 // Place names use presentation time. Show them in the existing slate
 // only while the corresponding building is visible in the travel shot.
 const routeMarks: [number, string][] = [
@@ -16,8 +19,10 @@ const routeMarks: [number, string][] = [
   [10.54, "熨斗大厦"],
   [12.77, "公园大道"],
   [14.22, "中央车站"],
-  [17.38, "帝国大厦"],
-  [19, "克莱斯勒大厦"],
+  [squareStart, "时代广场"],
+  [parkStart, "中央公园"],
+  [28.9, "盖普斯托桥"],
+  [30.7, "中城天际线"],
 ];
 export const locationName = (t: number) =>
   routeMarks.findLast(([start]) => t >= start)?.[1] ?? routeMarks[0][1];
@@ -31,6 +36,8 @@ export const shots = [
 export const edits = [
   { time: 0, name: "飞越东河" },
   { time: 6.5 / streetRate, name: "街谷穿行" },
+  { time: squareStart, name: "时代广场" },
+  { time: parkStart, name: "中央公园" },
   { time: eyeStart, name: "飞鸟之眼" },
   { time: departure, name: "飞艇全景" },
   { time: approach + shots[1].time, name: "近距掠过" },
