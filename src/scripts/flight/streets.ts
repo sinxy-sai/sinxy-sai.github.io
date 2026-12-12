@@ -36,18 +36,22 @@ varying mediump float height;
 uniform mediump float time;
 uniform sampler2D tiles;
 uniform vec3 camera;
-uniform float daylight,opacity;
+uniform float daylight;
 void main(){
   float id=floor(paint.a+.5);
   vec3 shade=paint.rgb;
   float depth=length(ray);
   vec3 dir=ray/depth;
-  bool windowed=id>.5 && id<7.5;
+  bool windowed=id>.5 && id<7.5 || id==18.;
   bool water=id==9.;
   vec2 coord=uv;
+  // Match the narrow sign's texel density on both axes. Sampling a full
+  // tile vertically would force the inscription onto a very coarse mip.
+  if(id==19.) coord.y=.43+.14*coord.y;
   if(water) coord+=vec2(time*.076,-time*.038);
   vec2 page=vec2(mod(id-1.,4.),floor((id-1.)*.25));
-  vec3 albedo=texture2D(tiles,(page+.006+fract(coord)*.988)*.25).rgb;
+  vec3 albedo=texture2D(tiles,(page+.006+fract(coord)*.988)*vec2(.25,.125)).rgb;
+  if(id==20. && length(uv-.5)>.49) discard;
   if(id>.5) shade*=albedo;
   vec3 sun=normalize(vec3(.061,.196,1.));
   float towards=max(0.,dot(sun,dir));
@@ -66,9 +70,10 @@ void main(){
   float lit=.12+.62*skyLight+.26*glare;
   shade*=mix(fill,key,lit);
   if(id!=14.) shade+=vec3(1.,.6,.29)*emit*.56;
+  if(id>18.5)shade+=albedo*(1.-day)*.24;
   if(id==14.) shade*=vec3(.9,.92,1.04);
   if(id==0. && height>=19. && height<19.12){
-    float rain=texture2D(tiles,vec2(.006,.506)+fract((ray.xz+camera.xz)*.064)*.238).r;
+    float rain=texture2D(tiles,vec2(.006,.253)+fract((ray.xz+camera.xz)*.064)*vec2(.238,.119)).r;
     shade+=vec3(.65,.35,.21)*glare*(.13+rain*.5);
   }
   if(water){
@@ -80,11 +85,11 @@ void main(){
   vec3 fog=mix(vec3(.39,.41,.46),vec3(.68,.69,.66),day);
   fog+=glare*vec3(.32,.14,.03);
   fog+=smoothstep(270.,700.,depth)*vec3(.1,.075,.055);
-  float haze=1.-exp(-max(0.,depth-18.)*(.0021+.0008*glare));
+  float haze=1.-exp(-max(0.,depth-18.)*(.00157+.00053*glare));
   shade=mix(shade,fog,min(.93,haze));
   shade+=glare*glare*vec3(.095,.044,.019);
   float distanceFade=mix(1.-smoothstep(565.,738.,depth),1.-smoothstep(275.,490.,depth),smoothstep(15.,17.,time));
-  float alpha=opacity*distanceFade;
+  float alpha=distanceFade;
   gl_FragColor=vec4(shade*alpha,alpha);
 }`;
 
@@ -140,8 +145,7 @@ export function streets(gl: WebGLRenderingContext) {
     forward = uniform("forwardAxis"),
     frustum = uniform("frustum"),
     time = uniform("time"),
-    daylight = uniform("daylight"),
-    opacity = uniform("opacity");
+    daylight = uniform("daylight");
   return {
     draw(view: View, day: boolean) {
       mesh.bind();
@@ -162,7 +166,6 @@ export function streets(gl: WebGLRenderingContext) {
       );
       gl.uniform1f(time, view.t);
       gl.uniform1f(daylight, day ? 1 : 0);
-      gl.uniform1f(opacity, 1 - view.dissolve);
       gl.drawArrays(gl.TRIANGLES, 0, data.length / 10);
       gl.disable(gl.BLEND);
       gl.enable(gl.CULL_FACE);

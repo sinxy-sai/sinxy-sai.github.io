@@ -18,6 +18,22 @@ export const material = {
   granite: 14,
   poster: 15,
   vents: 16,
+  flag: 17,
+  flatiron: 18,
+  terminal: 19,
+  clock: 20,
+  broadway: 21,
+  west23: 22,
+  park: 23,
+  east42: 24,
+  subway: 25,
+  cafe: 26,
+  deli: 27,
+  pizza: 28,
+  oneWay: 29,
+  taxi: 30,
+  books: 31,
+  pharmacy: 32,
 };
 export function makeAtlas() {
   const paper = document.createElement("canvas");
@@ -35,9 +51,9 @@ export function makeAtlas() {
       1,
       0,
       0,
-      1,
+      0.5,
       ((n - 1) % 4) * size,
-      Math.floor((n - 1) / 4) * size
+      Math.floor((n - 1) / 4) * size * 0.5
     );
     rect(0, 0, size, size, c);
   };
@@ -198,5 +214,117 @@ export function makeAtlas() {
   type("SX / 01", 36, 480, 106, "#121a21");
   tile(material.vents, "#423c39");
   for (let y = 0; y < 512; y += 16) rect(0, y, 512, 7, "#b2a599");
+  tile(material.flag, "#f5eee1");
+  for (let i = 0; i < 13; i += 2)
+    rect(0, (512 * i) / 13, 512, 512 / 13, "#cc2e32");
+  rect(0, 0, 211, (512 * 7) / 13, "#14376a");
+  for (let j = 0; j < 9; j++)
+    for (let i = 0; i < 6 - (j % 2); i++)
+      rect(13 + 34 * i + 17 * (j % 2), 10 + 30 * j, 11, 14, "#fff9e1");
+
+  tile(material.flatiron, "#dac0a1");
+  for (let i = 0; i < 6; i++)
+    for (let j = 0; j < 5; j++) {
+      const x = i * 85.33,
+        y = j * 102.4;
+      rect(x + 2, y, 5, 102.4, "#fff4d1");
+      rect(x + 5, y, 4, 102.4, "#966645");
+      rect(x + 15, y + 17, 58, 76, "#79523b");
+      rect(x + 18, y + 21, 51, 67, rand() < 0.76 ? "#1b2c38" : "#ffbf5e");
+      rect(x + 41, y + 21, 5, 69, "#98684c");
+      rect(x + 19, y + 51, 50, 4, "#121923");
+      rect(x + 12, y + 89, 67, 5, "#fae1bb");
+      rect(x + 10, y + 94, 69, 6, "#654937");
+      rect(x + 18, y + 7, 51, 5, "#b07a53");
+    }
+  tile(material.terminal, "#d2b798");
+  ctx.font = "bold 54px Georgia,serif";
+  ctx.fillStyle = "#423526";
+  ctx.fillText("GRAND CENTRAL TERMINAL", 12, 275, 488);
+  const circle = (x: number, y: number, r: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  tile(material.clock, "#c6a98b");
+  circle(256, 256, 251, "#524333");
+  circle(256, 256, 237, "#d19538");
+  circle(256, 256, 211, "#fff5bb");
+  for (let i = 0; i < 60; i++) {
+    ctx.save();
+    ctx.translate(256, 256);
+    ctx.rotate((i * Math.PI) / 30);
+    const major = i % 5 === 0;
+    rect(
+      major ? -8 : -3,
+      145 + (major ? 0 : 42),
+      major ? 16 : 6,
+      major ? 55 : 13,
+      "#2e2220"
+    );
+    ctx.restore();
+  }
+  for (const a of [-1, 0.95]) {
+    ctx.save();
+    ctx.translate(256, 256);
+    ctx.rotate(a);
+    rect(-8, -(a > 0 ? 164 : 128), 16, a > 0 ? 180 : 152, "#221c16");
+    ctx.restore();
+  }
+  circle(256, 256, 17, "#a36125");
+
+  for (const [id, name] of [
+    [material.broadway, "Broadway"],
+    [material.west23, "W 23 St"],
+    [material.park, "Park Av"],
+    [material.east42, "E 42 St"],
+  ] as const) {
+    tile(id, "#f7f4dc");
+    rect(5, 15, 502, 482, "#00634b");
+    type(name, 24, 388, 372, "#ffffff", 700);
+  }
+  tile(material.subway, "#10141a");
+  rect(10, 13, 492, 15, "#fffbe9");
+  type("23 Street", 18, 200, 170, "#ffffff");
+  for (const [i, letter] of [..."FM6"].entries()) {
+    const center = 75 + i * 132;
+    ctx.save();
+    ctx.translate(center, 362);
+    ctx.scale(0.51, 1);
+    circle(0, 0, 108, i === 2 ? "#149146" : "#fc5619");
+    ctx.textAlign = "center";
+    type(letter, 0, 54, 150, "#ffffff");
+    ctx.restore();
+  }
+  for (const [id, name, base] of [
+    [material.cafe, "COFFEE", "#005547"],
+    [material.deli, "DELI · MARKET", "#c52916"],
+    [material.pizza, "PIZZA", "#ae2314"],
+  ] as const) {
+    tile(id, base);
+    type(name, 24, 307, 242, "#fff2be", 900);
+    for (let i = 0; i < 12; i++) rect(i * 43, 351, 20, 164, "#fff0d8");
+    rect(4, 20, 504, 16, "#fcd475");
+  }
+  tile(material.oneWay, "#10171b");
+  rect(14, 79, 394, 354, "#fff8ee");
+  ctx.beginPath();
+  ctx.moveTo(402, 18);
+  ctx.lineTo(503, 256);
+  ctx.lineTo(402, 494);
+  ctx.fill();
+  type("ONE WAY", 24, 341, 226, "#151b20");
+  tile(material.taxi, "#ffa900");
+  type("NYC  T", 26, 344, 235, "#131920");
+  tile(material.books, "#141e30");
+  ctx.font = "bold 245px Georgia,serif";
+  ctx.fillStyle = "#ffe7bb";
+  ctx.fillText("BOOKS", 53, 345, 406);
+  for (const y of [40, 455]) rect(14, y, 484, 11, "#b48645");
+  tile(material.pharmacy, "#eee8d6");
+  rect(22, 208, 75, 76, "#178372");
+  rect(49, 127, 22, 238, "#178372");
+  type("PHARMACY", 112, 319, 176, "#116356");
   return paper;
 }

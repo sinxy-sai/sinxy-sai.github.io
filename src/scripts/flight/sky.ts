@@ -1,4 +1,4 @@
-import type { View } from "./passage";
+import { sunPosition, type View } from "./passage";
 import { hash } from "./airship";
 
 const tau = Math.PI * 2;
@@ -200,13 +200,12 @@ export function atmosphere(canvas: HTMLCanvasElement) {
     let r =
       Math.min(w * (narrow ? 0.322 : 0.18), h * 0.328) *
       (shot === 2 ? 1.48 : shot === 1 ? 0.7 : 1);
-    const weight = view ? 1 - view.dissolve : 0;
+    const weight = view ? 1 : 0;
     if (view) {
-      const [x, y, z] = view.position;
-      const [u, v] = view.project([x + 73, y + 147, z + 1000]);
+      const [u, v] = sunPosition(view);
       sx = mix(sx, u * w, weight);
       sy = mix(sy, v * h, weight);
-      r = mix(r, Math.min(w * 0.24, h * 0.22), weight);
+      r = Math.min(w * 0.24, h * 0.22) * view.magnification;
     }
     const key = [w, h, day, shot].join("-");
     if (key !== last) {

@@ -1,7 +1,26 @@
 import type { Shot } from "./renderer";
-// The first three chapter marks belong to a single travelling camera.
-// The airship pass keeps its own clock, including the build-time still.
-export const approach = 16;
+// The camera follows the avenue in metres, then the bird and the airship
+// share an exterior tracking shot. All cue times are in film seconds.
+export const streetRate = 0.8;
+export const eyeStart = 20.4;
+export const exterior = 22.04;
+export const departure = 25.35;
+export const approach = 25;
+// Place names use presentation time. Show them in the existing slate
+// only while the corresponding building is visible in the travel shot.
+const routeMarks: [number, string][] = [
+  [0, "布鲁克林大桥"],
+  [3.76, "市政大楼"],
+  [5.24, "东河桥塔"],
+  [7.9, "第五大道"],
+  [10.54, "熨斗大厦"],
+  [12.77, "公园大道"],
+  [14.22, "中央车站"],
+  [17.38, "帝国大厦"],
+  [19, "克莱斯勒大厦"],
+];
+export const locationName = (t: number) =>
+  routeMarks.findLast(([start]) => t >= start)?.[1] ?? routeMarks[0][1];
 export const shots = [
   { time: 0, name: "云端巡航" },
   { time: 7.2, name: "动力舱" },
@@ -11,8 +30,9 @@ export const shots = [
 ];
 export const edits = [
   { time: 0, name: "飞越东河" },
-  { time: 6.5, name: "街谷穿行" },
-  { time: 13.4, name: "追上飞艇" },
+  { time: 6.5 / streetRate, name: "街谷穿行" },
+  { time: eyeStart, name: "飞鸟之眼" },
+  { time: departure, name: "飞艇全景" },
   { time: approach + shots[1].time, name: "近距掠过" },
   ...shots.slice(3).map(({ time, name }) => ({ time: approach + time, name })),
 ];

@@ -27,6 +27,9 @@ export function eastRiver(b: Blocks) {
     b.box(x, 10, 109, 1, 1.2, 340, iron);
   }
   for (const z of [108, 235]) {
+    b.bar([0, 84, z], [0, 98.4, z], 0.28, 0xb89a74, true);
+    b.box(0, 98.4, z, 0.47, 0.52, 0.47, 0xfec16a);
+    b.wall(0, 92.3, z, 10.5, 0, 5.65, 0xfff6e5, m.flag);
     // The two pointed portals are open all the way through the masonry.
     b.box(0, -6, z, 65, 13, 17, sand, m.granite);
     b.box(0, 6, z, 63, 3, 15, 0x655549);
@@ -48,14 +51,6 @@ export function eastRiver(b: Blocks) {
     b.box(0, 71.6, z, 60, 7, 10.6, sand, m.granite);
     b.box(0, 78, z, 62, 1.6, 11.7, 0xaf9377);
     b.box(0, 76, z, 61, 0.9, 11.4, 0x433a33);
-    b.bar([0, 83, z], [0, 93, z], 0.28, iron);
-    b.quad(
-      [0, 93, z],
-      [8, 92, z - 0.7],
-      [8, 88, z - 0.7],
-      [0, 89, z],
-      0xf64919
-    );
     for (const x of [-13.5, 13.5]) {
       for (const side of [-1, 1]) {
         const boundary = (n: number): V => [

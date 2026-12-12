@@ -2,6 +2,10 @@ import { hash, type V } from "./airship";
 import { material as m } from "./atlas";
 import { Blocks } from "./blocks";
 import { eastRiver } from "./bridge";
+import { downtown } from "./downtown";
+import { flatiron, grandCentral } from "./avenue";
+import { midtown } from "./midtown";
+import { sidewalks } from "./sidewalks";
 
 const iron = 0x263440,
   steel = 0x55616b,
@@ -71,7 +75,20 @@ function traffic(b: Blocks) {
           }
           b.wall(cx + side * 0.97, 20.3, z - 0.07, 0, 0.14, 0.76, 0x1c2227);
         }
-        if (i % 6 < 2) b.box(cx, 21.06, z, 0.86, 0.28, 0.42, 0xffb320);
+        if (i % 6 < 2) {
+          b.box(cx, 21.06, z, 0.86, 0.28, 0.42, 0xffb320);
+          for (const s of [-1, 1])
+            b.wall(
+              cx + s * 1.037,
+              19.54,
+              z + s * 0.62,
+              0,
+              -1.24 * s,
+              0.64,
+              0xffffff,
+              m.taxi
+            );
+        }
         b.wall(cx - 0.34, 19.42, z - 2.31, 0.68, 0, 0.24, 0xe6ddb8);
         for (const k of [-1, 1])
           b.wall(
@@ -156,6 +173,7 @@ export function manhattan() {
   const rand = () => hash(++seed);
   eastRiver(b);
   traffic(b);
+  sidewalks(b);
   const tower = (
     x: number,
     z: number,
@@ -255,8 +273,8 @@ export function manhattan() {
       const x = 13 + i * 72 + 36,
         z = 305 + 62 * j;
       if (i >= -2 && i <= 1 && j < 7) continue;
-      if ((i === -3 && j === 0) || (i === 2 && j === 1)) continue;
-      const h = z > 800 ? 63 + rand() ** 2 * 117 : 51 + rand() ** 2 * 106;
+      if (i >= -1 && i <= 1 && j < 10) continue;
+      const h = z > 800 ? 52 + rand() ** 2 * 108 : 46 + rand() ** 2 * 88;
       tower(
         x,
         z,
@@ -267,47 +285,41 @@ export function manhattan() {
         Math.abs(i) < 6 && j < 8 ? 1 : 0
       );
     }
-  function needle(x: number, z: number, h: number) {
-    tower(x, z, 49, 48, h, m.deco);
-    for (let i = 0; i < 6; i++) {
-      const width = 25 - 3.85 * i;
-      b.box(x, h + 19 + i * 7, z, width, 8, width, cream, m.limestone);
-      b.box(x, h + 25 + i * 7, z, width + 0.25, 0.67, width + 0.25, 0xff933f);
-    }
-    b.box(x, h + 61, z, 2.4, 18, 2.4, steel);
-    b.bar([x, h + 76, z], [x, h + 95, z], 0.81, iron);
-    b.box(x, h + 95, z, 1.3, 1.4, 1.3, 0xff5821);
-  }
-  needle(-167, 305, 139);
-  needle(193, 367, 108);
+  downtown(b);
+  flatiron(b);
+  grandCentral(b);
+  midtown(b);
   // Broad cross street at z=432 lets the path pass diagonally between blocks.
   const rows = [
-    [308, 49, 69, 46, 58, 71],
+    [308, 49, 0, 38, 49, 0],
     [372, 52, 92, 62, 75, 113],
-    [490, 45, 82, 78, 112, 76],
+    [490, 45, 82, 0, 0, 76],
     [549, 44, 116, 84, 106, 138],
-    [607, 42, 92, 116, 171, 122],
-    [665, 42, 63, 54, 80, 69],
+    [607, 40, 92, 116, 65, 54],
+    [665, 42, 63, 54, 0, 0],
   ];
   for (let j = 0; j < rows.length; j++) {
     const [z, d, ...heights] = rows[j];
     for (let i = 0; i < 4; i++) {
       const x = -95 + i * 72,
         style = [1, 4, 7, 2, 5, 6, 3][(i + 3 * j) % 7];
-      tower(x, z, 41, d, heights[i], style, 2);
+      if (!heights[i]) continue;
+      // The last block opens into the broad plaza at the terminal.
+      const plaza = j === 4 && i >= 2;
+      tower(
+        plaza ? x + (i === 2 ? -10 : 10) : x,
+        z,
+        plaza ? 27 : 41,
+        d,
+        heights[i],
+        style,
+        2
+      );
     }
   }
   // Street signs are fixed to the actual facades; they have proper parallax.
   b.wall(-2, 31, 295, 0, 11, 29, 0xffffff, m.theater);
-  b.wall(28, 31, 308, 0, -19, 26, 0xffffff, m.poster);
-  b.wall(28, 32, 383, 0, -13, 40, 0xffffff, m.tower);
-  b.wall(31, 34, 467.35, 33, 0, 32, 0xffffff, m.poster);
-  b.wall(100, 39, 496, 0, -18, 43, 0xffffff, m.theater);
-  b.wall(69.71, 62, 527, 0, 21, 36, 0xffffff, m.tower);
-  // A final parapet hides the airship until the bird crests it.
-  b.box(85, 19, 665, 51, 97, 37, cream, m.deco, m.roof);
-  b.box(85, 115.8, 665, 52, 2, 38, steel, 0, m.roof);
-  waterTower(b, 73, 117.8, 656);
-  b.box(96, 117.8, 664, 12, 3.6, 8, 0x918e87, m.vents);
+  b.wall(28, 32, 304, 0, -15, 17, 0xffffff, m.poster);
+  b.wall(28, 32, 383, 0, -13, 33, 0xffffff, m.tower);
   return b.faces;
 }

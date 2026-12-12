@@ -1,27 +1,34 @@
 ---
 import config from "@/config";
 import IconGithub from "@/assets/icons/socials/github.svg";
-import { getAssetPath } from "@/utils/withBase";
-import { edits, length } from "@/scripts/flight/cuts";
+import { opening } from "@/utils/flightPoster";
+import { edits, length, locationName } from "@/scripts/flight/cuts";
 const { title, profile, description } = config.site;
 ---
 
 <section class="flight" data-flight aria-labelledby="flight-title">
   <div class="cinema">
-    <div class="film" data-film>
+    <div class="film" data-film data-city>
       <div class="stage-view" data-surface aria-hidden="true">
-        <div
-          class="flight-poster"
-          style={{
-            backgroundImage: "url(" + getAssetPath("airship.svg") + ")",
-          }}
-        >
-        </div>
         <canvas class="sky"></canvas>
         <div class="shade"></div>
         <canvas class="vessel"></canvas>
+        <div
+          class="flight-poster"
+          style={{ "--delta-x": opening.sunX, "--delta-y": opening.sunY }}
+        >
+          <img
+            alt=""
+            src={await opening.image}
+            decoding="sync"
+            fetchpriority="high"
+            width="1440"
+            height="960"
+          />
+        </div>
         <div class="shade street-shade"></div>
         <canvas class="optics"></canvas>
+        <div class="shade feather-shade"></div>
         <div class="survey"></div>
         <div class="gantry"><i></i></div>
         <div class="grain"></div>
@@ -29,7 +36,7 @@ const { title, profile, description } = config.site;
       <div class="film-controls" hidden>
         <div class="scene-label" aria-hidden="true">
           <i></i><span data-callsign>NYC</span><b>/</b><span data-shot-name
-            >{edits[0].name}</span
+            >{locationName(0)}</span
           >
         </div>
         <div class="flight-actions">

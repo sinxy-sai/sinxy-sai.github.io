@@ -54,41 +54,71 @@
 .stage-view > * {
   pointer-events: none;
 }
-.street-shade {
+.street-shade,
+.feather-shade {
   display: none;
 }
-[data-city] .street-shade {
+[data-city]:not([data-bird]) .street-shade,
+[data-bird] .feather-shade {
   display: block;
-  opacity: var(--street-shade);
-}
-.film:not([data-projected]) .stage-view {
-  --sun-x: 72%;
-  background:
-    radial-gradient(
-      circle at var(--sun-x) 45%,
-      #ff6422 0 15%,
-      transparent 15.2%
-    ),
-    linear-gradient(#152535 16%, #a75638 58%, #07121a 83%);
-}
-[data-theme="light"] .film:not([data-projected]) .stage-view {
-  background:
-    radial-gradient(
-      circle at var(--sun-x) 45%,
-      #ff8429 0 15%,
-      transparent 15.2%
-    ),
-    linear-gradient(#ebdfc4, #ffc985 57%, #ecddc2 85%);
+  opacity: 1;
 }
 .flight-poster {
-  background-repeat: no-repeat;
-  background-position: 97% 50%;
-  background-size: 67% auto;
+  container-type: size;
+  overflow: hidden;
+  --axis-x: 62.6%;
+  --axis-y: 50%;
+  --sky: #0a141e, #1c2e3a 29%, #66605b 51.5%, #eb9e68 71.2%, #382d2b;
+  background: linear-gradient(var(--sky));
+  transition:
+    opacity 0.24s ease-out,
+    visibility 0s 0.24s;
 }
-.film:not([data-projected]) canvas,
-html[data-js] .flight-poster,
+.flight-poster::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  --f: min(90cqw, 83cqh);
+  --r: min(24cqw, 22cqh);
+  --sx: calc(var(--axis-x) + var(--f) * var(--delta-x));
+  --sy: calc(var(--axis-y) + var(--f) * var(--delta-y));
+  background: linear-gradient(
+    #ff6012 calc(var(--sy) - var(--r)),
+    #ff8d33 var(--sy),
+    #ffe594 calc(var(--sy) + var(--r))
+  );
+  mask-image: radial-gradient(
+    circle var(--r) at var(--sx) var(--sy),
+    black 99.7%,
+    transparent 100%
+  );
+}
+.flight-poster img {
+  position: absolute;
+  top: var(--axis-y);
+  left: var(--axis-x);
+  width: min(324cqw, 298.8cqh);
+  height: auto;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle min(52.8cqw, 48.4cqh) at
+      calc(50% + var(--delta-x) * min(90cqw, 83cqh))
+      calc(50% + var(--delta-y) * min(90cqw, 83cqh)),
+    #ff661840,
+    #ff712236 60%,
+    transparent
+  );
+}
+[data-theme="light"] .flight-poster {
+  --sky: #90a6ad, #b9c6c1 29%, #efd8b6 51.5%, #ffc485 71.2%, #69635c;
+}
+[data-theme="light"] .flight-poster img {
+  filter: brightness(1.56) saturate(0.84);
+}
 .film[data-projected] .flight-poster {
-  display: none;
+  opacity: 0;
+  visibility: hidden;
 }
 .shade {
   background:
@@ -449,6 +479,15 @@ html:has(.theater[open]) {
 .theater .shade {
   opacity: 0.28;
 }
+.theater .stage-view::after {
+  background: linear-gradient(0deg, #07101bed, transparent 24%);
+}
+[data-theme="light"] .theater .stage-view::after {
+  background: linear-gradient(0deg, #f1e6d2, transparent 24%);
+}
+.theater .feather-shade {
+  display: none;
+}
 .theater .expand path:first-child,
 .expand path + path,
 .play path + path,
@@ -460,7 +499,7 @@ html:has(.theater[open]) {
   display: block;
 }
 
-@media (max-width: 67rem) {
+@media (max-width: 75rem) {
   .reel button b {
     display: none;
   }
@@ -508,11 +547,8 @@ html:has(.theater[open]) {
     font-size: 0.92rem;
   }
   .flight-poster {
-    background-size: 96% auto;
-    background-position: center;
-  }
-  .film:not([data-projected]) .stage-view {
-    --sun-x: 61%;
+    --axis-x: 50%;
+    --axis-y: 50.7%;
   }
   .shade {
     background: linear-gradient(
@@ -566,7 +602,7 @@ html:has(.theater[open]) {
   }
   .reel button {
     font: 600 0.67rem var(--mono);
-    min-width: 24px;
+    min-width: 20px;
   }
   .reel button b {
     display: none;
@@ -669,12 +705,10 @@ html:has(.theater[open]) {
 }
 @keyframes reveal-type {
   from {
-    clip-path: inset(0 95% 0 0);
-    translate: -1.4rem 0;
-    opacity: 0.2;
+    translate: 0 0.37rem;
+    opacity: 0.91;
   }
   to {
-    clip-path: inset(-10%);
     translate: none;
     opacity: 1;
   }

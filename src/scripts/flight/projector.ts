@@ -3,15 +3,22 @@ import { atmosphere } from "./sky";
 import { renderer } from "./renderer";
 import {
   direct,
+  locationName,
   section,
   edits,
   shots,
   approach,
+  eyeStart,
+  exterior,
+  streetRate,
+  departure,
   length,
   clamp,
   ease,
 } from "./cuts";
-import { passage, rendezvous, skylineEnd } from "./passage";
+import { passage, alongside } from "./passage";
+import { falcon, birdScale, eyeRadius } from "./falcon";
+import { reflectionWidth, reflectionHeight } from "./iris";
 import { flock } from "./flock";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -42,6 +49,18 @@ function mount() {
   const controller = new AbortController();
   const { signal } = controller;
   const landscape = atmosphere(sky);
+  const reflection = document.createElement("canvas");
+  const catchTime = 16.5;
+  const reflectionView = passage(
+    catchTime,
+    reflectionWidth / reflectionHeight,
+    true,
+    false,
+    0,
+    0
+  );
+  const bird = falcon(reflection);
+  let captured = false;
   const optics = el<HTMLCanvasElement>(".optics");
   const layer = optics.getContext("2d");
   let current = 0,
@@ -49,6 +68,7 @@ function mount() {
     free = false,
     loopWipe = false,
     visible = true;
+  let holdUntil = 0;
   let last = 0,
     frame = 0,
     cut = -1,
@@ -126,15 +146,22 @@ function mount() {
           (playing
             ? 0.04
             : ((edits[i + 1]?.time ?? length) - edits[i].time) * 0.42);
+    if (!playing && edits[i].time === eyeStart) current = exterior - 0.05;
     update();
   }
   function paint(now: number) {
     frame = 0;
     if (!canDraw()) return;
-    const dt = last ? Math.min(0.11, (now - last) / 1000) : 0;
+    const dt = last
+      ? clamp((now - Math.max(last, holdUntil)) / 1000, 0, 0.11)
+      : 0;
+    const tracking = current >= eyeStart - 0.5 && current < departure + 4.75;
     if (
       dt > 0 &&
-      dt < (drag || speed || Math.abs(tx - cameraX) > 0.05 ? 0.014 : 0.029)
+      dt <
+        (tracking || drag || speed || Math.abs(tx - cameraX) > 0.05
+          ? 0.014
+          : 0.029)
     ) {
       request();
       return;
@@ -173,38 +200,56 @@ function mount() {
     );
     cameraX += (tx - cameraX) * 0.14;
     cameraY += (ty - cameraY) * 0.14;
-    const drift = playing && !reduced.matches ? cameraX : 0;
-    const hover = playing && !reduced.matches ? cameraY : 0;
+    const inputWeight = playing && !reduced.matches ? ease(current / 0.65) : 0;
+    const drift = cameraX * inputWeight;
+    const hover = cameraY * inputWeight;
     if (!drag && playing) {
       lookX *= Math.exp(-dt * 4.6);
       lookY *= Math.exp(-dt * 4.6);
     }
-    const travel = 1 - ease((current - 12.8) / 1.6);
+    const travel = 1 - ease((current - eyeStart + 1.75) / 1.75);
     shot.yaw += drift * 0.066 + pan;
     shot.pitch = clamp(shot.pitch - hover * 0.047 + tilt, -1.32, 1.32);
     shot.x += drift * 0.009;
     shot.y += hover * 0.015;
+    // Brake in world space while pulling the whole projection into the
+    // pupil. The outgoing city and the incoming reflection share a lens.
+    const macro = Math.max(0, current - eyeStart);
+    const remaining = catchTime - eyeStart * streetRate;
+    const cityTime = macro
+      ? catchTime - remaining * Math.exp((-macro * streetRate) / remaining)
+      : current * streetRate;
+    const lens =
+      !free && macro && current < exterior
+        ? {
+            focal:
+              (reflectionView.focal *
+                reflectionWidth *
+                eyeRadius *
+                birdScale(macro, ratio, 1)) /
+              ratio,
+            weight: ease((macro - (ratio < 1.03 ? 0.42 : 0.68)) / 0.47),
+          }
+        : undefined;
     const view =
-      !free && current < skylineEnd
+      !free && current < exterior
         ? passage(
-            current,
+            cityTime,
             ratio,
             theater.open,
             !theater.open && compact,
-            drift + lookX * travel,
-            hover + lookY * travel
+            (drift + lookX) * travel,
+            (hover + lookY) * travel,
+            lens
           )
         : undefined;
-    const inSight = !view || current >= edits[2].time;
-    if (view && inSight) rendezvous(view, shot);
+    if (!free && !view && current < 30) alongside(current, shot, ratio);
     film.toggleAttribute("data-city", !!view);
-    if (view) {
-      film.style.setProperty(
-        "--street-shade",
-        String(1 - ease((current - 15.4) / 3))
-      );
-    }
-    const code = view && current < 14.6 ? "NYC" : "SX–01";
+    film.toggleAttribute(
+      "data-bird",
+      !free && current >= eyeStart && current < departure + 2
+    );
+    const code = free || current >= departure ? "SX–01" : "NYC";
     if (callSign.textContent !== code) callSign.textContent = code;
     const control = free
       ? "返回短片"
@@ -230,12 +275,16 @@ function mount() {
       );
     }
     if (film.dataset.shot !== String(scene)) film.dataset.shot = String(scene);
-    const name = free ? "自由观察" : edits[i].name;
+    const name = free
+      ? "自由观察"
+      : current < eyeStart
+        ? locationName(current)
+        : edits[i].name;
     if (label.textContent !== name) label.textContent = name;
     const stamp = "00:" + String(Math.floor(current)).padStart(2, "0");
     if (counter.textContent !== stamp) counter.textContent = stamp;
     slider.value = String(current);
-    const valueText = stamp + " " + edits[i].name;
+    const valueText = stamp + " " + name;
     if (slider.getAttribute("aria-valuetext") !== valueText)
       slider.setAttribute("aria-valuetext", valueText);
     controls.style.setProperty(
@@ -258,20 +307,48 @@ function mount() {
     film.toggleAttribute("data-wipe", wipe > 0);
     const day = document.documentElement.dataset.theme === "light";
     landscape(
-      free ? current : current - approach,
+      free ? 2.4 : current - approach,
       scene,
       shot.scan,
       drift,
       day,
       view
     );
-    ship.draw(inSight ? shot : undefined, spin, view, day);
-    if (layer) {
-      if (!view || current > 14.65) lensEffects(layer, shot, shipTime);
-      else layer.clearRect(0, 0, optics.width, optics.height);
-      if (view) flock(layer, view);
+    // Render a single, fixed view of Midtown into the corneal reflection.
+    // It must also be available after a direct seek into the close-up.
+    if (
+      !captured &&
+      !free &&
+      current >= eyeStart - 0.6 &&
+      current < departure + 2
+    ) {
+      reflection.width = 864;
+      reflection.height = 468;
+      const copy = reflection.getContext("2d");
+      if (copy) {
+        ship.draw(undefined, 0, reflectionView, false);
+        copy.drawImage(canvas, 0, 0, 864, 468);
+        const falloff = copy.createRadialGradient(432, 198, 157, 432, 198, 280);
+        falloff.addColorStop(0, "black");
+        falloff.addColorStop(1, "transparent");
+        copy.globalCompositeOperation = "destination-in";
+        copy.fillStyle = falloff;
+        copy.fillRect(0, 0, 864, 468);
+      }
+      captured = true;
     }
-    film.toggleAttribute("data-projected", true);
+    ship.draw(view ? undefined : shot, spin, view, day);
+    if (layer) {
+      if (!view) lensEffects(layer, shot, shipTime);
+      else layer.clearRect(0, 0, optics.width, optics.height);
+      if (view && current < eyeStart) flock(layer, view);
+      if (!free) bird(layer, current, theater.open, !theater.open && compact);
+    }
+    if (!film.hasAttribute("data-projected")) {
+      // Keep the live camera on its mark during the poster dissolve.
+      holdUntil = performance.now() + 240;
+      film.setAttribute("data-projected", "");
+    }
     if (playing || (!drag && speed)) request();
   }
   function toggleOrbit() {
@@ -340,7 +417,7 @@ function mount() {
         y: e.clientY,
         id: e.pointerId,
         time: e.timeStamp,
-        city: !free && current < 14.6,
+        city: !free && current < departure,
       };
       surface.setPointerCapture(e.pointerId);
       speed = 0;

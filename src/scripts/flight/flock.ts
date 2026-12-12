@@ -186,7 +186,7 @@ const formation = [
 export function flock(ctx: CanvasRenderingContext2D, view: View) {
   if (view.t >= 18.4) return;
   ctx.save();
-  ctx.globalAlpha = 1 - ease((view.t - 16.3) / 2.1);
+  ctx.globalAlpha = 1 - ease((view.t - 14.72) / 1.55);
   for (const [i, [lead, x, y]] of formation.entries())
     gull(ctx, view, i, lead, x, y);
   primaries(ctx, view, -1);

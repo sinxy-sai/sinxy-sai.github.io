@@ -1,27 +1,10 @@
 import type { V } from "./airship";
-import { makeAtlas } from "./atlas";
+import { makeAtlas, material } from "./atlas";
 import { manhattan } from "./manhattan";
-import type { View } from "./passage";
+import { clip, type View } from "./passage";
 
 // Same path and solids on browsers without WebGL. Clip against the near
 // plane before sorting, so crossing a cable never flips it across the sky.
-function clip(p: V[]): V[] {
-  const result: V[] = [];
-  let a = p[3];
-  for (const b of p) {
-    if (a[2] < 1 !== b[2] < 1) {
-      const t = (1 - a[2]) / (b[2] - a[2]);
-      result.push([
-        a[0] * a[2] * (1 - t) + b[0] * b[2] * t,
-        a[1] * a[2] * (1 - t) + b[1] * b[2] * t,
-        1,
-      ]);
-    }
-    if (b[2] >= 1) result.push(b);
-    a = b;
-  }
-  return result;
-}
 export function cityFallback(ctx: CanvasRenderingContext2D) {
   const atlas = makeAtlas();
   const mesh = manhattan();
@@ -49,7 +32,7 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
     }
     visible.sort((a, b) => b.z - a.z);
     ctx.save();
-    ctx.globalAlpha = 1 - view.dissolve;
+    ctx.globalAlpha = 1;
     for (const { pts, z, paint, tile } of visible) {
       ctx.beginPath();
       for (const p of pts) ctx.lineTo(p[0] * w, p[1] * h);
@@ -85,9 +68,10 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
       ctx.drawImage(
         atlas,
         ((tile - 1) % 4) * 512,
-        Math.floor((tile - 1) / 4) * 512,
+        Math.floor((tile - 1) / 4) * 256 +
+          (tile === material.terminal ? 110 : 0),
         512,
-        512,
+        tile === material.terminal ? 36 : 256,
         0,
         0,
         1,
