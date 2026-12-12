@@ -684,21 +684,27 @@ html:has(.theater[open]) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-launch]
+  /* Keep invisible links out of the tab order while the shutters part. */
+  .field-home:has([data-launch]:not([hidden]))
+    :is(.site-header, .cover-type, .film-controls) {
+    visibility: hidden;
+  }
+  .field-home:has([data-launch][hidden]) .site-header,
+  [data-launch][hidden]
     ~ .cover-type
-    :is(.cover-name h1 span, .eyebrow, .cover-intro, .cover-links),
-  [data-launch] ~ .cinema .film-controls {
-    animation: reveal-type 0.41s var(--out-quart) 0.34s backwards;
+    :where(.cover-name h1 span, .eyebrow, .cover-intro, .cover-links),
+  [data-launch][hidden] ~ .cinema .film-controls {
+    animation: reveal-type 0.41s var(--out-quart) backwards;
   }
-  [data-launch] ~ .cover-type h1 span + span {
-    animation-delay: 0.4s;
+  [data-launch][hidden] ~ .cover-type h1 span + span {
+    animation-delay: 0.06s;
   }
-  [data-launch] ~ .cover-type .cover-intro {
-    animation-delay: 0.46s;
+  [data-launch][hidden] ~ .cover-type .cover-intro {
+    animation-delay: 0.12s;
   }
-  [data-launch] ~ .cover-type .cover-links,
-  [data-launch] ~ .cinema .film-controls {
-    animation-delay: 0.5s;
+  [data-launch][hidden] ~ .cover-type .cover-links,
+  [data-launch][hidden] ~ .cinema .film-controls {
+    animation-delay: 0.16s;
   }
   .read-ticket svg,
   .pilot svg:last-child {

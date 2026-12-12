@@ -5,6 +5,31 @@ const clamp = (p: number) => Math.max(0, Math.min(1, p));
 const contactTarget =
   ".site-nav-link, .site-icon-control, .tag-pill, .field-story-heading, .read-ticket, .story-primary, .editorial-link, .archive-timeline a, .search-board button, [data-lab-action], .toc-disclosure summary, .adjacent-post, .empty-links a";
 
+// Named snapshots sit above even the opening's shutters. Decide before the
+// browser captures the outgoing page, once Astro has loaded the destination.
+document.addEventListener("astro:before-preparation", event => {
+  if (reduced.matches) return;
+  const { loader, signal } = event;
+  event.loader = async () => {
+    await loader();
+    if (signal.aborted || event.defaultPrevented) return;
+    const { newDocument, navigationType, to } = event;
+    // The film fills the first screen. Use the midpoint so a restored index
+    // with a sliver of the film above it still gets its title transition.
+    const midpoint = innerHeight / 2;
+    const film = document.querySelector("[data-flight]");
+    const fromFilm = film && film.getBoundingClientRect().bottom > midpoint;
+    const toIndex =
+      navigationType === "traverse"
+        ? history.state?.scrollY >= midpoint
+        : to.hash === "#articles";
+    const toFilm = !toIndex && newDocument.querySelector("[data-flight]");
+    for (const page of [document, newDocument]) {
+      page.body.toggleAttribute("data-film-cut", Boolean(fromFilm || toFilm));
+    }
+  };
+});
+
 function mount() {
   dispose?.();
   if (reduced.matches || !("IntersectionObserver" in window)) return;

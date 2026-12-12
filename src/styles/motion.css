@@ -90,8 +90,22 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  html[data-astro-transition] {
+    --page-wipe: 315ms;
+  }
   html[data-astro-transition] .site-header {
     view-transition-name: edition-masthead;
+  }
+  html[data-astro-transition]
+    :is(.story-main > *, .post-title, .field-story-heading h3, .tag-pill) {
+    view-transition-class: article-text;
+  }
+  /* The film has its own post-shutter entrance. Keep the masthead and
+     offscreen titles in the page snapshot on both sides of this cut. */
+  html[data-astro-transition]
+    [data-film-cut]
+    :is(.site-header, h1, h2, h3, h4, .tag-pill) {
+    view-transition-name: none !important;
   }
   html[data-astro-transition]::view-transition-old(root) {
     display: block;
@@ -99,10 +113,23 @@
     mix-blend-mode: normal;
   }
   html[data-astro-transition]::view-transition-new(root) {
-    animation: plate-forward 315ms cubic-bezier(0.44, 0.03, 0.2, 1) both;
+    animation: plate-forward var(--page-wipe) cubic-bezier(0.44, 0.03, 0.2, 1)
+      both;
   }
   html[data-astro-transition="back"]::view-transition-new(root) {
     animation-name: plate-back;
+  }
+  /* Keep the native position interpolation, but separate the two type sizes
+     in time so neither is superimposed on the other during the wipe. */
+  html[data-astro-transition]::view-transition-group(.article-text) {
+    animation-duration: calc(var(--page-wipe) + 160ms);
+    animation-timing-function: cubic-bezier(0.72, 0, 0.28, 1);
+  }
+  html[data-astro-transition]::view-transition-old(.article-text) {
+    animation: ink-in 90ms ease-in reverse both;
+  }
+  html[data-astro-transition]::view-transition-new(.article-text) {
+    animation: ink-in 160ms var(--out-quart) var(--page-wipe) both;
   }
   ::view-transition-group(edition-masthead) {
     z-index: 2;
@@ -113,6 +140,14 @@
   }
   ::view-transition-new(edition-masthead) {
     animation: none;
+  }
+}
+@keyframes ink-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 @keyframes plate-forward {

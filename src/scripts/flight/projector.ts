@@ -181,12 +181,16 @@ async function project(root: HTMLElement) {
     ]);
     if (signal.aborted) return;
     opening.setAttribute("data-launch", "");
-    await motion(el(".shutter"));
+    await Promise.all(
+      Array.from(opening.querySelectorAll<HTMLElement>(".shutter"), motion)
+    );
     if (signal.aborted) return;
+    // Release the text only after both halves have cleared the frame.
     opening.hidden = true;
-    opening.removeAttribute("data-launch");
     last = 0;
     if (playing) request();
+    await motion(controls);
+    opening.removeAttribute("data-launch");
   }
   const paint = (now: number) => {
     frame = 0;
