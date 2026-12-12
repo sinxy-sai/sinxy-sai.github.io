@@ -1,7 +1,7 @@
-:is(.tag-atlas, .search-board, .about-plate) {
+:is(.search-board, .about-plate) {
   position: relative;
 }
-:is(.tag-atlas, .search-board, .about-plate)::after {
+:is(.search-board, .about-plate)::after {
   position: absolute;
   inset: -1px -1px auto auto;
   width: 12px;
@@ -29,9 +29,6 @@
   [data-reveal] .article-diagram .diagram-grid {
     clip-path: inset(0 calc((1 - var(--etch)) * 100%) 0 0);
   }
-  [data-reveal] .atlas-paths {
-    clip-path: inset(0 calc((1 - var(--etch)) * 100%) 0 0);
-  }
   .trace-rule {
     position: relative;
   }
@@ -51,12 +48,8 @@
     transform-origin: left;
     pointer-events: none;
   }
-  :is(.footer-register, .page-calibration) svg {
+  .page-calibration svg {
     clip-path: inset(0 calc((1 - var(--wipe)) * 100%) 0 0);
-  }
-  .footer-register span:nth-child(2) {
-    transform: scaleX(var(--wipe));
-    transform-origin: left;
   }
 }
 
@@ -163,8 +156,7 @@
       transform 420ms cubic-bezier(0.21, 0.8, 0.25, 1.13),
       opacity 230ms ease;
   }
-  html[data-theme-fade]
-    :is(body, .site-header, .field-hero, .tag-atlas, .search-board) {
+  html[data-theme-fade] :is(body, .site-header, .flight, .search-board) {
     transition:
       background-color 490ms var(--out-quart),
       color 490ms var(--out-quart);

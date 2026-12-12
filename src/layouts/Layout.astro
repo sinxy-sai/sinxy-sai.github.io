@@ -55,7 +55,7 @@ const imprint = !area
       rel="icon"
       type="image/svg+xml"
       sizes="any"
-      href={`${getAssetPath("favicon.svg")}?v=voxel`}
+      href={`${getAssetPath("favicon.svg")}?v=flight`}
     />
     <link rel="canonical" href={canonicalURL} />
     <meta name="generator" content={Astro.generator} />
@@ -140,7 +140,11 @@ const imprint = !area
       { "edition-page": imprint },
     ]}
   >
-    {imprint && <EditionBackdrop {imprint} />}
+    {
+      imprint && !(imprint === "tags" && !child) && (
+        <EditionBackdrop {imprint} />
+      )
+    }
     <slot />
     <script>
       import "@/scripts/theme";

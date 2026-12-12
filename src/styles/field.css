@@ -1,795 +1,670 @@
-.field-hero {
-  --field-ink: #25282b;
-  --field-guide: #777a80;
-  --field-signal: var(--signal);
-  --field-paper: var(--diagram-paper);
-  --dot-ink: color-mix(in srgb, var(--field-ink) 20%, transparent);
+/* Full-bleed cover. The image, headings and transport have independent
+   safe areas so that the projection can move without shifting the text. */
+.flight {
+  --edge: clamp(1.4rem, 5.25vw, 7rem);
+  --type: #fff8e8;
+  --ink: #101418;
+  --signal: #ff5a19;
+  --safe: clamp(1rem, 3.6svh, 2.7rem);
+  color: var(--type);
+  background: #14202b;
   position: relative;
   isolation: isolate;
-  background: var(--background);
-  box-shadow: inset 0 -1px var(--border);
-}
-[data-theme="dark"] .field-hero {
-  --field-ink: #eceff2;
-  --field-guide: #9a9fa8;
-}
-.field-hero > .paper-dots {
-  z-index: -1;
-  mask-image: linear-gradient(90deg, #0006, #0003 26%, #000b 65%, #0009);
-}
-.field-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  --line: color-mix(in srgb, var(--field-guide) 7%, transparent);
-  background:
-    linear-gradient(var(--line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line) 1px, transparent 1px);
-  background-size: 88px 88px;
-  background-position: center;
-  mask-image: linear-gradient(90deg, transparent 12%, #000a 64%, transparent);
-}
-.field-layout {
-  position: relative;
-  display: grid;
-  grid-template-columns: 42% 58%;
-  grid-template-rows: minmax(clamp(25rem, 37.6vw, 35rem), auto) auto;
-}
-.field-intro {
-  position: relative;
-  z-index: 1;
-  align-self: center;
-  padding-block: clamp(3.25rem, 5.85vw, 5.5rem) 2rem;
-  pointer-events: none;
-}
-.field-intro > * {
-  width: fit-content;
-  pointer-events: auto;
-}
-.field-kicker {
-  display: flex;
-  align-items: center;
-  gap: 0.88rem;
-  color: var(--accent);
-  font: 600 clamp(0.72rem, 1vw, 0.9rem)/1.3 var(--mono);
-  letter-spacing: 0.165em;
-  text-transform: uppercase;
-}
-.index-slashes {
-  display: inline-block;
-  width: 1.56rem;
-  height: 0.96rem;
-  margin-inline: 0.17rem;
-  transform: skew(-25deg);
-  background: repeating-linear-gradient(
-    90deg,
-    var(--signal) 0 20%,
-    transparent 20% 40%
-  );
-}
-.field-intro h1 {
-  margin-block: clamp(1.16rem, 1.95vw, 1.8rem) clamp(1.2rem, 2vw, 1.93rem);
-  margin-inline-start: -0.045em;
-  font-size: clamp(3.6rem, 7.56vw, 7rem);
-  font-weight: 900;
-  letter-spacing: -0.025em;
-  line-height: 1.08;
-  white-space: nowrap;
-}
-.field-intro h1 span {
-  display: inline-block;
-  height: 0.155em;
-  width: 0.155em;
-  margin-inline-start: 0.13em;
-  background: var(--signal);
-}
-.field-description {
-  color: color-mix(in srgb, var(--foreground) 77%, var(--background));
-  font-size: clamp(1rem, 1.35vw, 1.27rem);
-  line-height: 1.83;
-  letter-spacing: 0.055em;
-  white-space: pre-line;
-}
-.field-links {
-  display: flex;
-  gap: clamp(1.4rem, 2.48vw, 2.35rem);
-  margin-block-start: clamp(1.6rem, 2.8vw, 2.65rem);
-  align-items: center;
-}
-.field-cta,
-.field-github {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  gap: 0.53rem;
-  font-weight: 600;
-}
-.field-links svg,
-.field-tools svg,
-.field-controls button svg {
-  width: 1.2rem;
-  height: 1.2rem;
-  stroke: currentColor;
-  stroke-width: 1.65;
-  fill: none;
-  flex: none;
-}
-.field-cta {
-  justify-content: space-between;
-  gap: clamp(1.35rem, 2.2vw, 2.15rem);
-  padding-inline: 1.42rem 1.25rem;
-  min-height: 3.25rem;
-  color: #0d0e10;
-  background: var(--signal);
-  font-weight: 740;
-  position: relative;
-  isolation: isolate;
-  letter-spacing: 0.04em;
-}
-.field-cta::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: #ff8346;
-  transform: scaleY(0);
-  transform-origin: bottom;
-}
-.field-cta:is(:hover, :focus-visible)::before {
-  transform: scaleY(1);
-}
-.field-cta svg {
-  stroke-width: 2.1;
-}
-.field-github {
-  font: 600 1rem/1 var(--mono);
-  letter-spacing: -0.035em;
-}
-.field-github svg:first-child {
-  width: 1.35rem;
-  height: 1.35rem;
-}
-.field-github svg:last-child {
-  width: 0.85rem;
-  height: 0.85rem;
-  color: var(--muted-foreground);
-}
-.field-github:is(:hover, :focus-visible) {
-  color: var(--accent);
-}
-.field-viewport {
-  position: relative;
-  margin: 0 calc(-1 * var(--site-gutter)) -3.5rem -16%;
+  min-height: 42rem;
+  height: 100svh;
+  max-height: max(64rem, 68vw);
   overflow: clip;
-  touch-action: pan-y pinch-zoom;
-  user-select: none;
-  background: radial-gradient(
-    ellipse closest-side at 51% 51%,
-    color-mix(in srgb, var(--field-guide) 14%, transparent),
-    transparent
-  );
 }
-.field-still,
-.field-drawing {
+[data-theme="light"] .flight {
+  --type: #141c21;
+  background: #e1d2ad;
+}
+.field-home .site-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  background: none;
+  box-shadow: none;
+}
+.cinema,
+.film,
+.stage-view,
+.stage-view canvas,
+.shade,
+.flight-poster,
+.grain,
+.survey,
+.film-controls {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+.stage-view {
+  isolation: isolate;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.stage-view:active {
+  cursor: grabbing;
+}
+.stage-view > * {
   pointer-events: none;
 }
-.field-drawing,
-[data-field-ready] .field-still {
+.film:not([data-projected]) .stage-view {
+  --sun-x: 72%;
+  background:
+    radial-gradient(
+      circle at var(--sun-x) 45%,
+      #ff6422 0 15%,
+      transparent 15.2%
+    ),
+    linear-gradient(#152535 16%, #a75638 58%, #07121a 83%);
+}
+[data-theme="light"] .film:not([data-projected]) .stage-view {
+  background:
+    radial-gradient(
+      circle at var(--sun-x) 45%,
+      #ff8429 0 15%,
+      transparent 15.2%
+    ),
+    linear-gradient(#ebdfc4, #ffc985 57%, #ecddc2 85%);
+}
+.flight-poster {
+  background-repeat: no-repeat;
+  background-position: 97% 50%;
+  background-size: 67% auto;
+}
+.film:not([data-projected]) canvas,
+.film[data-projected] .flight-poster {
   display: none;
 }
-[data-field-scene="core"] .field-drawing {
-  mask-image: radial-gradient(ellipse 57% 63%, #000 68%, transparent 100%);
+.shade {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(6, 13, 19, 0.94),
+      rgba(8, 16, 23, 0.62) 23%,
+      transparent 53%
+    ),
+    linear-gradient(#07101990, transparent 28%, transparent 74%, #071018 105%);
 }
-[data-field-ready] .field-drawing {
-  display: block;
+[data-theme="light"] .shade {
+  background:
+    linear-gradient(90deg, #eee5d1ed, #f2e7cf70 27%, transparent 59%),
+    linear-gradient(#faf0d5a6, transparent 22%, transparent 62%, #f1e6d2 95%);
 }
-.field-instrument {
+.grain {
+  opacity: 0.09;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='156' height='156'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.87'/%3E%3C/svg%3E");
+}
+.stage-view::after {
+  content: "";
   position: absolute;
-  grid-column: 2;
-  grid-row: 1;
-  display: flex;
-  gap: 0.7rem;
-  align-items: center;
-  inset: 3.4% -0.78rem auto auto;
-  color: var(--muted-foreground);
-  font: 0.69rem/1.4 var(--mono);
-  letter-spacing: 0.05em;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(0deg, #060d15f7, transparent 24%),
+    linear-gradient(#07101ae6, transparent 17%),
+    linear-gradient(90deg, #070f18db, #070f1899 22%, transparent 43%);
+}
+[data-theme="light"] .stage-view::after {
+  background:
+    linear-gradient(0deg, #f1e6d2, transparent 20%),
+    linear-gradient(#f1e6d2ee, transparent 18%),
+    linear-gradient(90deg, #f7e8cadb, #f7e8ca91 24%, transparent 43%);
+}
+.gantry {
+  display: none;
+}
+[data-wipe] .gantry {
+  display: block;
+  position: absolute;
+  inset: -15% 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #101a22 6%,
+    #06121a 78%,
+    #25303a 96%,
+    transparent
+  );
+  transform: translateX(var(--pass)) skewX(-12deg);
+  filter: blur(8px);
+}
+.gantry i {
+  position: absolute;
+  inset: 0 -8% 0 auto;
+  width: 3%;
+  border-inline: 8px solid #141e29;
+  background: #13232e;
+}
+.survey {
+  display: none;
+}
+[data-shot="3"]:not([data-orbit]) .survey {
+  display: block;
+  background: linear-gradient(
+      90deg,
+      transparent 49.6%,
+      #ff6b2138 49.8%,
+      #ff702a 50%,
+      transparent 50.08%
+    )
+    50% 0/200% 100%;
+  animation: sweep 2.4s alternate infinite linear;
+  opacity: 0.65;
+}
+@keyframes sweep {
+  from {
+    background-position: 85% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+[data-stopped] .survey {
+  animation-play-state: paused !important;
+}
+.cover-type {
+  position: absolute;
+  left: var(--edge);
+  top: 49%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: clamp(1.15rem, 3.6svh, 2.35rem);
+  justify-items: start;
   pointer-events: none;
 }
-.field-inspect:not([hidden]) {
+.eyebrow,
+.scene-label,
+.transport,
+.flight-actions {
+  display: flex;
+  align-items: center;
+}
+.eyebrow {
+  gap: 0.9rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font: 700 clamp(0.76rem, 1.04vw, 1rem)/1 var(--mono);
+  margin-bottom: clamp(1.1rem, 2.7svh, 2rem);
+}
+.eyebrow svg {
+  width: 2.5em;
+  stroke: var(--signal);
+  fill: none;
+  stroke-width: 2.4;
+}
+.cover-name h1 {
+  display: flex;
+  flex-direction: column;
+  font-size: min(13.4vw, 17svh, 13.5rem);
+  font-weight: 950;
+  letter-spacing: -0.065em;
+  line-height: 1.01;
+  margin-left: -0.05em;
+  text-shadow: 0 0.01em 0.22em #060c131c;
+}
+.cover-name h1 span {
+  display: block;
+}
+.cover-intro {
+  font-size: clamp(0.94rem, 1.22vw, 1.28rem);
+  line-height: 1.78;
+  white-space: pre-line;
+  letter-spacing: 0.04em;
+  opacity: 0.9;
+}
+.cover-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.35rem, 2.1vw, 2.6rem);
   pointer-events: auto;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
 }
-.field-inspect:is(:hover, :focus-visible) {
-  color: var(--accent);
-  background: var(--surface);
+.read-ticket,
+.pilot {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.4rem;
+  gap: 0.56rem;
 }
-.field-inspect svg {
-  width: 1.15rem;
+.read-ticket {
+  white-space: nowrap;
+  padding: 0 1.35rem;
+  gap: 2.15rem;
+  color: #120f0d;
+  background: var(--signal);
+  font-weight: 760;
+  position: relative;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+.read-ticket svg,
+.pilot svg:last-child,
+.film-controls svg {
+  width: 1.32rem;
+  height: 1.32rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
 }
-.field-inspect path + path,
-.field-viewer .field-inspect path:first-child {
-  display: none;
+.read-ticket svg {
+  stroke-width: 2.2;
 }
-.field-viewer .field-inspect path + path {
-  display: block;
+.read-ticket:is(:hover, :focus-visible) {
+  background: #ff9355;
 }
-html:has(.field-viewer[open]) {
-  overflow: hidden;
+.read-ticket:focus-visible {
+  outline-offset: -5px;
+  outline-color: currentColor;
 }
-.field-viewer[open] {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-columns: minmax(0, 1fr);
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  background: var(--background);
-  color: var(--foreground);
-  overscroll-behavior: contain;
+.pilot {
+  font: 600 1rem var(--mono);
 }
-.field-viewer::backdrop {
-  background: var(--background);
+.pilot svg:first-child {
+  width: 1.36rem;
+  height: 1.36rem;
 }
-.field-viewer .field-viewport {
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  max-height: 125vw;
-  align-self: center;
-  touch-action: pinch-zoom;
+.pilot svg:last-child {
+  width: 0.88rem;
 }
-.field-viewer .field-instrument {
-  grid-column: 1;
-  grid-row: 1;
-  inset: 1rem calc(var(--site-gutter) - 0.8rem) auto auto;
+.pilot:is(:hover, :focus-visible) {
+  color: var(--signal);
 }
-.field-viewer .field-bottom {
-  margin-inline: var(--site-gutter);
-  border-block-start: 1px solid var(--border);
-  padding-block: 0.45rem;
-  min-height: 0;
-}
-.field-instrument i {
-  width: 0.38rem;
-  height: 0.38rem;
-  background: var(--signal);
-}
-.field-hero:not([data-field-ready]) .field-instrument {
-  display: none;
-}
-:is(
-    [data-field-scene="core"],
-    [data-field-scene="station"],
-    [data-field-scene="map"]
-  )
-  .field-viewport {
-  cursor: grab;
-}
-[data-field-dragging] :is(.field-viewport, .field-orbit-pad) {
-  cursor: grabbing;
-}
-.field-bottom {
-  position: relative;
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-block: 0.25rem clamp(1.15rem, 2vw, 2rem);
-  min-height: 6.5rem;
+.film-controls:not([hidden]) {
+  inset: auto var(--edge) var(--safe);
+  width: auto;
+  height: auto;
   pointer-events: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  row-gap: 0.45rem;
+  font: 600 0.79rem var(--mono);
+  font-variant-numeric: tabular-nums;
 }
-.field-bottom > * {
+.film-controls :is(button, input) {
   pointer-events: auto;
 }
-.field-seam {
-  position: absolute;
-  inset: auto 0 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    var(--signal) calc(100% * var(--field-travel, 0)),
-    transparent 0
-  );
-}
-.field-seam::before,
-.field-seam::after {
-  position: absolute;
-  inset: -6px auto auto -6px;
-  content: "";
-  width: 13px;
-  height: 13px;
-  background:
-    linear-gradient(var(--strong-border), var(--strong-border)) center / 1px
-      100% no-repeat,
-    linear-gradient(var(--strong-border), var(--strong-border)) center / 100%
-      1px no-repeat;
-}
-.field-seam::after {
-  inset-inline: auto -6px;
-}
-.field-tools,
-.field-gesture:not([hidden]),
-.field-explode:not([hidden]) {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  color: var(--muted-foreground);
+.scene-label {
+  gap: 0.72rem;
+  letter-spacing: 0.08em;
   font-size: 0.8rem;
 }
-.field-tools {
-  gap: 1rem;
+.scene-label b {
+  opacity: 0.54;
 }
-.field-gesture {
-  order: -1;
-}
-.field-explode:not([hidden]) {
-  min-height: 44px;
-  padding-inline: 0.68rem;
-  border: 1px solid var(--border);
-  background: var(--background);
-  color: var(--foreground);
-}
-.field-explode:is(:hover, :focus-visible, [aria-pressed="true"]) {
-  border-color: var(--signal);
-  color: var(--accent);
-}
-:is(.field-orbit-tools, .field-city-tools):not([hidden]) {
-  display: flex;
-  align-items: stretch;
-  border: 1px solid var(--border);
-  background: var(--background);
-}
-.field-city-tools {
-  padding-inline: 0.72rem;
-}
-.field-city-tools input {
-  appearance: none;
-  width: clamp(5.4rem, 10vw, 8rem);
-  min-height: 44px;
-  cursor: ew-resize;
-  background: transparent;
-  --scrub-track: linear-gradient(
-    90deg,
-    var(--signal) var(--city-progress, 0%),
-    var(--strong-border) 0
-  );
-}
-.field-city-tools input::-webkit-slider-runnable-track {
-  height: 2px;
-  background: var(--scrub-track);
-}
-.field-city-tools input::-webkit-slider-thumb {
-  appearance: none;
+.scene-label i {
   width: 8px;
-  height: 12px;
-  margin-top: -5px;
-  border: 1px solid var(--signal);
-  background: var(--background);
+  height: 8px;
+  background: var(--signal);
+  transform: rotate(45deg);
 }
-.field-city-tools input::-moz-range-track {
-  height: 2px;
-  background: var(--scrub-track);
+.flight-actions {
+  gap: 1.1rem;
 }
-.field-city-tools input::-moz-range-thumb {
-  width: 6px;
-  height: 10px;
-  border: 1px solid var(--signal);
-  border-radius: 0;
-  background: var(--background);
-}
-.field-orbit-tools :is(.field-orbit-pad, .field-orbit-reset) {
-  display: grid;
-  min-width: 44px;
-  min-height: 44px;
+.film-controls button {
+  display: inline-grid;
   place-items: center;
-  color: var(--foreground);
+  min-height: 44px;
+  min-width: 44px;
 }
-.field-orbit-pad {
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.field-orbit-reset {
-  border-inline-start: 1px solid var(--border);
-}
-.field-orbit-tools
-  :is(.field-orbit-pad, .field-orbit-reset):is(:hover, :focus-visible) {
-  color: var(--accent);
-  background: var(--surface);
-}
-.field-orbit-tools svg {
-  width: 1.18rem;
-  height: 1.18rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1;
-  pointer-events: none;
-}
-.field-orbit-tools .field-orbit-pad svg {
-  width: 1.48rem;
-  height: 1.48rem;
-}
-.field-orbit-needle {
-  fill: var(--signal);
-  stroke: none;
-  transform: rotate(var(--station-heading, 0deg));
-  transform-origin: 14px 14px;
-}
-
-.field-controls {
-  --dial-size: 4.7rem;
-  margin-inline-start: -0.25rem;
-}
-.field-controls:not([hidden]) {
+.film-controls .orbit {
   display: flex;
   align-items: center;
+  gap: 0.46rem;
 }
-.field-caption {
+.flight-actions .expand {
+  margin-right: -0.7rem;
+}
+.film-controls button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--signal);
+}
+.transport {
+  grid-column: 1/-1;
+  gap: clamp(1rem, 1.8vw, 2rem);
+}
+.transport .play {
+  margin-inline-start: -0.7rem;
+}
+.transport .next {
+  margin-inline-end: -0.7rem;
+}
+.transport :is(.play, .next) svg {
+  stroke: none;
+  fill: currentColor;
+  width: 1.12rem;
+}
+.duration {
+  opacity: 0.72;
+}
+.timeline {
+  position: relative;
+  flex: 1;
   display: grid;
+  min-width: 0;
+}
+.reel {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.reel button {
+  flex-basis: 0;
+  min-width: 0;
+  gap: 0.6rem;
+  display: flex;
+  justify-content: flex-start;
+  font-size: 0.75rem;
   white-space: nowrap;
-  gap: 0.26rem;
-  margin-inline: 0.85rem 0.65rem;
-  padding-inline-end: 1.5rem;
-  border-inline-end: 1px solid var(--border);
-  font-size: 0.88rem;
-  font-weight: 570;
-  letter-spacing: 0.08em;
+  opacity: 0.84;
 }
-.field-plate-id {
-  color: var(--accent);
-  font: 0.69rem/1.2 var(--mono);
-  letter-spacing: 0.04em;
-}
-.field-plate-id span {
-  margin-inline-start: 0.5ch;
-  color: var(--muted-foreground);
-}
-.field-step,
-.field-pause:not([hidden]) {
-  display: grid;
-  width: 42px;
-  height: 44px;
-  place-items: center;
-}
-.field-controls button:is(:hover, :focus-visible) {
-  color: var(--accent);
-  background: var(--surface);
-}
-.field-controls button:active svg {
-  transform: scale(0.88);
-}
-.field-controls .field-pause svg {
-  stroke-width: 2.6;
-}
-.field-dial {
-  --dial-angle: 0deg;
-  display: grid;
-  inline-size: var(--dial-size);
-  aspect-ratio: 1;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--field-guide);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.field-dial[data-dial-grip] {
-  cursor: grabbing;
-}
-.field-dial svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-.field-dial-bed {
-  fill: var(--surface);
-  stroke: var(--strong-border);
-}
-.field-dial-recess {
-  fill: var(--background);
-  stroke: var(--border);
-}
-.field-dial:is(:hover, :focus-visible, [data-dial-grip]) .field-dial-bed {
-  stroke: var(--field-guide);
-}
-.field-dial-rotor {
-  transform: rotate(var(--dial-angle));
-  transform-box: view-box;
-  transform-origin: 48px 49px;
-}
-.field-dial-tooth,
-.field-dial-spokes,
-.field-dial-slot {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 0.8;
-}
-.field-dial-tooth {
-  opacity: 0.6;
-}
-.field-dial-tooth.is-major {
-  stroke-width: 1.25;
+.reel button[aria-pressed="true"] {
   opacity: 1;
 }
-.field-dial-spokes {
-  opacity: 0.38;
-  stroke-dasharray: 1.8 2;
+.reel button b {
+  font-weight: 500;
 }
-.field-dial-glyph {
-  color: var(--muted-foreground);
-  transform: rotate(calc(var(--dial-angle) * -1));
-  transform-box: fill-box;
-  transform-origin: center;
+.timeline:after {
+  content: "";
+  position: absolute;
+  top: 42px;
+  inset-inline: 0;
+  height: 8px;
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 1px,
+    transparent 1px 6px
+  );
+  opacity: 0.4;
+  pointer-events: none;
 }
-.field-dial-glyph circle,
-.field-dial-hub {
-  fill: var(--surface);
-  stroke: var(--border);
+.timeline input {
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 22px;
+  cursor: ew-resize;
+  background: transparent;
+  margin: -5px 0 0;
 }
-.field-dial-glyph path {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.07;
+.timeline input::-webkit-slider-runnable-track {
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--signal) var(--position),
+    currentColor var(--position)
+  );
 }
-.field-dial-glyph[data-current] {
-  color: var(--accent);
+.timeline input::-moz-range-track {
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--signal) var(--position),
+    currentColor var(--position)
+  );
 }
-.field-dial-glyph[data-current] circle {
-  fill: color-mix(in srgb, var(--signal) 12%, var(--background));
-  stroke: var(--signal);
+.timeline input::-webkit-slider-thumb {
+  appearance: none;
+  width: 5px;
+  height: 20px;
+  margin-top: -9px;
+  background: var(--signal);
 }
-.field-dial-needle {
-  fill: var(--signal);
+.timeline input::-moz-range-thumb {
+  width: 5px;
+  height: 20px;
+  border: 0;
+  border-radius: 0;
+  background: var(--signal);
 }
-.field-dial-progress {
-  fill: none;
-  stroke: var(--signal);
-  stroke-width: 1.35;
-  stroke-dasharray: 1;
-  stroke-dashoffset: calc(1 - var(--field-cycle, 0));
+.theater {
+  background: #071019;
+  color: var(--type);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
 }
-.field-pause [data-play-icon],
-.field-pause[aria-pressed="true"] [data-pause-icon] {
+html:has(.theater[open]) {
+  overflow: hidden;
+}
+.theater .stage-view {
+  touch-action: pinch-zoom;
+}
+.theater .shade {
+  opacity: 0.28;
+}
+.theater .expand path:first-child,
+.expand path + path,
+.play path + path,
+[data-stopped] .play path:first-child {
   display: none;
 }
-.field-pause[aria-pressed="true"] [data-play-icon] {
+.theater .expand path + path,
+[data-stopped] .play path + path {
   display: block;
 }
 
-@media (max-width: 60rem) {
-  .field-layout {
-    grid-template-columns: 40% 60%;
-  }
-  .field-viewport {
-    margin-inline-start: -7%;
-  }
-  .field-controls {
-    --dial-size: 4.25rem;
-  }
-  .field-caption {
-    margin-inline: 0.58rem;
-    padding-inline-end: 1rem;
-  }
-}
-@media (max-width: 47.99rem) {
-  .field-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto clamp(19rem, min(86vw, 50svh), 26rem) auto;
-  }
-  .field-intro {
-    padding-block: clamp(2.35rem, 7vw, 3.3rem) 0;
-  }
-  .field-intro h1 {
-    font-size: clamp(3.55rem, 14.6vw, 5.4rem);
-    margin-block: 1rem;
-  }
-  .field-description {
-    font-size: 1rem;
-    line-height: 1.68;
-    letter-spacing: 0.025em;
-  }
-  .field-kicker {
-    font-size: 0.7rem;
-  }
-  .field-links {
-    margin-block-start: 1.3rem;
-    gap: 1.5rem;
-  }
-  .field-cta {
-    min-height: 2.88rem;
-    padding-inline: 1.15rem;
-    font-size: 0.93rem;
-  }
-  .field-github {
-    font-size: 0.91rem;
-  }
-  .field-viewport {
-    margin: 0 calc(-1 * var(--site-gutter)) -1.3rem;
-  }
-  .field-instrument {
-    grid-row: 2;
-    grid-column: 1;
-    inset-block-start: 2%;
-    font-size: 0.61rem;
-  }
-  .field-bottom {
-    min-height: 5.3rem;
-    padding-block: 0 0.92rem;
-  }
-  .field-caption {
-    font-size: 0.8rem;
-    margin-inline: 0.5rem;
-    padding-inline-end: 0.75rem;
-  }
-  .field-plate-id {
-    font-size: 0.63rem;
-  }
-  .field-tools {
-    gap: 0.6rem;
-  }
-  .field-step,
-  .field-pause:not([hidden]) {
-    width: 38px;
-  }
-  .field-gesture:not([hidden]) {
+@media (max-width: 67rem) {
+  .reel button b {
     display: none;
   }
-}
-@media (max-width: 47.99rem) and (max-height: 47rem) {
-  .field-intro {
-    padding-block-start: 1.6rem;
-  }
-  .field-intro h1 {
-    margin-block: 0.7rem 0.8rem;
-  }
-  .field-description {
-    font-size: 0.96rem;
-    line-height: 1.62;
-  }
-  .field-links {
-    margin-block-start: 1rem;
+  .transport {
+    gap: 0.78rem;
   }
 }
-@media (min-width: 30rem) and (max-width: 47.99rem) and (max-height: 51rem) {
-  .field-intro {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
+@media (max-aspect-ratio: 103/100), (max-width: 47.99rem) {
+  .flight {
+    --edge: clamp(1.25rem, 6vw, 3rem);
+    --safe: clamp(0.8rem, 2.8svh, 2rem);
+    min-height: 42rem;
+    max-height: 70rem;
   }
-  .field-intro > :is(p, h1) {
-    grid-column: 1;
-  }
-  .field-intro h1 {
-    font-size: min(11.6vw, 4.25rem);
-  }
-  .field-links {
-    grid-column: 2;
-    grid-row: 2 / 4;
+  .cover-type {
+    inset: calc(var(--masthead) + 3.2%) var(--edge) calc(15.5% + 2rem);
+    transform: none;
+    display: flex;
     flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .cover-name h1 {
+    flex-direction: row;
+    white-space: nowrap;
+    font-size: min(18vw, 10.7svh, 7.5rem);
+    letter-spacing: -0.055em;
+  }
+  .eyebrow {
+    margin-bottom: 1.6svh;
+    font-size: clamp(0.67rem, 1.6svh, 0.9rem);
+  }
+  .cover-intro {
+    font-size: clamp(0.86rem, 2.1vw, 1rem);
+    line-height: 1.5;
+    text-wrap: balance;
+    margin-top: 1.45svh;
+  }
+  .cover-links {
+    margin-top: auto;
+  }
+  .read-ticket,
+  .pilot {
+    min-height: 2.95rem;
+    font-size: 0.92rem;
+  }
+  .flight-poster {
+    background-size: 96% auto;
+    background-position: center;
+  }
+  .film:not([data-projected]) .stage-view {
+    --sun-x: 61%;
+  }
+  .shade {
+    background: linear-gradient(
+      #08121dd9,
+      transparent 40%,
+      transparent 51%,
+      #08131e55 69%,
+      #060c12 91%
+    );
+  }
+  .stage-view::after {
+    background: linear-gradient(
+      #07111ce6 0%,
+      #07111ca6 27%,
+      transparent 44%,
+      transparent 57%,
+      #07111cec 84%
+    );
+  }
+  [data-theme="light"] .shade {
+    background: linear-gradient(
+      #f3e8d1d1,
+      transparent 44%,
+      transparent 52%,
+      #f1e6d2 87%
+    );
+  }
+  [data-theme="light"] .stage-view::after {
+    background: linear-gradient(
+      #f1e6d2f5 0%,
+      #f1e6d2ab 27%,
+      transparent 44%,
+      transparent 58%,
+      #f1e6d2 87%
+    );
+  }
+  .film-controls:not([hidden]) {
+    row-gap: 0;
+  }
+  .transport {
+    gap: 0.76rem;
+  }
+  .timeline:after {
+    top: 37px;
+  }
+  .timeline input {
+    margin-top: -10px;
+  }
+  .transport .duration {
+    display: none;
+  }
+  .reel button {
+    font: 600 0.67rem var(--mono);
+    min-width: 24px;
+  }
+  .reel button b {
+    display: none;
+  }
+  .flight-actions {
+    gap: 0.55rem;
+  }
+  .scene-label {
+    font-size: 0.73rem;
+    gap: 0.55rem;
+  }
+}
+@media (max-aspect-ratio: 103/100) and (min-aspect-ratio: 63/100),
+  (max-width: 47.99rem) and (max-height: 47rem) {
+  .cover-type {
+    top: calc(var(--masthead) + 1.35svh);
+    bottom: 9.2rem;
+  }
+  .cover-intro {
+    white-space: normal;
+    font-size: 0.86rem;
+  }
+  .cover-name h1 {
+    font-size: min(16vw, 9.75svh);
+  }
+  .cover-links {
     gap: 1rem;
-    margin: 0;
   }
 }
-@media (max-width: 30rem) {
-  .field-tools:has(
-    .field-orbit-tools:not([hidden]),
-    .field-city-tools:not([hidden])
-  ) {
-    position: absolute;
-    inset: auto 0 calc(100% + 0.4rem) auto;
+@media (max-width: 23rem) {
+  .cover-intro {
+    white-space: pre-line;
+    font-size: 0.8rem;
   }
-  .field-explode:not([hidden]) {
-    padding-inline: 0.5rem;
+  .read-ticket {
+    padding-inline: 1rem;
+    gap: 1rem;
+  }
+  .cover-links {
+    gap: 1rem;
+  }
+  .pilot {
+    gap: 0.4rem;
+  }
+  .orbit span,
+  .transport .timecode {
+    display: none;
+  }
+  .transport {
+    gap: 0.52rem;
+  }
+  .cover-type {
+    bottom: 8.4rem;
+  }
+  .cover-name h1 {
+    font-size: 15.3vw;
   }
 }
-@media (max-width: 25rem) {
-  .field-controls {
-    --dial-size: 3.85rem;
+@media (min-aspect-ratio: 103/100) and (min-width: 48rem) and (max-height: 50rem) {
+  .cover-name h1 {
+    font-size: min(12vw, 15.6svh);
   }
-  .field-plate-id span {
-    display: none;
+  .cover-type {
+    top: 46%;
+    gap: 1rem;
   }
-  .field-caption {
-    border: 0;
-    padding-inline-end: 0;
-    margin-inline: 0.38rem 0.25rem;
-  }
-  .field-explode span {
-    display: none;
-  }
-  .field-explode:not([hidden]) {
-    min-width: 40px;
-    justify-content: center;
-  }
-  .field-step,
-  .field-pause:not([hidden]) {
-    width: 34px;
+  .eyebrow {
+    margin-bottom: 1.2rem;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .field-viewer[open] .field-viewport {
-    animation: field-zoom 410ms var(--out-quart);
+  .cover-name h1 span,
+  .cover-intro,
+  .eyebrow,
+  .cover-links {
+    animation: reveal-type 0.72s cubic-bezier(0.16, 1, 0.23, 1) backwards;
   }
-  .field-dial:not([data-dial-grip]) .field-dial-rotor {
-    transition: transform 380ms cubic-bezier(0.23, 1.32, 0.53, 1);
+  .cover-name h1 span + span {
+    animation-delay: 0.09s;
   }
-  .field-dial:not([data-dial-grip]) .field-dial-glyph {
-    transition:
-      transform 380ms cubic-bezier(0.23, 1.32, 0.53, 1),
-      color 140ms;
+  .cover-intro {
+    animation-delay: 0.17s;
   }
-  .field-dial-bed,
-  .field-dial-glyph circle {
-    transition:
-      color 140ms,
-      fill 140ms,
-      stroke 140ms;
+  .cover-links {
+    animation-delay: 0.24s;
   }
-
-  .field-cta::before,
-  .field-links svg {
-    transition: transform 300ms var(--out-quart);
+  .read-ticket svg,
+  .pilot svg:last-child {
+    transition: translate 0.28s var(--out-quart);
   }
-  .field-cta:is(:hover, :focus-visible) svg {
-    transform: translateY(3px);
+  .read-ticket:hover svg {
+    translate: 0 4px;
   }
-  .field-github:is(:hover, :focus-visible) svg:last-child {
-    transform: translate(2px, -2px);
-  }
-  .field-intro > * {
-    animation: field-typeset 620ms var(--out-quart) both;
-  }
-  .field-intro h1 {
-    animation-delay: 60ms;
-  }
-  .field-description {
-    animation-delay: 130ms;
-  }
-  .field-links {
-    animation-delay: 190ms;
-  }
-  [data-field-pulsing] .field-intro h1 span {
-    animation: field-key 340ms ease-out;
+  .pilot:hover svg:last-child {
+    translate: 2px -2px;
   }
 }
-@keyframes field-zoom {
+@keyframes reveal-type {
   from {
-    scale: 0.84;
-    opacity: 0.42;
-  }
-}
-@keyframes field-typeset {
-  from {
-    opacity: 0;
-    translate: 0 0.85rem;
-    clip-path: inset(0 0 34%);
+    clip-path: inset(0 95% 0 0);
+    translate: -1.4rem 0;
+    opacity: 0.2;
   }
   to {
+    clip-path: inset(-10%);
+    translate: none;
     opacity: 1;
-    translate: 0 0;
-    clip-path: inset(-0.5rem);
-  }
-}
-@keyframes field-key {
-  35% {
-    transform: scaleY(2.4);
   }
 }

@@ -29,7 +29,9 @@ const t = useTranslations(locale);
   <div class="site-wide">
     <header class="field-issue">
       <h2 id="articles-title">
-        <i aria-hidden="true"></i>
+        <span class="journal-kicker" lang="en" aria-hidden="true"
+          >Selected writing</span
+        >
         最新文章
         <sup aria-label={`${posts.length} 篇`}
           >{String(posts.length).padStart(2, "0")}</sup
@@ -41,8 +43,8 @@ const t = useTranslations(locale);
             <button
               type="button"
               data-view="grid"
-              aria-label="网格视图"
-              title="网格视图"
+              aria-label="图文视图"
+              title="图文视图"
               aria-pressed="true"
             >
               <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -79,6 +81,7 @@ const t = useTranslations(locale);
         <ul class="field-article-list" role="list">
           {posts.map(({ data, id, filePath }, index) => {
             const motif = articleMotif(id);
+            const [prefix, ...rest] = data.title.split("｜");
             const heading = `home-article-title-${index}`;
             return (
               <li class="field-article" data-reveal={index % 2}>
@@ -98,8 +101,22 @@ const t = useTranslations(locale);
                       <Datetime class="story-date" {...data} />
                     </div>
                     <div class="field-story-heading">
-                      <h3 id={heading} transition:name={toTransitionName(id)}>
-                        {data.title}
+                      <h3
+                        id={heading}
+                        aria-label={data.title}
+                        transition:name={toTransitionName(id)}
+                      >
+                        {rest.length ? (
+                          <>
+                            <span>
+                              {prefix}
+                              <span class="sr-only">｜</span>
+                            </span>
+                            {rest.join("｜")}
+                          </>
+                        ) : (
+                          data.title
+                        )}
                       </h3>
                       <IconArrowRight
                         class="field-article-arrow"
@@ -156,6 +173,23 @@ const t = useTranslations(locale);
     } catch {
       // Article pages retain their ordinary homepage link.
     }
+    const canTilt = matchMedia(
+      "(pointer:fine) and (prefers-reduced-motion:no-preference)"
+    );
+    index.querySelectorAll<HTMLElement>(".field-cover").forEach(cover => {
+      cover.addEventListener("pointermove", e => {
+        if (!canTilt.matches) return;
+        const rect = cover.getBoundingClientRect();
+        cover.style.setProperty(
+          "--pointer-x",
+          (e.clientX - rect.left) / rect.width + ""
+        );
+        cover.style.setProperty(
+          "--pointer-y",
+          (e.clientY - rect.top) / rect.height + ""
+        );
+      });
+    });
     const chooser = index.querySelector<HTMLElement>(".index-view");
     if (!chooser) return;
     const buttons = chooser.querySelectorAll<HTMLButtonElement>("[data-view]");

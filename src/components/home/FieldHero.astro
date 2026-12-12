@@ -1,142 +1,151 @@
 ---
 import config from "@/config";
 import IconGithub from "@/assets/icons/socials/github.svg";
-import PaperDots from "@/components/PaperDots.astro";
-import FieldDial from "./FieldDial.astro";
-import FieldStill from "./FieldStill.astro";
+import { getAssetPath } from "@/utils/withBase";
+import { edits, length } from "@/scripts/flight/cuts";
+const { title, profile, description } = config.site;
 ---
 
-<section class="field-hero" data-field-stage aria-labelledby="field-title">
-  <PaperDots step={22} />
-  <div class="site-wide">
-    <div class="field-layout">
-      <div class="field-intro">
-        <p class="field-kicker" lang="en">
-          <i class="index-slashes" aria-hidden="true"></i>Source Notes
-        </p>
-        <h1 id="field-title">
-          {config.site.title}<span aria-hidden="true"></span>
-        </h1>
-        <p class="field-description">
-          {config.site.description.replace("，", "，\n")}
-        </p>
-        <div class="field-links">
-          <a class="field-cta" href="#articles" data-astro-reload>
-            阅读文章
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M12 3v17m-7-7 7 7 7-7"></path>
-            </svg>
-          </a>
-          {
-            config.site.profile && (
-              <a class="field-github" href={config.site.profile}>
-                <IconGithub aria-hidden="true" /> GitHub
-                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                  <path d="M3 13 13 3M4 3h9v9" />
-                </svg>
-              </a>
-            )
-          }
-        </div>
-      </div>
-      <div class="field-viewport" data-field-viewport aria-hidden="true">
-        <FieldStill />
-        <canvas class="field-drawing" data-field-canvas></canvas>
-      </div>
-      <div class="field-instrument">
-        <i></i><span aria-hidden="true" data-field-readout></span>
-        <button
-          type="button"
-          class="field-inspect"
-          aria-haspopup="dialog"
-          aria-label="放大场景"
-          title="放大场景"
-          hidden
+<section class="flight" data-flight aria-labelledby="flight-title">
+  <div class="cinema">
+    <div class="film" data-film>
+      <div class="stage-view" data-surface aria-hidden="true">
+        <div
+          class="flight-poster"
+          style={{
+            backgroundImage: "url(" + getAssetPath("airship.svg") + ")",
+          }}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"></path>
-            <path d="m5 5 14 14M5 19 19 5"></path>
-          </svg>
-        </button>
+        </div>
+        <canvas class="sky"></canvas>
+        <div class="shade"></div>
+        <canvas class="vessel"></canvas>
+        <canvas class="optics"></canvas>
+        <div class="survey"></div>
+        <div class="gantry"><i></i></div>
+        <div class="grain"></div>
       </div>
-      <div class="field-bottom">
-        <FieldDial />
-        <div class="field-tools">
+      <div class="film-controls" hidden>
+        <div class="scene-label" aria-hidden="true">
+          <i></i><span>SX–01</span><b>/</b><span data-shot-name
+            >{edits[0].name}</span
+          >
+        </div>
+        <div class="flight-actions">
           <button
             type="button"
-            class="field-explode"
-            data-core-toggle
-            hidden
+            class="orbit"
+            title="拖动飞艇或使用方向键转动，Home 复位"
+            aria-label="自由观察飞艇"
             aria-pressed="false"
-            title="点按切换拆解，方向键旋转，Home 复位"
-            aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home"
+            aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"
-              ></path>
-            </svg>
-            <span>拆解</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"
+              ><path
+                d="M7 8c-3 1-5 2.5-5 4 0 2.4 4.5 4.5 10 4.5 5 0 10-1.8 10-4.5 0-1.5-2-3-5-4M8 14l3.5 2.5L8 20"
+              ></path><path d="M9.5 5h5v6h-5z"></path></svg
+            >
+            <span>自由观察</span>
           </button>
-          <div class="field-gesture" data-field-gesture hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M10 16c-4.6-.4-8-2.3-8-4.5C2 9 6.5 7 12 7s10 2 10 4.5c0 1.8-2.3 3.3-5.8 4.1M7 12.5l3.5 3.7L6 19"
-              ></path>
-            </svg>
-            <span>拖动旋转</span>
-          </div>
-          <div
-            class="field-orbit-tools"
-            data-station-orbit
-            hidden
-            role="group"
-            aria-label="车站点云视角"
+          <button
+            type="button"
+            class="expand"
+            aria-label="放大画面"
+            title="放大画面"
+            aria-haspopup="dialog"
           >
-            <div
-              class="field-orbit-pad"
-              data-station-pad
-              tabindex="0"
-              role="group"
-              aria-label="拖拽或用方向键调整方位和俯仰，按 Home 复位"
-              title="拖拽调整方位和俯仰"
+            <svg viewBox="0 0 24 24" aria-hidden="true"
+              ><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"></path><path
+                d="m5 5 14 14M5 19 19 5"></path></svg
             >
-              <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-                <circle cx="14" cy="14" r="11"></circle>
-                <path d="M2 14h24M14 2v24" opacity=".52"></path>
-                <path class="field-orbit-needle" d="m14 5 3.2 12-3.2-2-3.2 2z"
-                ></path>
-              </svg>
+          </button>
+        </div>
+        <div class="transport">
+          <button type="button" class="play" aria-label="暂停短片"
+            ><svg viewBox="0 0 20 20" aria-hidden="true"
+              ><path d="M5 3h3v14H5zm7 0h3v14h-3z"></path><path
+                d="M5 2v16l12-8z"></path></svg
+            ></button
+          >
+          <span class="timecode" aria-hidden="true">00:00</span>
+          <div class="timeline">
+            <div class="reel">
+              {
+                edits.map(({ time, name }, i) => (
+                  <button
+                    type="button"
+                    data-cut={i}
+                    title={name}
+                    style={{ flexGrow: (edits[i + 1]?.time ?? length) - time }}
+                    aria-label={`镜头 ${i + 1} ${name}`}
+                  >
+                    <>
+                      <span>0{i + 1}</span>
+                      <b>{name}</b>
+                    </>
+                  </button>
+                ))
+              }
             </div>
-            <button
-              class="field-orbit-reset"
-              type="button"
-              data-station-reset
-              aria-label="复位车站视角"
-              title="复位车站视角"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
-                ><path d="M5 9a7 7 0 1 1 0 7m0-7V4m0 5h5"></path></svg
-              >
-            </button>
-          </div>
-          <div class="field-city-tools" data-city-tools hidden>
             <input
               type="range"
               min="0"
-              max="100"
+              max={length - 0.01}
+              step=".01"
               value="0"
-              aria-label="街区剖层进度"
-              aria-valuetext="街道"
+              aria-label="短片时间轴"
             />
           </div>
+          <span class="duration" aria-hidden="true">00:{length}</span>
+          <button
+            type="button"
+            class="next"
+            aria-label="下一个镜头"
+            title="下一个镜头"
+            ><svg viewBox="0 0 20 20" aria-hidden="true"
+              ><path d="M3 4v12l9-6zM14 4h2v12h-2z"></path></svg
+            ></button
+          >
         </div>
       </div>
-      <dialog class="field-viewer" aria-label="场景查看器"></dialog>
-      <div class="field-seam" aria-hidden="true"></div>
+    </div>
+  </div>
+  <dialog class="theater" aria-label="飞艇放映厅"></dialog>
+  <div class="cover-type">
+    <div class="cover-name">
+      <p class="eyebrow" lang="en">
+        <svg viewBox="0 0 35 16" aria-hidden="true"
+          ><path d="M0 8h31m-8-7 8 7-8 7M1 1v14M6 1v14"></path></svg
+        >Source Notes
+      </p>
+      <h1 id="flight-title" aria-label={title}>
+        <span>{title.slice(0, 2)}</span><span>{title.slice(2)}</span>
+      </h1>
+    </div>
+    <p class="cover-intro">{description.replace("，", "，\n")}</p>
+    <div class="cover-links">
+      <a href="#articles" class="read-ticket" data-astro-reload
+        >阅读文章
+        <svg viewBox="0 0 24 24" aria-hidden="true"
+          ><path d="M12 3v17m-7-7 7 7 7-7"></path></svg
+        >
+      </a>
+      {
+        profile && (
+          <a href={profile} class="pilot" aria-label="GitHub">
+            <>
+              <IconGithub aria-hidden="true" />
+              <span>GitHub</span>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 13 13 3M4 3h9v9" />
+              </svg>
+            </>
+          </a>
+        )
+      }
     </div>
   </div>
 </section>
-
 <script>
-  import "@/scripts/field-motion";
+  import "@/scripts/flight/projector";
 </script>

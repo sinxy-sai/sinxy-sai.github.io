@@ -29,9 +29,6 @@
   border-color: var(--signal);
 }
 
-.wordmark-node {
-  transform-origin: 18px 8px;
-}
 .site-nav-link,
 .site-icon-control {
   position: relative;
@@ -57,39 +54,68 @@
   background: var(--surface);
   color: var(--accent);
 }
-.site-nav-mobile ul {
-  border-radius: 0;
-  padding: 0;
-  box-shadow: 4px 4px 0 var(--muted);
-}
-.site-nav-mobile li + li {
-  border-block-start: 1px solid var(--border);
-}
-.site-nav-mobile a::after {
-  inset-inline: 0;
-}
 .site-skip {
   border: 1px solid var(--strong-border);
 }
 
-.footer-register {
+.colophon {
+  color: var(--signal);
+}
+.return-flight {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: 4%;
+  padding: clamp(1.1rem, 3vw, 3rem) 0;
+  border-block: 1px solid var(--strong-border);
+  overflow: hidden;
 }
-.footer-register span:nth-child(2) {
-  flex: 1;
-  height: 7px;
-  background:
-    linear-gradient(var(--strong-border), var(--strong-border)) top/100% 1px
-      no-repeat,
-    repeating-linear-gradient(90deg, var(--border) 0 1px, transparent 1px 11px)
-      top/100% 6px no-repeat;
+.return-flight > span {
+  font: 800 clamp(1.9rem, 8.65vw, 8rem)/1.06 var(--mono);
+  letter-spacing: -0.095em;
 }
-.footer-register b {
-  color: var(--accent);
-  font-size: 1.25rem;
-  font-weight: 400;
+.return-path {
+  width: 36%;
+  margin-inline-start: auto;
+  color: var(--foreground);
+  overflow: visible;
+}
+.return-path > path {
+  stroke: currentColor;
+  fill: none;
+  stroke-dasharray: 0.009 0.009;
+  stroke-width: 1.5;
+}
+.return-path g {
+  fill: var(--signal);
+}
+.return-flight .rise {
+  width: 6.2%;
+  max-width: 5rem;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 3;
+}
+.return-flight:is(:hover, :focus-visible) {
+  color: var(--foreground);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .return-flight:is(:hover, :focus-visible) .return-path > path {
+    animation: taxi 1.1s linear infinite;
+  }
+  .return-flight :is(.rise, .return-path g) {
+    transition: translate 0.7s var(--out-quart);
+  }
+  .return-flight:is(:hover, :focus-visible) .return-path g {
+    translate: 9px -7px;
+  }
+  .return-flight:is(:hover, :focus-visible) .rise {
+    translate: 0 -0.48rem;
+  }
+}
+@keyframes taxi {
+  to {
+    stroke-dashoffset: -0.108;
+  }
 }
 .site-footer-inner::after {
   display: none;
@@ -103,15 +129,6 @@
 }
 .site-footer-links a:is(:hover, :focus-visible) {
   border-block-color: var(--signal);
-}
-.site-footer-links .footer-return {
-  display: inline-flex;
-  gap: 0.38em;
-  padding-inline: 0.55rem;
-  font-size: 0.78rem;
-}
-.footer-return span {
-  color: var(--accent);
 }
 .site-breadcrumb {
   font-size: 0.76rem;
@@ -145,8 +162,73 @@
   color: var(--accent);
 }
 .page-title {
-  font-weight: 780;
-  letter-spacing: -0.02em;
+  font-weight: 900;
+  font-size: clamp(3rem, 7.1vw, 6.3rem);
+  letter-spacing: -0.065em;
+}
+.page-title > span {
+  font-size: 0.66em;
+  letter-spacing: -0.04em;
+}
+.page-head .page-index {
+  margin-bottom: 1rem;
+  letter-spacing: 0.1em;
+}
+.page-head .page-dek {
+  margin-top: 1.15rem;
+}
+@media (min-width: 64rem) {
+  .journal-page.page-body {
+    width: min(100%, var(--site-max));
+    display: grid;
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+    gap: 5%;
+    align-items: start;
+  }
+  .journal-page .page-head {
+    position: sticky;
+    top: 2.25rem;
+    display: block;
+    padding-block: 1rem 2rem;
+  }
+  .journal-page .page-calibration {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 4.25rem;
+  }
+  .journal-page .page-content {
+    padding: 0;
+  }
+  .journal-page .story-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 2rem 0;
+  }
+  .journal-page .story-row::before {
+    display: none;
+  }
+  .journal-page .story-row .story-artefact {
+    grid-row: 1;
+    width: 100%;
+  }
+  .journal-page .story-main h2 {
+    font-size: clamp(1.4rem, 2vw, 2.2rem);
+    line-height: 1.35;
+    font-weight: 720;
+  }
+  .journal-page .story-row:hover {
+    background: transparent;
+  }
+  .journal-page .story-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .journal-page .story-date {
+    color: var(--accent);
+  }
 }
 .page-calibration {
   display: grid;
@@ -337,116 +419,6 @@
   border-color: var(--border);
   box-shadow: inset 2px 0 var(--signal);
 }
-.directory-title {
-  margin-block: clamp(1.4rem, 3vw, 2.4rem) 0.82rem;
-  font-size: 1.2rem;
-  font-weight: 700;
-}
-.tag-directory {
-  gap: 0;
-  border-block-start: 1px solid var(--strong-border);
-}
-.tag-directory > li {
-  border-block-end: 1px solid var(--border);
-}
-.tag-tile {
-  min-height: 5.9rem;
-  border: 0;
-  border-inline-start: 1px solid var(--border);
-  border-radius: 0;
-  box-shadow: inset -1px 0 var(--border);
-  background: transparent;
-}
-.tag-tile:is(:hover, :focus-visible, .atlas-active) {
-  border-color: var(--border);
-  background: var(--surface);
-  box-shadow:
-    inset 2px 0 var(--signal),
-    inset -1px 0 var(--border);
-}
-.tag-tile-name {
-  font-family: var(--mono);
-  font-weight: 620;
-}
-.tag-tile-count {
-  font-variant-numeric: tabular-nums;
-}
-
-.tag-atlas {
-  position: relative;
-  border: 1px solid var(--strong-border);
-  background: var(--diagram-paper);
-}
-.atlas-caption {
-  display: flex;
-  gap: 0.5rem 1rem;
-  align-items: end;
-  justify-content: space-between;
-  padding: 0.8rem clamp(0.85rem, 2vw, 1.5rem);
-  border-block-end: 1px solid var(--border);
-}
-.atlas-caption h2 {
-  margin-block-start: 0.26rem;
-  font-size: clamp(1.05rem, 2vw, 1.38rem);
-  font-weight: 700;
-}
-.atlas-graph {
-  display: block;
-  width: min(100%, 53rem);
-  margin-inline: auto;
-}
-.atlas-node {
-  fill: var(--foreground);
-  color: var(--foreground);
-  font: 14px var(--mono);
-  cursor: pointer;
-}
-.atlas-node rect {
-  fill: var(--background);
-  stroke: var(--strong-border);
-}
-.atlas-node circle {
-  fill: var(--diagram-paper);
-  stroke: var(--strong-border);
-}
-.atlas-node text {
-  pointer-events: none;
-}
-.atlas-node:is(:hover, :focus-visible, .atlas-active) {
-  fill: var(--accent);
-}
-.atlas-node:is(:hover, :focus-visible, .atlas-active) rect {
-  stroke: var(--accent);
-}
-.atlas-node.atlas-active circle {
-  fill: var(--signal);
-  stroke: var(--signal);
-}
-.atlas-column-labels {
-  fill: var(--muted-foreground);
-  font: 13px var(--mono);
-}
-.atlas-grid {
-  fill: none;
-  stroke: var(--border);
-  opacity: 0.46;
-}
-.atlas-paths {
-  fill: none;
-  stroke: var(--strong-border);
-  stroke-width: 1.35;
-}
-.atlas-filtered .atlas-paths path:not(.atlas-active) {
-  opacity: 0.28;
-}
-.atlas-paths .atlas-active {
-  stroke: var(--signal);
-  stroke-width: 2.5;
-}
-.atlas-compact {
-  display: none;
-}
-
 .year-banner {
   display: grid;
   grid-template-columns: 1fr minmax(15rem, 1.9fr);
@@ -1106,10 +1078,6 @@ a.revision-hash:is(:hover, :focus-visible) {
     gap: 0.75em;
     align-items: baseline;
   }
-  .atlas-caption {
-    align-items: start;
-    flex-direction: column;
-  }
 }
 
 @media (max-width: 37rem) {
@@ -1132,34 +1100,6 @@ a.revision-hash:is(:hover, :focus-visible) {
   }
   .revision-copy p {
     margin-block-start: 0.13rem;
-  }
-  .atlas-graph {
-    display: none;
-  }
-  .atlas-compact {
-    display: block;
-  }
-  .atlas-compact li {
-    display: grid;
-    border-block-start: 1px solid var(--border);
-    gap: 0.18rem;
-    padding: 0.65rem 0.83rem;
-  }
-  .atlas-compact li:first-child {
-    border-block-start: 0;
-  }
-  .atlas-compact a {
-    min-height: 44px;
-    align-content: center;
-    font-size: 0.88rem;
-    font-weight: 640;
-  }
-  .atlas-compact a:is(:hover, :focus-visible) {
-    color: var(--accent);
-  }
-  .atlas-compact span {
-    color: var(--muted-foreground);
-    font: 0.68rem var(--mono);
   }
 }
 
@@ -1234,14 +1174,9 @@ a.revision-hash:is(:hover, :focus-visible) {
 
 @media (prefers-reduced-motion: no-preference) {
   .site-nav-link::after,
-  .story-row::before,
-  .wordmark-node {
+  .story-row::before {
     transition: transform 260ms var(--out-quart);
   }
-  .site-wordmark:is(:hover, :focus-visible) .wordmark-node {
-    transform: translate(0, -2px);
-  }
-  .site-nav-mobile[open] ul,
   .toc-disclosure[open] nav {
     animation: trace-panel 200ms var(--out-quart) both;
   }
@@ -1272,19 +1207,8 @@ a.revision-hash:is(:hover, :focus-visible) {
   :is(.field-story, .story-row):is(:hover, :focus-within) .buffer-hot {
     translate: 0 -12px;
   }
-  .atlas-paths path,
-  .atlas-node :is(rect, circle) {
-    transition:
-      stroke 200ms,
-      opacity 230ms,
-      fill 230ms;
-  }
-  .footer-return span,
   .adjacent-post svg {
     transition: translate 220ms var(--out-quart);
-  }
-  .footer-return:is(:hover, :focus-visible) span {
-    translate: 0 -3px;
   }
   .adjacent-post:is(:hover, :focus-visible) svg {
     translate: -3px 0;

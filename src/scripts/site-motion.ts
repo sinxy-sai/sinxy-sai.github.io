@@ -3,7 +3,7 @@ let dispose: (() => void) | undefined;
 
 const clamp = (p: number) => Math.max(0, Math.min(1, p));
 const contactTarget =
-  ".site-nav-link, .site-icon-control, .site-nav-mobile summary, .tag-tile, .tag-pill, .field-story, .field-cta, .story-primary, .atlas-node, .editorial-link, .archive-timeline a, .search-board button, [data-lab-action], .toc-disclosure summary, .adjacent-post, .empty-links a";
+  ".site-nav-link, .site-icon-control, .tag-pill, .field-story-heading, .read-ticket, .story-primary, .editorial-link, .archive-timeline a, .search-board button, [data-lab-action], .toc-disclosure summary, .adjacent-post, .empty-links a";
 
 function mount() {
   dispose?.();
