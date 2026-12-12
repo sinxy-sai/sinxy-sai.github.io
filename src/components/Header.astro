@@ -117,8 +117,10 @@ const links = [
               title={t.a11y.toggleTheme}
               aria-pressed="false"
             >
-              <IconMoon class="theme-moon" aria-hidden="true" />
-              <IconSun class="theme-sun" aria-hidden="true" />
+              <span class="theme-glyph" aria-hidden="true">
+                <IconMoon class="theme-moon" />
+                <IconSun class="theme-sun" />
+              </span>
             </button>
           )
         }

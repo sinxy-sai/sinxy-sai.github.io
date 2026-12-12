@@ -147,9 +147,7 @@ html[data-js] .only-enhanced {
 }
 
 .site-menu-close,
-.site-nav-mobile[open] .site-menu-open,
-html[data-theme="dark"] .theme-moon,
-html[data-theme="light"] .theme-sun {
+.site-nav-mobile[open] .site-menu-open {
   display: none;
 }
 
