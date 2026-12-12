@@ -1,17 +1,15 @@
-import { streetMesh } from "./street-mesh";
+import { streetMesh, type StreetMesh } from "./street-mesh";
 import { makeAtlas } from "./atlas";
-import { surfaces, surfaceGrain, streetLight } from "./surfaces";
+import { surfaces, surfaceGrain } from "./surfaces";
 import { foliageMap } from "./canopy";
 import { water } from "./central-park";
 import { riverLevel } from "./bridge";
 import { ferryTrip } from "./waterfront";
-import { link } from "./gl";
-import { manhattan } from "./manhattan";
+import { link, quadMesh } from "./gl";
 import { windows } from "./facades";
-import { floorDetail, parkFloor } from "./park-floor";
 import { districtAtlas, panel } from "./district";
 import { retailAtlas, sign } from "./retail";
-import { farPlane, partition, ranges, visibility, type Lens } from "./sectors";
+import { farPlane, ranges, visibility, type Lens } from "./sectors";
 import { waterMirror } from "./reflection";
 import { sunDirection, type View } from "./passage";
 
@@ -345,7 +343,7 @@ void main(){
 
 // Generate the static street geometry once. Only time, daylight and the
 // optical basis change per frame; traffic moves in the vertex shader.
-export function streets(gl: WebGLRenderingContext) {
+export function streets(gl: WebGLRenderingContext, prepared?: StreetMesh) {
   const derivatives = gl.getExtension("OES_standard_derivatives");
   const prefix =
     [
@@ -363,23 +361,23 @@ export function streets(gl: WebGLRenderingContext) {
       .filter(Boolean)
       .join("\n") + "\n";
   const program = link(gl, vertex, prefix + fragment);
-  const city = manhattan();
-  const { panels: faces, sectors } = partition(
-    city.filter(
-      f => !floorDetail(f) && f.tile !== panel.glass && f.tile !== panel.contact
-    )
-  );
-  const opaque = faces.length;
-  const contacts = city.filter(f => f.tile === panel.contact);
-  faces.push(...contacts);
-  const solidCount = faces.length;
-  const panes = city.filter(f => f.tile === panel.glass);
-  faces.push(...panes);
-  const mesh = streetMesh(gl, program, faces);
-  function upload(source: HTMLCanvasElement) {
+  const {
+    data,
+    layout,
+    indices,
+    opaque,
+    sectors,
+    contactCount,
+    glass,
+    floor: ground,
+    lighting: lights,
+  } = prepared ?? streetMesh(!!gl.getExtension("OES_element_index_uint"));
+  const mesh = quadMesh(gl, program, data, layout, indices);
+  function upload(source: HTMLCanvasElement | ImageBitmap) {
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    if ("close" in source) source.close();
     gl.texParameteri(
       gl.TEXTURE_2D,
       gl.TEXTURE_MIN_FILTER,
@@ -400,10 +398,10 @@ export function streets(gl: WebGLRenderingContext) {
   const texture = upload(makeAtlas()),
     art = upload(districtAtlas()),
     shopSigns = upload(retailAtlas()),
-    floor = upload(parkFloor(city)),
+    floor = upload(ground),
     grain = upload(surfaceGrain()),
     foliage = upload(foliageMap()),
-    lighting = upload(streetLight(city));
+    lighting = upload(lights);
   const uniform = (key: string) => gl.getUniformLocation(program, key);
   const eye = uniform("camera"),
     right = uniform("rightAxis"),
@@ -423,13 +421,6 @@ export function streets(gl: WebGLRenderingContext) {
     waterUnit = uniform("reflected"),
     floorUnit = uniform("ground"),
     artUnit = uniform("district");
-  const glass = panes.map(({ corners: [a, , c] }, i) => ({
-    first: solidCount + i,
-    x: (a[0] + c[0]) * 0.5,
-    y: (a[1] + c[1]) * 0.5,
-    z: (a[2] + c[2]) * 0.5,
-    depth: 0,
-  }));
   function project(lens: Lens) {
     gl.uniform3fv(eye, lens.position);
     gl.uniform3fv(right, lens.right);
@@ -438,7 +429,7 @@ export function streets(gl: WebGLRenderingContext) {
     for (const { first, count } of ranges(sectors, lens))
       mesh.draw(first, count);
     gl.depthMask(false);
-    mesh.draw(opaque, contacts.length);
+    mesh.draw(opaque, contactCount);
     if (glass.length) {
       const [x, y, z] = lens.position,
         [u, v, w] = lens.forward;

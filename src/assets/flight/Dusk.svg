@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="evening" x1="665" y1="104" x2="788" y2="642" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#07111e" stop-opacity="0"/>
+      <stop offset=".46" stop-color="#10243d"/>
+      <stop offset=".71" stop-color="#213653"/>
+      <stop offset=".817" stop-color="#544059"/>
+      <stop offset=".94" stop-color="#f36a38"/>
+      <stop offset="1" stop-color="#ffbf65"/>
+    </linearGradient>
+    <linearGradient id="inkFade" x1="0" y1=".6" x2="1" y2=".33">
+      <stop stop-color="#07111e" stop-opacity=".88"/>
+      <stop offset=".505" stop-color="#07111e" stop-opacity=".55"/>
+      <stop offset=".8" stop-color="#07111e" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="skyDots" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path fill="#071426" d="M0 0h1v1H0zm3 3h1v1H3z"/>
+    </pattern>
+  </defs>
+  <path fill="url(#evening)" d="M0 0h1600v800H0z"/>
+  <g transform="translate(0 -53)">
+  <!-- High cirrus -->
+  <path fill="#243e59" opacity=".42" d="M0 255l311-53L0 274zm0 25 482-96-330 75 81-8L0 307zM1066 286l265-54-200 48zm162-20 372-79v16zM1434 175l166-42v11z"/>
+  <path fill="#43617a" opacity=".23" d="m1072 296 400-84-335 75zm94-51 304-64-122 31zM0 325l192-44L0 333z"/>
+  <path fill="#405373" opacity=".47" d="m1017 471 245-57-66 8 87-22c24-15 50-21 78-18l64-9-35 11 210-44v30l-323 57 48-13zm-81 44 155-36-23 11zm298-82 366-72v44l-309 37 170-37z"/>
+  <path fill="#b06354" opacity=".52" d="m1120 490 192-47-38 14 326-75v57l-268 34 86-25zm135-92 180-36-103 25zm-200 109 133-28-59 17zm-407 67 169-37-85 23z"/>
+  <path fill="#4f3e53" d="m411 630 176-41c25-11 37-10 63-11l62-11-17 8 128-21-67 19 178-30-213 47 42-13-237 57z"/>
+  <path fill="#dc6240" d="m785 612 191-46-29 12 147-29-74 11 132-34q26-24 64-15c13-11 33-14 45-12q22-24 70-21l34-9-18 10 159-34-226 64 75-10-230 58 89-29z"/>
+  <path fill="#26324b" d="m899 583 117-33q26-14 49-10 22-19 62-18l47-12q14-13 39-9c22-16 32-13 66-14l66-11-47 17 192-34-286 63 45-15-92 17-88 28 23-10z"/>
+  <path fill="#f9954c" d="m921 625 178-42-54 18 555-151v350H347l236-129 169-29-27 11zm377-135 73-21-29 11zm-153 59 54-17-13 8z"/>
+  <path fill="#ffbb63" d="m503 746 400-105-92 13 157-37-19 11 326-77-66 9 391-116v356H532zm530-158 119-26-30 11z"/>
+  <path fill="#ffdf95" d="m917 664 148-43-57 13 155-45-24 11 148-32-78 24 249-54-155 44-93 31-77 9-148 36z"/>
+  <path fill="url(#skyDots)" opacity=".33" d="M0 533 1600 283v517H0z"/>
+  </g>
+  <path fill="url(#inkFade)" d="M0 0h1600v800H0z"/>
+  <!-- Distant bank and sunlit tips. -->
+  <g transform="translate(24 24)">
+  <path fill="#ffb453" d="M356 715 522 634l116 13q23-43 63-24 29-26 80 4 40-15 61 17l67-5q15-39 51-23 17-21 43-11 3-48 59-51 26-32 64-13 32-10 54 28 38-16 51 14l280-42v259H356z"/>
+  <path fill="#cf4a24" d="M342 718 524 633l124 16q14-31 56-21 33-24 76 4 34-14 59 18l76-4q11-35 51-22 22-23 42-8 6-46 59-53 26-30 59-13 34-9 50 30 33-17 51 12l284-42v250H340z"/>
+  <path fill="#832f2e" d="M496 771V662l173 2q7-33 47-22 28-16 56 1 46-1 54 29l114-22q34-27 85-18 3-42 54-40 8-15 52-14l-8-8q35-4 45 24l-22 15 213-28v209z"/>
+  </g>
+</svg>

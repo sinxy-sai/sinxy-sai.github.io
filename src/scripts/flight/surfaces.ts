@@ -2,21 +2,27 @@ import { hash } from "./airship";
 import type { Panel } from "./blocks";
 import { panel as p } from "./district";
 
+// The same texture painters run in the scene worker and the local fallback.
+export function textureSheet(width: number, height: number) {
+  if (typeof document === "undefined")
+    return new OffscreenCanvas(width, height);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
+
 const bounds = { left: -96, south: -80, width: 320, depth: 1024 };
 
 // A world-space light map at street level. Project the low storeys and
 // street furniture into one silhouette before filtering it. A window with
 // fifty mullions casts the same amount of shade as its surrounding wall.
 export function streetLight(faces: Panel[]) {
-  const map = document.createElement("canvas");
-  map.width = 2048;
-  map.height = 4096;
+  const map = textureSheet(2048, 4096);
   const ctx = map.getContext("2d", { alpha: false })!;
   const sx = map.width / bounds.width,
     sz = map.height / bounds.depth;
-  const cast = document.createElement("canvas");
-  cast.width = map.width;
-  cast.height = map.height;
+  const cast = textureSheet(map.width, map.height);
   const c = cast.getContext("2d")!;
   c.setTransform(sx, 0, 0, sz, -bounds.left * sx, -bounds.south * sz);
   ctx.setTransform(sx, 0, 0, sz, -bounds.left * sx, -bounds.south * sz);

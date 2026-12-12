@@ -1,5 +1,6 @@
 ---
 import config from "@/config";
+import FlightOpening from "./FlightOpening.astro";
 import IconGithub from "@/assets/icons/socials/github.svg";
 import { opening } from "@/utils/flightPoster";
 import { edits, length, locationName } from "@/scripts/flight/cuts";
@@ -7,6 +8,7 @@ const { title, profile, description } = config.site;
 ---
 
 <section class="flight" data-flight aria-labelledby="flight-title">
+  <FlightOpening />
   <div class="cinema">
     <div class="film" data-film data-city>
       <div class="stage-view" data-surface aria-hidden="true">
@@ -79,18 +81,14 @@ const { title, profile, description } = config.site;
           <div class="timeline">
             <div class="reel">
               {
-                edits.map(({ time, name }, i) => (
+                edits.map(({ time }, i) => (
                   <button
                     type="button"
                     data-cut={i}
-                    title={name}
                     style={{ flexGrow: (edits[i + 1]?.time ?? length) - time }}
-                    aria-label={`镜头 ${i + 1} ${name}`}
+                    aria-label={`镜头 ${i + 1}`}
                   >
-                    <>
-                      <span>0{i + 1}</span>
-                      <b>{name}</b>
-                    </>
+                    {String(i + 1).padStart(2, "0")}
                   </button>
                 ))
               }

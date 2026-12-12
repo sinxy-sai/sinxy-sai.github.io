@@ -2,6 +2,7 @@ import { quadMesh, link } from "./gl";
 import { falconFallback, type Pose } from "./falcon";
 import { falconPass } from "./falcon-pass";
 import { streets } from "./streets";
+import type { StreetMesh } from "./street-mesh";
 import { cityFallback } from "./street-fallback";
 import type { View } from "./passage";
 import {
@@ -118,7 +119,11 @@ type Engine = {
   dispose: () => void;
 };
 
-function graphics(gl: WebGLRenderingContext, faces: Face[]): Engine {
+function graphics(
+  gl: WebGLRenderingContext,
+  faces: Face[],
+  prepared?: StreetMesh
+): Engine {
   const program = link(gl, vertex, fragment);
   const stride = 17,
     data = new Float32Array(faces.length * 4 * stride);
@@ -170,7 +175,7 @@ function graphics(gl: WebGLRenderingContext, faces: Face[]): Engine {
     },
     indices
   );
-  const city = streets(gl);
+  const city = streets(gl, prepared);
   const bird = falconPass(gl);
   const uniform = (name: string) => gl.getUniformLocation(program, name);
   const side = uniform("side"),
@@ -323,11 +328,35 @@ function raster(canvas: HTMLCanvasElement, faces: Face[]): Engine {
     dispose() {},
   };
 }
-export function renderer(
+// Use a short-lived worker so building the city doesn't interrupt the
+// opening. Unsupported workers and context restores use the same builder
+// directly, with exactly the same vertex format and texture resolution.
+function prepareCity(gl: WebGLRenderingContext, signal: AbortSignal) {
+  if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined")
+    return;
+  const indexed = !!gl.getExtension("OES_element_index_uint");
+  return new Promise<StreetMesh | undefined>(resolve => {
+    const worker = new Worker(new URL("./city.worker.ts", import.meta.url), {
+      type: "module",
+    });
+    function finish(city?: StreetMesh) {
+      signal.removeEventListener("abort", cancel);
+      worker.terminate();
+      resolve(city);
+    }
+    const cancel = () => finish();
+    worker.onmessage = (event: MessageEvent<StreetMesh>) => finish(event.data);
+    worker.onerror = worker.onmessageerror = cancel;
+    signal.addEventListener("abort", cancel);
+    worker.postMessage(indexed);
+  }).catch(() => undefined); // The host may disable worker scripts.
+}
+
+export async function renderer(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
   request: () => void
-): Engine {
+): Promise<Engine | undefined> {
   const faces = makeAirship();
   const gl = canvas.getContext("webgl", {
     alpha: true,
@@ -335,9 +364,11 @@ export function renderer(
     powerPreference: "high-performance",
   });
   if (!gl) return raster(canvas, faces);
+  const prepared = await prepareCity(gl, signal);
+  if (signal.aborted) return;
   let engine: Engine;
   try {
-    engine = graphics(gl, faces);
+    engine = graphics(gl, faces, prepared);
   } catch {
     // A canvas bound to WebGL cannot subsequently provide a 2D context.
     const replacement = canvas.cloneNode(false) as HTMLCanvasElement;

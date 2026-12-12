@@ -1,5 +1,8 @@
-/* Full-bleed cover. The image, headings and transport have independent
-   safe areas so that the projection can move without shifting the text. */
+/* The opening covers both the projection and the masthead. */
+.field-home {
+  isolation: isolate;
+}
+/* The image, headings and transport have independent safe areas. */
 .flight {
   --edge: clamp(1.4rem, 5.25vw, 7rem);
   --type: #fff8e8;
@@ -9,7 +12,6 @@
   color: var(--type);
   background: #14202b;
   position: relative;
-  isolation: isolate;
   min-height: 42rem;
   height: 100svh;
   max-height: max(64rem, 68vw);
@@ -70,9 +72,6 @@
   --axis-y: 50%;
   --sky: #0a141e, #1c2e3a 29%, #66605b 51.5%, #eb9e68 71.2%, #382d2b;
   background: linear-gradient(var(--sky));
-  transition:
-    opacity 0.24s ease-out,
-    visibility 0s 0.24s;
 }
 .flight-poster::before {
   content: "";
@@ -117,8 +116,7 @@
   filter: brightness(1.56) saturate(0.84);
 }
 .film[data-projected] .flight-poster {
-  opacity: 0;
-  visibility: hidden;
+  display: none;
 }
 .shade {
   background:
@@ -387,13 +385,13 @@
 }
 .reel {
   display: flex;
-  gap: 5px;
   align-items: center;
+  margin-inline: 2.5px;
 }
 .reel button {
-  flex-basis: 3rem;
+  /* Each hit area spans exactly the time between two cuts. */
+  flex-basis: 0;
   min-width: 0;
-  gap: 0.6rem;
   display: flex;
   justify-content: flex-start;
   font-size: 0.75rem;
@@ -403,8 +401,18 @@
 .reel button[aria-pressed="true"] {
   opacity: 1;
 }
-.reel button b {
-  font-weight: 500;
+@media (min-width: 48rem) and (min-aspect-ratio: 103/100) {
+  .reel button::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    margin-inline: clamp(0.32rem, 0.8vw, 1rem);
+    background: currentColor;
+    opacity: 0.24;
+  }
+  .reel button:last-child::after {
+    margin-inline-end: 0;
+  }
 }
 .timeline:after {
   content: "";
@@ -500,9 +508,6 @@ html:has(.theater[open]) {
 }
 
 @media (max-width: 75rem) {
-  .reel button b {
-    display: none;
-  }
   .transport {
     gap: 0.78rem;
   }
@@ -610,15 +615,7 @@ html:has(.theater[open]) {
   }
   .reel button {
     font: 600 0.67rem var(--mono);
-    flex-basis: 0;
-    min-width: 0;
     justify-content: center;
-  }
-  .timeline .reel {
-    gap: 1px;
-  }
-  .reel button b {
-    display: none;
   }
   .flight-actions {
     gap: 0.55rem;
@@ -667,9 +664,6 @@ html:has(.theater[open]) {
   .transport {
     gap: 0.52rem;
   }
-  .reel {
-    gap: 2px;
-  }
   .cover-type {
     bottom: 8.4rem;
   }
@@ -690,20 +684,21 @@ html:has(.theater[open]) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cover-name h1 span,
-  .cover-intro,
-  .eyebrow,
-  .cover-links {
-    animation: reveal-type 0.72s cubic-bezier(0.16, 1, 0.23, 1) backwards;
+  [data-launch]
+    ~ .cover-type
+    :is(.cover-name h1 span, .eyebrow, .cover-intro, .cover-links),
+  [data-launch] ~ .cinema .film-controls {
+    animation: reveal-type 0.41s var(--out-quart) 0.34s backwards;
   }
-  .cover-name h1 span + span {
-    animation-delay: 0.09s;
+  [data-launch] ~ .cover-type h1 span + span {
+    animation-delay: 0.4s;
   }
-  .cover-intro {
-    animation-delay: 0.17s;
+  [data-launch] ~ .cover-type .cover-intro {
+    animation-delay: 0.46s;
   }
-  .cover-links {
-    animation-delay: 0.24s;
+  [data-launch] ~ .cover-type .cover-links,
+  [data-launch] ~ .cinema .film-controls {
+    animation-delay: 0.5s;
   }
   .read-ticket svg,
   .pilot svg:last-child {
@@ -718,11 +713,7 @@ html:has(.theater[open]) {
 }
 @keyframes reveal-type {
   from {
-    translate: 0 0.37rem;
-    opacity: 0.91;
-  }
-  to {
-    translate: none;
-    opacity: 1;
+    translate: 0 1rem;
+    opacity: 0;
   }
 }

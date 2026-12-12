@@ -30,9 +30,25 @@ function mount() {
   destroy?.();
   const root = document.querySelector<HTMLElement>("[data-flight]");
   if (!root) return;
+  // Submit the opening to the compositor before building the city and its
+  // textures. A single rAF would still do that work before the first paint.
+  let pending = requestAnimationFrame(() => {
+    pending = requestAnimationFrame(() => {
+      project(root).catch(error => {
+        // A failed canvas setup must still leave a usable static homepage.
+        root.querySelector<HTMLElement>("[data-opening]")!.hidden = true;
+        window.reportError(error);
+      });
+    });
+  });
+  destroy = () => cancelAnimationFrame(pending);
+}
+
+async function project(root: HTMLElement) {
   const el = <T extends HTMLElement = HTMLElement>(selector: string) =>
     root.querySelector<T>(selector)!;
-  const film = el("[data-film]"),
+  const opening = el("[data-opening]"),
+    film = el("[data-film]"),
     surface = el("[data-surface]"),
     box = el(".cinema");
   const theater = el<HTMLDialogElement>(".theater"),
@@ -66,11 +82,9 @@ function mount() {
   const optics = el<HTMLCanvasElement>(".optics");
   const layer = optics.getContext("2d");
   let current = 0,
-    playing = !reduced.matches,
     free = false,
     loopWipe = false,
     visible = true;
-  let holdUntil = 0;
   let last = 0,
     frame = 0,
     cut = -1,
@@ -89,12 +103,19 @@ function mount() {
       | undefined;
   const canDraw = () =>
     !document.hidden &&
-    (visible || theater.open) &&
+    (visible || theater.open || !opening.hidden) &&
     !document.querySelector("[data-site-menu][open]");
   function request() {
     if (!frame && canDraw()) frame = requestAnimationFrame(paint);
   }
-  const ship = renderer(el<HTMLCanvasElement>(".vessel"), signal, request);
+  destroy = () => controller.abort();
+  const ship = await renderer(
+    el<HTMLCanvasElement>(".vessel"),
+    signal,
+    request
+  );
+  if (!ship) return;
+  let playing = !reduced.matches;
   const canvas = el<HTMLCanvasElement>(".vessel");
   let compact = false;
 
@@ -147,12 +168,30 @@ function mount() {
     }
     update();
   }
-  function paint(now: number) {
+  async function unveil() {
+    // The ident can finish before the renderer, or vice versa. Wait for
+    // both, including a paint of the complete, unobstructed canvas stack.
+    const motion = (node: HTMLElement) =>
+      Promise.allSettled(
+        node.getAnimations().map(animation => animation.finished)
+      );
+    await Promise.all([
+      motion(el(".plate")),
+      new Promise(requestAnimationFrame),
+    ]);
+    if (signal.aborted) return;
+    opening.setAttribute("data-launch", "");
+    await motion(el(".shutter"));
+    if (signal.aborted) return;
+    opening.hidden = true;
+    opening.removeAttribute("data-launch");
+    last = 0;
+    if (playing) request();
+  }
+  const paint = (now: number) => {
     frame = 0;
     if (!canDraw()) return;
-    const dt = last
-      ? clamp((now - Math.max(last, holdUntil)) / 1000, 0, 0.11)
-      : 0;
+    const dt = last && opening.hidden ? clamp((now - last) / 1000, 0, 0.11) : 0;
     last = now;
     if (playing) {
       current += dt;
@@ -347,12 +386,12 @@ function mount() {
       }
     }
     if (!film.hasAttribute("data-projected")) {
-      // Keep the live camera on its mark during the poster dissolve.
-      holdUntil = performance.now() + 240;
       film.setAttribute("data-projected", "");
+      controls.hidden = false;
+      void unveil();
     }
-    if (playing || (!drag && speed)) request();
-  }
+    if (opening.hidden && (playing || (!drag && speed))) request();
+  };
   function toggleOrbit() {
     if (free) {
       resetCamera();
@@ -549,7 +588,6 @@ function mount() {
     },
     { signal }
   );
-  controls.hidden = false;
   resize();
   update();
   destroy = () => {

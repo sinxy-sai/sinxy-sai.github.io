@@ -1,5 +1,6 @@
 import type { Panel } from "./blocks";
 import { panel } from "./district";
+import { textureSheet } from "./surfaces";
 
 export const parkBounds = { x: 108, z: 1305, width: 448, depth: 742 };
 export const floorDetail = (face: Panel) =>
@@ -11,12 +12,9 @@ export const floorDetail = (face: Panel) =>
 // The stamp has a feathered edge and overlaps accumulate without any depth
 // writes. Trails that cross a lawn share the exact same sample positions.
 export function parkFloor(faces: Panel[]) {
-  const map = document.createElement("canvas");
-  map.width = 2048;
-  map.height = 4096;
+  const map = textureSheet(2048, 4096);
   const ctx = map.getContext("2d", { alpha: false })!;
-  const brush = document.createElement("canvas");
-  brush.width = brush.height = 128;
+  const brush = textureSheet(128, 128);
   const c = brush.getContext("2d")!;
   const shade = c.createRadialGradient(64, 64, 5, 64, 64, 64);
   shade.addColorStop(0, "#ed0000");
