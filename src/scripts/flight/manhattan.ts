@@ -5,7 +5,7 @@ import { eastRiver } from "./bridge";
 import { waterfront } from "./waterfront";
 import { panel as p } from "./district";
 import { downtown } from "./downtown";
-import { americanExpress, eightSpruce, winterGarden } from "./brookfield";
+import { americanExpress, winterGarden } from "./brookfield";
 import { chase, macys, plaza, thirtyHudsonYards } from "./river-towers";
 import { flatiron, grandCentral } from "./avenue";
 import { midtown } from "./midtown";
@@ -15,6 +15,7 @@ import { hearst, newYorkLife, radiator } from "./madison-towers";
 import { tiffany } from "./tiffany";
 import { bryantPark, leonard } from "./glass-towers";
 import { manufacturersTrust } from "./manufacturers-trust";
+import { westLot } from "./west-skyline";
 import {
   crownBuilding,
   electricBuilding,
@@ -25,7 +26,6 @@ import {
   oneWall,
   pineStreet,
   sherryNetherland,
-  standardOil,
   waldorfAstoria,
   walkerTower,
 } from "./skyline";
@@ -241,8 +241,7 @@ export function manhattan(opening = false) {
       if (x === 481) return;
       if (x === 553) return leonard(b, x, z);
     }
-    if (x === -311 && z === 429) return standardOil(b, x + 15, z + 5);
-    if (x === -239 && z === 367) return eightSpruce(b, x + 20, z);
+    if (x <= -239 && westLot(b, x, z)) return;
     if (x === -167 && z === 429) return americanExpress(b, x, z);
     if (x === -95 && z === 549) return pineStreet(b, x + 10, z);
     if (x === 121 && z === 372) return fortyWall(b, x, z);

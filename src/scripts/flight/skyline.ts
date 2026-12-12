@@ -14,7 +14,7 @@ const sides = ["south", "east", "north", "west"] as const;
 
 // The horizontal setbacks carry their own roof slabs. Vertically grouped
 // piers continue up each face, leaving the terraces visible from overhead.
-function tier(
+export function tier(
   b: Blocks,
   x: number,
   z: number,
