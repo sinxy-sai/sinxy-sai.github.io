@@ -91,32 +91,22 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
         a[0] * w,
         a[1] * h
       );
-      if (tile >= sign.shack) {
-        const index = tile - sign.shack;
-        ctx.drawImage(
-          shops,
-          (index % 4) * 512,
-          Math.floor(index / 4) * 256,
-          512,
-          256,
-          0,
-          0,
-          1,
-          1
-        );
-      } else if (tile >= panel.square) {
-        ctx.globalAlpha *= 1 - fog * 0.58;
-        const extent = tile >= panel.taxiStand ? 1 : width;
+      if (tile >= panel.square) {
+        const shop = tile >= sign.shack;
+        const index = tile - (shop ? sign.shack : panel.square);
+        const cellHeight = shop ? 256 : 512;
+        if (!shop) ctx.globalAlpha *= 1 - fog * 0.58;
+        const extent = !shop && tile >= panel.taxiStand ? 1 : width;
         const offset = start + (tile === panel.ticker ? view.t * 0.123 : 0);
         for (let p = 0; p < extent - 1e-6;) {
           const u = (offset + p) % 1;
           const du = Math.min(extent - p, 1 - u);
           ctx.drawImage(
-            artwork,
-            (((tile - 33) % 4) + u) * 512,
-            Math.floor((tile - 33) / 4) * 512,
+            shop ? shops : artwork,
+            ((index % 4) + u) * 512,
+            Math.floor(index / 4) * cellHeight,
             512 * du,
-            512,
+            cellHeight,
             p / extent,
             0,
             du / extent,

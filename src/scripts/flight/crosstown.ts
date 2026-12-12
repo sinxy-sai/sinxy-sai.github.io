@@ -14,8 +14,8 @@ const steel = 0x274257,
 
 // Low-floor city bus with a destination board, paired doors and a
 // separate roof plant. The lane nearest the stop is a pull-in bay.
-function bus(b: Blocks, x: number, z: number) {
-  b.plane(x - 0.4, 19.12, z - 0.4, 17.83, 4.45, 0x182434, p.contact);
+export function bus(b: Blocks, x: number, z: number, road = 19.04) {
+  b.plane(x - 0.4, road + 0.08, z - 0.4, 17.83, 4.45, 0x182434, p.contact);
   b.box(x, 19.33, z, 14.57, 3.04, 2.96, ivory);
   b.box(x, 19.68, z, 14.65, 0.64, 3.06, blue);
   b.box(x, 22.37, z, 14.31, 0.26, 2.83, ivory);
@@ -46,10 +46,10 @@ function bus(b: Blocks, x: number, z: number) {
       ]) {
         const pt = (i: number): V => [
           a + r * Math.cos((i * Math.PI) / 6),
-          19.69 + r * Math.sin((i * Math.PI) / 6),
+          road + 0.61 + r * Math.sin((i * Math.PI) / 6),
           edge + depth * s,
         ];
-        const mid: V = [a, 19.69, edge + depth * s];
+        const mid: V = [a, road + 0.61, edge + depth * s];
         for (let i = 0; i < 12; i++) b.quad(pt(i), pt(i + 1), mid, mid, col);
       }
     }
@@ -57,11 +57,11 @@ function bus(b: Blocks, x: number, z: number) {
     b.box(x + 7.34, 20, z + s * 1.16, 0.09, 0.41, 0.37, 0xff3212, p.lamp);
   }
   b.wall(x - 7.36, 20.52, z - 1.31, 0, 2.62, 1.31, 0x283f57, p.transom);
-  b.wall(x - 7.39, 21.76, z - 1.29, 0, 2.58, 0.74, ivory, p.bus);
+  b.wall(x - 7.39, 21.76, z + 1.29, 0, -2.58, 0.74, ivory, p.bus);
   b.wall(x - 3.15, 19.7, z - 1.594, 5.5, 0, 0.62, ivory, p.bus);
 }
 
-function newsstand(b: Blocks, x: number, z: number) {
+export function newsstand(b: Blocks, x: number, z: number) {
   b.box(x, 19.56, z, 5.3, 3.66, 3.2, 0x0c4948);
   b.box(x, 23.17, z, 5.96, 0.38, 4.12, steel, 0, p.bronze, true);
   b.wall(x - 2.3, 20.39, z - 1.64, 4.6, 0, 2.48, 0xb88754, p.transom);

@@ -229,17 +229,34 @@ void main(){
     shade+=vec3(.09,.17,.21)*(ripple-.16);
   }
   if(id==50.) shade=paint.rgb*1.6;
-  if(id>=${sign.shack}. && id<=${sign.hm}.) {
+  if(id>=${sign.shack}. && id<=${sign.tickets}.) {
     float slot=id-${sign.shack}.;
     vec2 cell=vec2(mod(slot,4.),floor(slot*.25));
-    vec2 st=(cell+.009+.982*uv)*.25;
+    vec2 st=(cell+.009+.982*fract(uv))*vec2(.25,.125);
     #ifdef USE_GRAD
-      vec3 ink=texture2DGradEXT(retail,st,dx*vec2(1.,2.),dy*vec2(1.,2.)).rgb;
+      vec3 ink=texture2DGradEXT(retail,st,dx,dy).rgb;
     #else
       vec3 ink=texture2D(retail,st).rgb;
     #endif
     float glow=1.-smoothstep(.23,.54,max(abs(uv.x-.5),abs(uv.y-.5)));
     shade=ink*paint.rgb*vec3(1.,.97,.925)*(.9+.17*glow-.08*day);
+    if(id>=${sign.trianon}. && id<=${sign.lock}.) {
+      float side=abs(n.x);
+      shade=ink*paint.rgb*mix(vec3(1.09,.95,.83),vec3(.74,.81,.93),side);
+      vec3 r=reflect(dir,normalDir);
+      float streak=pow(max(0.,1.-abs(r.x+.34)),8.);
+      if(id==${sign.lock}.) shade+=vec3(.44,.34,.23)*streak;
+    }
+    if(id>=${sign.palace}.) {
+      float sweep=fract(uv.x*.6+uv.y*.26-.22*time+id*.17);
+      float leds=1.-.129*cos(uv.y*726.)*(1.-smoothstep(.001,.009,pixel.y));
+      float flare=1.-smoothstep(.02,.134,abs(sweep-.55));
+      shade=ink*leds*(1.16+.28*flare+.054*sin(time*2.4+id));
+      if(id==${sign.palace}. || id==${sign.tickets}.) {
+        float edge=smoothstep(.393,.424,abs(uv.x-.5));
+        shade+=edge*vec3(.37,.26,.13)*(.5+.5*sin(time*5.-uv.y*42.));
+      }
+    }
   }
   if(id==${panel.whiteSteel}. || id==${panel.freestone}.) {
     // Warm direct light and cool sky fill separate the facets of the ribs

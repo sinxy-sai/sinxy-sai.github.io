@@ -42,20 +42,26 @@ export function curb(
   }
 }
 
-function arrow(b: Blocks, x: number, z: number, d: number) {
-  b.plane(x - d * 0.62, paint, z, 2.4, 0.28, white, p.freestone);
-  const tip: V = [x + d * 1.8, paint, z];
+export function arrow(
+  b: Blocks,
+  x: number,
+  z: number,
+  d: number,
+  level = paint
+) {
+  b.plane(x - d * 0.62, level, z, 2.4, 0.28, white, p.freestone);
+  const tip: V = [x + d * 1.8, level, z];
   b.quad(
-    [x + d * 0.58, paint, z - 0.86],
+    [x + d * 0.58, level, z - 0.86],
     tip,
     tip,
-    [x + d * 0.58, paint, z + 0.86],
+    [x + d * 0.58, level, z + 0.86],
     white,
     p.freestone
   );
 }
 
-function drain(b: Blocks, x: number, z: number) {
+export function drain(b: Blocks, x: number, z: number) {
   b.plane(x, 19.075, z, 1.44, 0.64, iron);
   for (let i = -4; i <= 4; i++)
     b.plane(x + i * 0.145, 19.098, z, 0.045, 0.56, 0x94968d, p.bronze);

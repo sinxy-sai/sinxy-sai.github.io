@@ -6,22 +6,16 @@ import { material as m } from "./atlas";
 // Order runs along the block from south to north. Keep some local shops
 // and unlit service bays, especially either side of the viaduct columns.
 const rows: Record<number, number[][]> = {
-  308: [
-    [m.books, sign.hm, sign.cvs, 0, sign.dunkin],
-    [sign.zara, sign.shack, m.pizza, sign.target, 0],
-  ],
+  308: [[m.books, sign.hm, sign.cvs, 0, sign.dunkin], []],
   372: [
     [sign.starbucks, m.books, sign.muji, sign.target, sign.zara],
     [m.deli, 0, sign.uniqlo, sign.shack, sign.mcdonalds],
   ],
   490: [[], [sign.cvs, m.books, sign.dunkin, sign.hm, 0]],
-  549: [
-    [sign.mcdonalds, sign.muji, m.deli, 0, m.books],
-    [sign.uniqlo, sign.starbucks, m.pizza, sign.target, sign.zara],
-  ],
+  549: [[sign.mcdonalds, sign.muji, m.deli, 0, m.books], []],
 };
-export function shopAt(z: number, side: number, i: number) {
-  return rows[z][side > 0 ? 1 : 0][i + 2];
+export function shopsAt(z: number, side: number) {
+  return rows[z][side > 0 ? 1 : 0];
 }
 
 const blades: Record<number, number> = {

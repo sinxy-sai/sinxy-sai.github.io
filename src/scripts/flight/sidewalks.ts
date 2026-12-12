@@ -2,7 +2,7 @@ import { hash, type V } from "./airship";
 import { material as m } from "./atlas";
 import { panel } from "./district";
 import type { Blocks } from "./blocks";
-import { canopy, shopAt, windowDisplay } from "./shops";
+import { canopy, shopsAt, windowDisplay } from "./shops";
 import { sign } from "./retail";
 
 import { deciduous, maple, oak, lime } from "./trees";
@@ -162,9 +162,10 @@ export function sidewalks(b: Blocks) {
         panel.paving
       );
       b.box(x + 10.65 * s, 19.08, z, 0.26, 0.55, 48.12, stone);
-      for (let i = -2; i <= 2; i++) {
+      const shops = shopsAt(z, s);
+      for (const [index, kind] of shops.entries()) {
+        const i = index - 2;
         const a = z + i * 9.2;
-        const kind = shopAt(z, s, i);
         b.wall(face, 19.52, a + s * 4.4, 0, -s * 8.8, 3.52, 0x233039);
         for (let k = -2; k <= 2; k++) {
           const pane = a + 1.69 * k;
@@ -265,20 +266,16 @@ export function sidewalks(b: Blocks) {
       }
       for (const d of [-1, 1]) {
         if (z === 372 && d > 0 && s === 1) continue;
-        tree(b, x + 12.1 * s, z + 15.4 * d, z + d);
+        tree(b, x + 12.1 * s, z + (shops.length ? 15.4 : 19.65) * d, z + d);
         b.box(x + 11.45 * s, 19.53, z + 12.6 * d, 0.7, 1.3, 0.73, 0x40534d);
       }
     }
   }
   escape(b, -2.45, 382, 1);
-  escape(b, 28.43, 322, -1);
   escape(b, 100.4, 479, -1);
   escape(b, 69.59, 541, 1);
-  junction(b, 13, 308, 1, m.broadway);
   junction(b, 13, 379.5, -1, m.west23);
   junction(b, 13, 457, 1, m.broadway);
-  junction(b, 85, 475, 1, m.park);
-  junction(b, 85, 526, -1, m.east42);
   // Recessed subway stair, globe lamps and green railings against the curb.
   b.plane(25.82, 19.64, 390, 2.84, 8, 0x121719);
   for (const edge of [24.5, 27.2]) {

@@ -3,7 +3,13 @@ import { material as m } from "./atlas";
 import type { Blocks } from "./blocks";
 import { panel as p } from "./district";
 import { drum } from "./downtown";
-import { pedestrian, tree } from "./sidewalks";
+import { junction, pedestrian, tree } from "./sidewalks";
+import { foodCart } from "./corner";
+import { bus, newsstand } from "./crosstown";
+import { arrow, curb } from "./cross-street";
+import { sedan } from "./cars";
+import { sign } from "./retail";
+import { bench, lantern, shelter, trough } from "./street-furniture";
 
 const steel = 0x839aa4,
   white = 0xf9feff,
@@ -144,7 +150,81 @@ function pavilion(b: Blocks) {
   emblem(b);
 }
 
+function fifthCrossing(b: Blocks) {
+  const stripe = 0xe7e0cb,
+    paint = 19.227;
+  // The east-west lanes meet the end of the TKTS island. The protected
+  // path and the bus pull-in stop at the two returns of the zebra crossing.
+  curb(b, 94.62, 129, 816.19, 835.39, 2.25);
+  newsstand(b, 103.6, 829.4);
+  for (const x of [98, 112, 124]) {
+    tree(b, x, 831.98, x + 8);
+    trough(b, x, 834.01);
+    bench(b, x, 830.25);
+    lantern(b, x + 3.31, 834.08);
+  }
+  for (const z of [837.86, 854.02])
+    for (let j = 0; j < 11; j++)
+      b.plane(69.82 + j * 2.08, paint, z, 1.08, 3.26, stripe, p.freestone);
+  for (let j = 0; j < 10; j++)
+    b.plane(94.62, paint, 837.41 + 1.93 * j, 3.62, 1.06, stripe, p.freestone);
+  for (const s of [-1, 1])
+    b.plane(112.43, paint, 846.7 + s * 0.179, 31, 0.145, 0xf8ba46, p.freestone);
+  b.plane(112.26, 19.19, 837.6, 30.17, 3.23, 0x177f79, p.asphalt);
+  for (const z of [836.07, 839.24, 840.31, 852.37])
+    b.plane(112.34, paint, z, 30.18, 0.149, stripe, p.freestone);
+  b.plane(98.12, paint, 850.91, 0.32, 8.1, stripe, p.freestone);
+  for (let j = 0; j < 6; j++) {
+    const x = 100.4 + j * 4.69;
+    b.plane(x, paint, 839.78, 0.37, 1.16, stripe, p.freestone);
+    b.box(x, 19.2, 839.78, 0.14, 0.9, 0.14, steel);
+    b.box(x, 19.91, 839.78, 0.17, 0.11, 0.17, 0xffd33a, p.lamp);
+    b.plane(x, paint, 843.6, 2.58, 0.16, stripe, p.freestone);
+  }
+  arrow(b, 107, 837.65, 1, paint);
+  arrow(b, 102.2, 845.19, 1, paint);
+  arrow(b, 116.7, 849.43, -1, paint);
+  junction(b, 105.8, 835.03, -1, sign.fifth);
+  // Moving cabs, a separate pickup queue and a westbound city bus.
+  for (let j = 0; j < 4; j++) {
+    sedan(b, 111.42 + j * 7.66, 849.59, -0.42, j + 1, true, 19.16);
+    sedan(b, 50.73 + j * 8.86, 842.08, 1.13, [2, 0, 4, 1][j], true, 19.16);
+  }
+  bus(b, 116.98, 854.49, 19.16);
+  shelter(b, 118.76, 859.88, p.bus);
+  for (let i = 0; i < 11; i++)
+    pedestrian(
+      b,
+      111.28 + i * 0.89,
+      857.88 + hash(i + 39) * 0.63,
+      173 + i,
+      false
+    );
+  foodCart(b, 86.96, 860.42);
+  for (const x of [89.5, 110.3, 124.5]) lantern(b, x, 858.2);
+  for (const x of [99.12, 107.6, 119.3, 123.7])
+    for (let i = 0; i < 5; i++) {
+      pedestrian(
+        b,
+        x + hash(i + x) * 2.65,
+        832.31 + hash(98 + i * x) * 2.57,
+        i + 82,
+        false
+      );
+    }
+  for (let j = 0; j < 6; j++)
+    pedestrian(
+      b,
+      93.54 + hash(j + 9) * 2.11,
+      852.88 + hash(864 + j) * 3.08,
+      j + 99,
+      false,
+      19.17
+    );
+}
+
 export function fifthAvenue(b: Blocks) {
+  fifthCrossing(b);
   // A raised stone apron connects Broadway to the park's south edge.
   b.box(104, 19.14, 886, 46, 0.42, 57, 0xc3c9c9, 0, m.granite);
   for (let j = 0; j < 3; j++)

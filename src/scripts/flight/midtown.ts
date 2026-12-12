@@ -73,7 +73,8 @@ function empire(b: Blocks) {
 function chrysler(b: Blocks) {
   const x = 124,
     z = 793;
-  b.box(x, 19, z, 62, 49, 59, ivory, m.limestone, m.roof);
+  // Recess the west face behind the Palace's curved LED wall.
+  b.box(x + 0.75, 19, z, 60.5, 49, 59, ivory, m.limestone, m.roof);
   b.box(x, 68, z, 51, 42, 48, ivory, m.deco, m.roof);
   b.box(x, 110, z, 41, 48, 41, 0xf7eee1, m.deco, m.roof);
   for (const y of [108, 109.3, 147, 151.5, 155]) {

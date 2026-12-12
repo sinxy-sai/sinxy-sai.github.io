@@ -247,33 +247,84 @@ export function makeAtlas() {
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   };
-  tile(material.clock, "#c6a98b");
-  circle(256, 256, 251, "#524333");
-  circle(256, 256, 237, "#d19538");
-  circle(256, 256, 211, "#fff5bb");
+  tile(material.clock, "#6e5330");
+  for (const [i, color] of [
+    "#9a602b",
+    "#ffce75",
+    "#55381c",
+    "#eed18a",
+    "#503721",
+    "#ffefbb",
+  ].entries())
+    circle(256, 256, [252, 246, 238, 229, 208, 205][i], color);
+  const face = ctx.createRadialGradient(256, 256, 22, 256, 256, 206);
+  face.addColorStop(0, "#fffbdc");
+  face.addColorStop(0.7, "#fff3c9");
+  face.addColorStop(1, "#e8b762");
+  ctx.fillStyle = face;
+  ctx.beginPath();
+  ctx.arc(256, 256, 205, 0, Math.PI * 2);
+  ctx.fill();
+  const hours = [
+    "XII",
+    "I",
+    "II",
+    "III",
+    "IV",
+    "V",
+    "VI",
+    "VII",
+    "VIII",
+    "IX",
+    "X",
+    "XI",
+  ];
   for (let i = 0; i < 60; i++) {
     ctx.save();
     ctx.translate(256, 256);
     ctx.rotate((i * Math.PI) / 30);
-    const major = i % 5 === 0;
-    rect(
-      major ? -8 : -3,
-      145 + (major ? 0 : 42),
-      major ? 16 : 6,
-      major ? 55 : 13,
-      "#2e2220"
-    );
+    rect(-2, -227, 4, 19, "#402c20");
+    if (i % 5 === 0) {
+      ctx.textAlign = "center";
+      ctx.font = "bold 53px Georgia,serif";
+      ctx.fillStyle = "#271e19";
+      ctx.fillText(hours[i / 5], 0, -144, 74);
+      circle(0, -217, 7, "#35271d");
+      rect(-1, -136, 2, 30, "#cb974b");
+    }
     ctx.restore();
   }
-  for (const a of [-1, 0.95]) {
+  for (const [r, col] of [
+    [137, "#946336"],
+    [134, "#ffebbb"],
+    [106, "#e6b56d"],
+    [103, "#fff4c7"],
+  ] as const)
+    circle(256, 256, r, col);
+  for (const angle of [-1.035, 1.02]) {
     ctx.save();
     ctx.translate(256, 256);
-    ctx.rotate(a);
-    rect(-8, -(a > 0 ? 164 : 128), 16, a > 0 ? 180 : 152, "#221c16");
+    ctx.rotate(angle);
+    const len = angle < 0 ? 128 : 199;
+    ctx.fillStyle = "#30231d";
+    ctx.beginPath();
+    ctx.moveTo(0, -len);
+    for (const [x, y] of [
+      [-12, -len + 43],
+      [-5, -len + 53],
+      [-8, 34],
+      [0, 54],
+      [8, 34],
+      [5, -len + 53],
+      [12, -len + 43],
+    ])
+      ctx.lineTo(x, y);
+    ctx.fill();
+    circle(0, -len + 39, 6, "#ffc560");
     ctx.restore();
   }
-  circle(256, 256, 17, "#a36125");
-
+  circle(256, 256, 16, "#764320");
+  circle(256, 256, 9, "#f9bf54");
   for (const [id, name] of [
     [material.broadway, "Broadway"],
     [material.west23, "W 23 St"],

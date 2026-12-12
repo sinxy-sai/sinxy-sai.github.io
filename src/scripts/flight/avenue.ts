@@ -3,6 +3,7 @@ import { material as m } from "./atlas";
 import { type Blocks, tint } from "./blocks";
 import { panel } from "./district";
 import { terminalApproach } from "./station";
+import { clockGroup } from "./terminal-clock";
 import { sign } from "./retail";
 
 const limestone = 0xf9deba,
@@ -166,6 +167,70 @@ export function flatiron(b: Blocks) {
   b.wall(29, 86, 457, 5, 0, 3, 0xffffff, m.flag);
 }
 
+// The climb exposes the entire roof between the statuary and Times
+// Square. Each barrel light sits behind its corresponding fanlight.
+function stationRoof(b: Blocks) {
+  const copper = 0x598580,
+    frame = 0x304c4f;
+  b.box(85, 54.97, 647, 68, 0.32, 34.2, copper, 0, m.roof);
+  for (let i = -21; i <= 21; i++) {
+    const x = 85 + i * 1.56;
+    b.box(x, 55.29, 647, 0.086, 0.127, 34, copper, panel.bronze);
+  }
+  for (const x of [65, 85, 105]) {
+    b.box(x, 55.28, 647, 15, 1.02, 26.7, frame, m.vents);
+    for (const z of [633.52, 660.48])
+      b.box(x, 56.15, z, 15.62, 0.41, 0.63, trim, panel.freestone);
+    const point = (i: number, z: number): V => {
+      const t = (i * Math.PI) / 16;
+      return [x - 7.46 * Math.cos(t), 56.3 + 2.71 * Math.sin(t), z];
+    };
+    for (let i = 0; i < 16; i++) {
+      const a = point(i, 633.69),
+        c = point(i + 1, 633.69);
+      b.quad(
+        a,
+        c,
+        point(i + 1, 660.31),
+        point(i, 660.31),
+        0x7394a0,
+        panel.skylight
+      );
+      b.bar(a, point(i, 660.31), 0.12, frame);
+      for (const z of [633.69, 660.31]) {
+        const center: V = [x, 56.3, z];
+        b.quad(
+          point(i, z),
+          point(i + 1, z),
+          center,
+          center,
+          0x986d45,
+          panel.transom
+        );
+        b.bar(point(i, z), center, 0.125, copper);
+      }
+      for (let j = 0; j <= 9; j++) {
+        const z = 633.69 + (26.62 * j) / 9;
+        b.bar(
+          point(i, z),
+          point(i + 1, z),
+          j % 3 === 0 ? 0.31 : 0.147,
+          copper,
+          true
+        );
+      }
+    }
+  }
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const x = 85 + 42 * s;
+      const z = 631 + i * 4.73;
+      b.box(x, 52.69, z, 7.7, 1.46, 3.42, frame, m.vents);
+      b.box(x, 54.14, z, 8.13, 0.27, 3.81, copper, panel.bronze, m.vents);
+    }
+  }
+}
+
 export function grandCentral(b: Blocks) {
   const mid = 85,
     z = 629;
@@ -238,6 +303,18 @@ export function grandCentral(b: Blocks) {
         b.box(x + dx, 31.03, 625.83, 0.126, 18, 0.19, trim);
       for (const y of [29, 30.5, 49.3, 50.2])
         b.box(x, y, 627, 2.85, 0.84, 3.1, trim);
+      for (const y of [31.28, 48.38, 48.91, 50.69])
+        b.box(x, y, 627, 2.73, 0.21, 3.28, limestone, panel.freestone);
+      for (let j = -3; j <= 3; j++) {
+        const a = x + j * 0.359;
+        b.bar(
+          [a, 48.5, 625.62],
+          [a + j * 0.084, 50.3, 625.23],
+          0.29,
+          limestone,
+          true
+        );
+      }
     }
   for (const [y, h, d] of [
     [27.4, 0.45, 6],
@@ -246,33 +323,21 @@ export function grandCentral(b: Blocks) {
     [54.7, 1.04, 7],
   ])
     b.box(mid, y, 628, 70, h, d, limestone);
-  b.wall(63, 51.8, 624.81, 44, 0, 2.68, 0xffffff, m.terminal);
-  b.box(mid, 54.2, 625, 19, 2.5, 4, trim);
-  // Central clock and the three figures of the sculptural group.
-  b.wall(81.1, 54.9, 622.86, 7.8, 0, 7.8, 0xfff6d7, m.clock);
-  for (const s of [-1, 1]) {
-    b.bar([mid + s * 5, 60, 624], [mid + s * 11, 56, 624], 2, limestone, true);
-    b.box(mid + s * 5.8, 58, 624, 2.35, 2.6, 2.3, limestone);
-    b.box(mid + s * 5.8, 60.6, 624, 1.48, 1.45, 1.6, limestone);
-    b.bar(
-      [mid, 65, 624],
-      [mid + s * 3.9, 62.1 + s * 1.2, 624],
-      0.91,
+  for (let i = -33; i <= 33; i++)
+    b.box(
+      mid + i * 1.035,
+      54.02,
+      624.92,
+      0.58,
+      0.77,
+      1.02,
       limestone,
-      true
+      panel.freestone
     );
-    b.bar([mid, 63, 624], [mid + s * 2, 61, 624], 0.89, trim, true);
-  }
-  b.box(mid, 62, 624, 2.3, 4.05, 2.2, limestone);
-  b.box(mid, 66, 624, 1.31, 1.43, 1.4, limestone);
-  for (let j = 0; j < 48; j++) {
-    const pt = (i: number, r: number): V => [
-      85 + r * Math.cos((i * Math.PI) / 24),
-      58.8 + r * Math.sin((i * Math.PI) / 24),
-      622.75,
-    ];
-    b.bar(pt(j, 3.9), pt(j + 1, 3.9), 0.27, brass, true);
-    if (j % 4 === 0) b.bar(pt(j, 4.05), pt(j, 4.29), 0.14, metal);
-  }
+  for (const y of [51.42, 54.63, 55.71])
+    b.box(mid, y, 625.66, 70.54, 0.22, 3.2, limestone, panel.freestone);
+  b.wall(63, 51.77, 624.79, 44, 0, 2.64, 0xffffff, m.terminal);
+  clockGroup(b);
+  stationRoof(b);
   terminalApproach(b);
 }

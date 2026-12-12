@@ -8,12 +8,14 @@ import { downtown } from "./downtown";
 import { flatiron, grandCentral } from "./avenue";
 import { midtown } from "./midtown";
 import { sidewalks } from "./sidewalks";
+import { dior, vuitton } from "./flagships";
 import { dressFront } from "./facades";
 import { sedan } from "./cars";
 import { timesSquare } from "./times-square";
 import { flatironSquare } from "./flatiron-square";
 import { crosstown } from "./crosstown";
 import { crossStreet } from "./cross-street";
+import { avenueCorners } from "./avenue-corners";
 import { eastFront, sideStreets } from "./east-end";
 import { centralPark } from "./central-park";
 
@@ -39,7 +41,11 @@ function traffic(b: Blocks) {
       p.avenue
     );
     const crossings =
-      x === 85 ? [475, 523, 575] : [309, 384, 475, 523, 575, 634];
+      x === 85
+        ? [575]
+        : x === 13
+          ? [384, 475, 523, 575, 634]
+          : [309, 384, 475, 523, 575, 634];
     for (const z of crossings)
       for (let i = east ? -3 : -5; i <= (east ? 3 : 5); i++) {
         b.plane(x + i * 2, 19.09, z, 1.2, 4.75, 0xe1dbca);
@@ -76,7 +82,11 @@ function traffic(b: Blocks) {
   for (const x of [13, 85])
     for (let z = 289; z < 674; z += 23)
       for (const side of [-1, 1]) {
-        if ((z > 390 && z < 465) || (x === 85 && (z < 465 || z > 571)))
+        if (
+          (z > 390 && z < 465) ||
+          z === 335 ||
+          (x === 85 && (z < 465 || z > 571 || z === 519))
+        )
           continue;
         // Place the light beyond the subway entrance, clear of its shop signs.
         const entrance = x === 13 && side === 1 && z === 381;
@@ -167,6 +177,7 @@ export function manhattan(opening = false) {
   eastRiver(b);
   traffic(b);
   sidewalks(b);
+  avenueCorners(b);
   const tower = (
     x: number,
     z: number,
@@ -179,9 +190,27 @@ export function manhattan(opening = false) {
     const hue = style === m.curtain || style === m.mirror ? 0xf7f8ff : 0xfff5e4;
     const stepping = style === m.deco || style === m.limestone;
     const lower = stepping ? h * 0.68 : h;
+    // Draw the same roof variations for each lot, independently of which
+    // building occupies it. The two flagships replace the generic frontage.
+    const plant = detail ? 2 + rand() * 6 : 0;
+    const mast = detail ? 4 + rand() ** 2 * 26 : 0;
+    const tank = detail === 2 && !stepping && rand() < 0.57;
+    if (x === 49 && z === 308) {
+      vuitton(b, x, z, w, d);
+      return;
+    }
+    const boutique = x === 121 && z === 549;
+    if (boutique) {
+      dior(b, x, z, w, d);
+      // The office floors are set well back behind the boutique roof.
+      x += 4;
+      z += 4;
+      w -= 14;
+      d -= 14;
+    }
     // The western carriageway runs under the first block.
     const portal = x === -23 && z === 308;
-    const lift = portal ? 8.2 : 0;
+    const lift = portal ? 8.2 : boutique ? 31 : 0;
     b.box(x, 19.2 + lift, z, w, lower - lift, d, hue, style, m.roof, portal);
     if ((x === 193 || x === 265) && z >= 367 && z <= 491)
       eastFront(b, x, z, w, d);
@@ -212,11 +241,10 @@ export function manhattan(opening = false) {
         m.roof
       );
     }
-    b.box(x, cap + 0.38, z, w * 0.31, 2 + rand() * 6, d * 0.34, steel, m.vents);
-    const mast = 4 + rand() ** 2 * 26;
+    b.box(x, cap + 0.38, z, w * 0.31, plant, d * 0.34, steel, m.vents);
     b.bar([x, cap, z], [x, cap + mast, z], 0.47, iron);
     b.box(x, cap + mast, z, 0.7, 0.83, 0.74, 0xff5226);
-    if (detail < 2) return;
+    if (detail < 2 || boutique) return;
     dressFront(b, x, z, w, d, lower, style);
     const baseX = portal ? -34.25 : x,
       baseWidth = portal ? 18.5 : w;
@@ -263,8 +291,7 @@ export function manhattan(opening = false) {
             0xc0a88c
           );
     }
-    if (!stepping && rand() < 0.57)
-      waterTower(b, x + w * 0.36, cap + 1, z - d * 0.3);
+    if (tank) waterTower(b, x + w * 0.36, cap + 1, z - d * 0.3);
     for (let i = 0; i < 5; i++)
       b.box(
         x - w * 0.25,
@@ -346,7 +373,6 @@ export function manhattan(opening = false) {
   }
   // Street signs are fixed to the actual facades; they have proper parallax.
   b.wall(-2, 31, 295, 0, 11, 29, 0xffffff, m.theater);
-  b.wall(28, 32, 304, 0, -15, 17, 0xffffff, m.poster);
   b.wall(28, 32, 383, 0, -13, 33, 0xffffff, m.tower);
   return b.faces;
 }

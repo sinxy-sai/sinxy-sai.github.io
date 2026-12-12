@@ -167,6 +167,18 @@ vec3 pavement(vec3 world,vec3 dir,vec3 base,float id,float glare,float day,vec2 
     float sheen=clamp(.15+.11*abs(dir.y)+glare*.49+.24*patches+.18*rough.b,0.,1.);
     color+=vec3(.071,.136,.194)*sheen;
     color+=vec3(.34,.159,.058)*glare*sheen*(.9+grain);
+    // Broken vertical streaks of the LED canyon on the rough street.
+    // Anchor the pools to each side of Broadway, even as the camera rolls.
+    if(st.y>692. && st.y<889. && st.x>48. && st.x<137.) {
+      float fade=smoothstep(692.,723.,st.y)*(1.-smoothstep(853.,889.,st.y));
+      float streak=texture2D(grainMap,st*vec2(.18,.016)+rough.xy*.028).b;
+      float x=st.x+rough.x*1.9;
+      float left=exp(-abs(x-63.)*.107), right=exp(-abs(x-94.)*.1);
+      float band=.5+.5*cos(st.y*.113+time*.72);
+      vec3 cyan=vec3(.022,.29,.46),pink=vec3(.56,.018,.061);
+      vec3 spill=mix(cyan,pink,band)*left+mix(pink,cyan,band)*right;
+      color+=spill*fade*(.4+.6*streak+.62*grain)*(1.-.71*day);
+    }
     if(id==${p.avenue}.){
       float d=abs((uv.x-.5)*24.);
       float groove=abs(mod(d,4.25)-2.125);
