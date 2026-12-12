@@ -155,7 +155,11 @@ const topics = getUniqueTags(
       }
 
       // Reset search param if search input is cleared
-      const searchInput = document.querySelector(".pagefind-ui__search-input");
+      const searchInput = document.querySelector<HTMLInputElement>(
+        ".pagefind-ui__search-input"
+      );
+      if (!query && window.matchMedia("(pointer:fine)").matches)
+        searchInput?.focus({ preventScroll: true });
       const clearButton = document.querySelector(".pagefind-ui__search-clear");
       searchInput?.addEventListener("input", resetSearchParam);
       clearButton?.addEventListener("click", resetSearchParam);

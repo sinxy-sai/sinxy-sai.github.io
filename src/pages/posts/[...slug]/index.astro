@@ -99,6 +99,7 @@ const commitRoot = editFeature.enabled
   : undefined;
 const tocHeadings = config.features.toc && !hideToc ? headings : [];
 const motif = articleMotif(post.id);
+const seriesEnd = title.indexOf("｜");
 
 let ogImageUrl: string | undefined;
 
@@ -141,21 +142,36 @@ const ogImage = ogImageUrl
     <div class="reading-progress" data-reading-progress aria-hidden="true">
     </div>
     <header class="post-header trace-rule" data-reveal>
-      <div data-pagefind-ignore><BackButton /></div>
-      <p class="plate-label page-index post-sheet" data-pagefind-ignore>
-        <i></i>阅读稿 / {
-          motif === "vue-dependencies"
-            ? "框架内核"
-            : motif === "go-array"
-              ? "语言运行时"
-              : "技术笔记"
-        }
-      </p>
+      <div class="post-strip" data-pagefind-ignore>
+        <BackButton />
+        <p class="plate-label page-index post-sheet">
+          <i></i>阅读稿 / {
+            motif === "vue-dependencies"
+              ? "框架内核"
+              : motif === "go-array"
+                ? "语言运行时"
+                : "技术笔记"
+          }
+        </p>
+      </div>
       <h1
         style={{ viewTransitionName: toTransitionName(post.id) }}
         class="post-title"
+        aria-label={title}
       >
-        {title}
+        {
+          seriesEnd > 0 ? (
+            <>
+              <span class="post-series">
+                {title.slice(0, seriesEnd)}
+                <span class="sr-only">｜</span>
+              </span>
+              {title.slice(seriesEnd + 1)}
+            </>
+          ) : (
+            title
+          )
+        }
       </h1>
       {description && <p class="post-lede">{description}</p>}
       <div class="post-details">
@@ -247,25 +263,26 @@ const ogImage = ogImageUrl
     for (const codeBlock of codeBlocks) {
       const wrapper = document.createElement("div");
       wrapper.className = "code-unit";
-      wrapper.style.position = "relative";
-
-      const computedStyle = getComputedStyle(codeBlock);
-      const hasFileNameOffset =
-        computedStyle.getPropertyValue("--file-name-offset").trim() !== "";
-
-      const topClass = hasFileNameOffset
-        ? "top-(--file-name-offset)"
-        : "-top-3";
-
+      const bar = document.createElement("div");
+      bar.className = "code-toolbar";
+      bar.setAttribute("data-pagefind-ignore", "");
+      const file = codeBlock.querySelector(":scope > span.absolute");
+      const caption = document.createElement("span");
+      caption.textContent =
+        file?.textContent ||
+        codeBlock.dataset.language?.toUpperCase() ||
+        "CODE";
+      file?.remove();
       const copyButton = document.createElement("button");
-      copyButton.className = `copy-code absolute end-3 ${topClass} bg-surface border px-2 py-1 text-xs leading-4 text-foreground font-medium`;
+      copyButton.className = "copy-code";
       copyButton.type = "button";
-      copyButton.innerHTML = copyButtonLabel;
+      copyButton.setAttribute("aria-live", "polite");
+      copyButton.textContent = copyButtonLabel;
       codeBlock.setAttribute("tabindex", "0");
-      codeBlock.appendChild(copyButton);
+      bar.append(caption, copyButton);
 
       codeBlock?.parentNode?.insertBefore(wrapper, codeBlock);
-      wrapper.appendChild(codeBlock);
+      wrapper.append(bar, codeBlock);
 
       copyButton.addEventListener("click", async () => {
         await copyCode(codeBlock, copyButton);

@@ -143,6 +143,15 @@ export function setupFieldDial(
     else choose(sector(bearing(dx, dy) - angle));
   }
 
+  controls
+    .querySelectorAll<HTMLButtonElement>("[data-field-step]")
+    .forEach(button => {
+      button.addEventListener(
+        "click",
+        () => choose(active + Number(button.dataset.fieldStep)),
+        { signal }
+      );
+    });
   dial.addEventListener("pointerdown", start, { signal });
   addEventListener("pointermove", track, { signal, passive: true });
   addEventListener("pointerup", event => finish(event, true), { signal });

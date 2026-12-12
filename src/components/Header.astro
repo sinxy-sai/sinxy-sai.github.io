@@ -28,6 +28,7 @@ const active = (path: string) =>
       : "location"
     : undefined;
 const links = [
+  { path: "posts", label: t.nav.posts },
   { path: "tags", label: t.nav.tags },
   ...(features.showArchives
     ? [{ path: "archives", label: t.nav.archives }]
@@ -48,37 +49,33 @@ const links = [
     <a
       class="site-wordmark"
       href={url("")}
+      aria-label={`${site.author} · ${site.title}`}
       aria-current={home ? "page" : undefined}
     >
       <svg
-        viewBox="0 0 28 28"
-        width="27"
-        height="27"
-        fill="none"
+        viewBox="0 0 36 36"
+        width="35"
+        height="35"
+        fill="var(--signal)"
         aria-hidden="true"
       >
-        <path
-          d="M3 9 17 3l8 5-14 6Zm0 5 8 5 14-6M3 19l8 5 14-6M11 14v10m6-21v5"
-          stroke="currentColor"
-          stroke-width="1.35"
-          stroke-linejoin="round"></path>
-        <path
-          class="wordmark-node"
-          d="M22.8 6.2h4.2v4.2h-4.2z"
-          fill="var(--signal)"></path>
+        <path class="wordmark-node" d="m18 1 16 8.5-7 3.8-9-4.8-9 4.8-7-3.8z"
+        ></path>
+        <path d="m2 12.5 16 8.6 16-8.6V20l-16 8.6L2 20z"></path>
+        <path d="m2 23 16 8.5L34 23v4L18 35.5 2 27z"></path>
+        <path d="m18 11.4 6.4 3.4-6.4 3.4-6.4-3.4z" fill="currentColor"></path>
       </svg>
-      <span>{site.title}</span>
+      <span>{site.author}</span>
     </a>
     <nav class="site-nav" aria-label="站点导航">
-      <a
-        class="site-nav-link site-nav-posts"
-        href={home ? "#articles" : url("posts")}
-        aria-current={active("posts")}
-        data-astro-reload={home ? "" : undefined}
-      >
-        {t.nav.posts}
-      </a>
       <ul class="site-nav-desktop" role="list">
+        <li>
+          <a
+            class="site-nav-link"
+            href={url("")}
+            aria-current={home ? "page" : undefined}>{t.nav.home}</a
+          >
+        </li>
         {
           links.map(({ path, label }) => (
             <li>
@@ -94,16 +91,23 @@ const links = [
         }
       </ul>
       <div class="site-nav-actions">
+        <a
+          class="site-nav-link site-nav-posts"
+          href={url("posts")}
+          aria-current={active("posts")}>{t.nav.posts}</a
+        >
         {
           features.search === "pagefind" && (
             <a
-              class="site-icon-control"
+              class="site-icon-control site-search-link"
+              aria-keyshortcuts="/"
               href={url("search")}
               title={t.nav.search}
               aria-label={t.nav.search}
               aria-current={active("search")}
             >
               <IconSearch aria-hidden="true" />
+              <kbd aria-hidden="true">/</kbd>
             </a>
           )
         }
@@ -131,7 +135,7 @@ const links = [
           </summary>
           <ul role="list">
             {
-              links.map(({ path, label }) => (
+              links.slice(1).map(({ path, label }) => (
                 <li>
                   <a
                     class="site-nav-link"
@@ -152,6 +156,31 @@ const links = [
 
 <script>
   document.addEventListener("keydown", event => {
+    if (
+      event.key === "/" &&
+      !event.defaultPrevented &&
+      !event.repeat &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      !event.isComposing &&
+      !(
+        event.target instanceof HTMLElement &&
+        (event.target.isContentEditable ||
+          event.target.closest("input, textarea, select, dialog"))
+      )
+    ) {
+      const search =
+        document.querySelector<HTMLAnchorElement>(".site-search-link");
+      if (!search) return;
+      event.preventDefault();
+      if (search.hasAttribute("aria-current"))
+        document
+          .querySelector<HTMLInputElement>(".pagefind-ui__search-input")
+          ?.focus();
+      else search.click();
+      return;
+    }
     if (event.key !== "Escape") return;
     const menu = document.querySelector<HTMLDetailsElement>(
       "[data-site-menu][open]"

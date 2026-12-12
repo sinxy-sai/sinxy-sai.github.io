@@ -1,76 +1,122 @@
 @import "./field.css";
 
 .field-articles {
-  padding-block-start: clamp(1.15rem, 3.5vw, 3.4rem);
+  padding-block-start: clamp(1.6rem, 3.3vw, 3.1rem);
 }
 .field-issue {
-  min-width: 0;
   display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding-block-end: 1.25rem;
-  border-block-end: 1px solid var(--strong-border);
+  align-items: center;
+  gap: clamp(0.3rem, 1.4vw, 1.25rem);
+  padding-block-end: clamp(0.95rem, 1.75vw, 1.6rem);
 }
 .field-issue h2 {
-  font-weight: 730;
-  font-size: clamp(2.15rem, 5vw, 4rem);
-  letter-spacing: -0.065em;
-  line-height: 1.05;
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  margin-inline-end: auto;
+  font-weight: 770;
+  font-size: clamp(1.5rem, 2.65vw, 2.42rem);
+  letter-spacing: -0.026em;
+  line-height: 1.2;
+}
+.field-issue h2 i {
+  width: 0.15em;
+  height: 0.87em;
+  background: var(--signal);
 }
 .field-issue h2 sup {
-  color: var(--accent);
+  color: var(--muted-foreground);
   font: 0.83rem var(--mono);
-  margin-inline-start: 0.55rem;
-  vertical-align: super;
+  position: static;
 }
-.field-issue .plate-label {
-  display: block;
-  margin-block-end: 0.45rem;
+.field-issue h2 sup::before {
+  content: "[";
+}
+.field-issue h2 sup::after {
+  content: "]";
 }
 .field-archive {
   flex: none;
+  font-size: 0.87rem;
+  border: none;
+}
+.field-archive svg {
+  width: 1.18rem;
+  height: 1.18rem;
+}
+.index-view:not([hidden]) {
+  display: flex;
+  align-items: center;
+}
+.index-view:has(+ .field-archive)::after {
+  content: "";
+  height: 1.1rem;
+  width: 1px;
+  margin-inline-start: 0.85rem;
+  background: var(--border);
+}
+.index-view button {
+  display: grid;
+  place-items: center;
+  width: 2.65rem;
+  height: 2.75rem;
+  color: var(--muted-foreground);
+}
+.index-view button[aria-pressed="true"] {
+  color: var(--accent);
+}
+.index-view button:is(:hover, :focus-visible) {
+  background: var(--surface);
+}
+.index-view svg {
+  width: 1.12rem;
+  height: 1.12rem;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  fill: none;
 }
 .field-article-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 clamp(1rem, 4vw, 3.8rem);
+  gap: 2.1rem clamp(1.2rem, 2.7vw, 2.75rem);
 }
 .field-article {
   min-width: 0;
   border-block-end: 1px solid var(--border);
-  padding-block: clamp(1.15rem, 3vw, 2.1rem);
+  padding-block-end: clamp(1.15rem, 2.1vw, 2rem);
 }
 .field-story {
   display: block;
 }
 .field-cover {
   overflow: hidden;
-  border: 1px solid var(--strong-border);
+  border: 1px solid var(--border);
   background: var(--diagram-paper);
   position: relative;
 }
-.field-cover::after {
-  position: absolute;
-  pointer-events: none;
-  content: "";
-  inset: 0;
-  border-inline-start: 3px solid var(--signal);
-  transform: scaleY(0);
-  transform-origin: bottom;
-}
-.field-story:is(:hover, :focus-visible) .field-cover::after {
-  transform: scaleY(1);
+.field-story:is(:hover, :focus-visible) .field-cover {
+  border-color: var(--signal);
 }
 .field-index-line {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  justify-content: space-between;
-  margin-block: 0.85rem 0.42rem;
+  gap: 1rem;
+  margin-block: 1.2rem 0.64rem;
 }
 .field-index-line .plate-label {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
   color: var(--accent);
+  font-weight: 650;
+  text-transform: uppercase;
+  font-size: 0.81rem;
+}
+.field-index-line .plate-label::after {
+  content: "";
+  width: 1.65rem;
+  height: 1px;
+  background: var(--strong-border);
 }
 .field-story-heading {
   display: grid;
@@ -80,10 +126,10 @@
 }
 .field-story-heading h3 {
   min-width: 0;
-  font-size: clamp(1.2rem, 2.2vw, 1.75rem);
-  line-height: 1.36;
-  font-weight: 690;
-  letter-spacing: -0.032em;
+  font-size: clamp(1.2rem, 1.72vw, 1.6rem);
+  line-height: 1.46;
+  font-weight: 700;
+  letter-spacing: -0.014em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -91,33 +137,117 @@
   color: var(--accent);
 }
 .field-article-arrow {
-  width: 1em;
-  height: 1em;
-  color: var(--accent);
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--muted-foreground);
   transform: rotate(-45deg);
 }
 .field-post-dek {
-  margin-block: 0.55rem 0.35rem;
+  margin-block: 0.66rem 0.5rem;
   color: var(--muted-foreground);
-  line-height: 1.67;
-  font-size: 0.9rem;
+  line-height: 1.78;
+  font-size: 0.95rem;
+}
+.field-article .tag-pile {
+  margin-inline-start: -0.42rem;
+}
+.field-article .tag-pill {
+  gap: 0.08em;
+}
+.field-article .tag-pill span {
+  color: var(--accent);
 }
 .field-empty {
   padding-block: 2rem;
   color: var(--muted-foreground);
 }
-
-@media (max-width: 42rem) {
+[data-layout="list"] .field-article-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border-block-start: 1px solid var(--border);
+}
+[data-layout="list"] .field-article {
+  padding-block: 1.1rem;
+}
+[data-layout="list"] .field-story {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 13rem 1fr;
+  gap: 1.5rem;
+}
+[data-layout="list"] :is(.field-cover, .tag-pile, .field-post-dek) {
+  display: none;
+}
+[data-layout="list"] .field-index-line {
+  margin: 0;
+}
+[data-layout="list"] .field-story-heading h3 {
+  font-size: clamp(1.06rem, 1.68vw, 1.38rem);
+}
+@media (max-width: 47.99rem) {
   .field-article-list {
     grid-template-columns: minmax(0, 1fr);
+  }
+  [data-layout="list"] .field-story {
+    grid-template-columns: 1fr;
+    gap: 0.48rem;
+  }
+  .field-issue h2 {
+    gap: 0.3em;
+  }
+  .field-issue h2 sup {
+    font-size: 0.71rem;
+  }
+  .index-view button {
+    width: 2.3rem;
+  }
+  .index-view:has(+ .field-archive)::after {
+    display: none;
+  }
+  .field-archive {
+    font-size: 0.81rem;
+  }
+}
+@media (max-width: 24.99rem) {
+  .field-issue h2 {
+    font-size: 1.25rem;
+  }
+  .field-issue h2 sup {
+    display: none;
+  }
+  .field-archive {
+    gap: 0.18rem;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .field-article-arrow,
-  .field-cover::after {
-    transition: transform 260ms var(--out-quart);
+  .field-cover,
+  .field-archive svg {
+    transition:
+      transform 260ms var(--out-quart),
+      border-color 230ms;
   }
-  .field-story:is(:hover, :focus-visible) .field-article-arrow {
+  .field-story:is(:hover, :focus-visible) .field-article-arrow,
+  .field-archive:is(:hover, :focus-visible) svg {
+    color: var(--accent);
     transform: translate(0.15rem, -0.15rem) rotate(-45deg);
+  }
+  .field-article-list article {
+    animation: index-enter 340ms var(--out-quart);
+  }
+  [data-layout="list"] .field-article-list article {
+    animation-name: index-shift;
+  }
+}
+@keyframes index-enter {
+  from {
+    opacity: 0.64;
+    translate: 0 6px;
+  }
+}
+@keyframes index-shift {
+  from {
+    opacity: 0.64;
+    translate: 7px 0;
   }
 }

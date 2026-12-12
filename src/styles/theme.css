@@ -15,11 +15,11 @@
 
 /* Shared typography, rhythm, and materials for every route. */
 :root {
-  --site-max: 86rem;
-  --content-max: 72rem;
+  --site-max: 91rem;
+  --content-max: 78rem;
   --read-max: 48rem;
-  --site-gutter: clamp(1.125rem, 4.8vw, 4.75rem);
-  --masthead: 4.625rem;
+  --site-gutter: clamp(1.25rem, 6.5vw, 6.25rem);
+  --masthead: 4.875rem;
   --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
   --out-quart: cubic-bezier(0.2, 0.7, 0.22, 1);
 }
@@ -27,40 +27,41 @@
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --background: #f2efe7;
-  --surface: #eae6dc;
-  --surface-raised: #f9f6ee;
-  --foreground: #25231d;
-  --accent: #a3351c;
-  --signal: #d84926;
+  --background: #f5f4ef;
+  --surface: #ebeae4;
+  --surface-raised: #fffefa;
+  --foreground: #151619;
+  --accent: #b53b08;
+  --signal: #ff5a16;
   --accent-foreground: #fffaf2;
-  --muted: #e2ded2;
-  --muted-foreground: #626057;
-  --border: #c6c0b2;
-  --strong-border: #8a857a;
-  --mesh-ink: #393c34;
-  --diagram-paper: #e8e4d8;
+  --muted: #e2e1da;
+  --muted-foreground: #5b5d60;
+  --border: #d0d0ca;
+  --strong-border: #969795;
+  --mesh-ink: #34373a;
+  --diagram-paper: #eeede7;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --background: #1a1b18;
-  --surface: #22231f;
-  --surface-raised: #292a24;
-  --foreground: #f0ede0;
-  --accent: #ff9272;
-  --signal: #fa704a;
-  --accent-foreground: #211c18;
-  --muted: #32332d;
-  --muted-foreground: #b2b0a2;
-  --border: #45463e;
-  --strong-border: #7a7b70;
-  --mesh-ink: #e5e3d3;
-  --diagram-paper: #21221d;
+  --background: #0d0e10;
+  --surface: #16181b;
+  --surface-raised: #1d1f23;
+  --foreground: #f4f4f2;
+  --accent: #ff763f;
+  --signal: #ff601e;
+  --accent-foreground: #101113;
+  --muted: #27292e;
+  --muted-foreground: #a3a6ad;
+  --border: #2c2e32;
+  --strong-border: #56595e;
+  --mesh-ink: #e1e3e5;
+  --diagram-paper: #131518;
 }
 
 @media (max-width: 47.99rem) {
   :root {
-    --masthead: 4.125rem;
+    --masthead: 4rem;
+    --site-gutter: clamp(1.125rem, 5.4vw, 2rem);
   }
 }

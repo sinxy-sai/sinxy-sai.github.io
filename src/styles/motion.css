@@ -26,9 +26,7 @@
     opacity: calc(0.89 + 0.11 * var(--wipe));
     translate: 0 calc((1 - var(--wipe)) * 12px);
   }
-  [data-reveal]
-    .article-diagram
-    :is(.diagram-stroke, .diagram-signal, .diagram-trace) {
+  [data-reveal] .article-diagram .diagram-grid {
     clip-path: inset(0 calc((1 - var(--etch)) * 100%) 0 0);
   }
   [data-reveal] .atlas-paths {

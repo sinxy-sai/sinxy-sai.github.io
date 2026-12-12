@@ -1,3 +1,4 @@
+import { cityFrame, cityProgress } from "./field-city";
 import {
   clamp,
   ease,
@@ -16,10 +17,11 @@ import {
 } from "./field-station";
 
 export const fieldScenes = [
-  { id: "weave", label: "线带", detail: "三维编织线带" },
-  { id: "wave", label: "柱浪", detail: "起伏柱阵" },
-  { id: "station", label: "车站", detail: "纽约中央车站立体点云" },
-  { id: "map", label: "街图", detail: "纽约中城街区缩放" },
+  { id: "core", label: "体素核心", detail: "可拆解体素核心" },
+  { id: "weave", label: "编织线带", detail: "三维编织线带" },
+  { id: "wave", label: "波动柱阵", detail: "起伏柱阵" },
+  { id: "station", label: "车站点云", detail: "纽约中央车站立体点云" },
+  { id: "map", label: "街区剖面", detail: "纽约中城街区三层剖面" },
 ] as const;
 export type SceneId = (typeof fieldScenes)[number]["id"];
 type Annotation = {
@@ -46,7 +48,6 @@ const path = (
   fill = false
 ): Stroke => ({ marks, layer, opacity, weight, closed, fill });
 const segment = (a: Mark, b: Mark): Mark[] => [a, b];
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const samples = (count: number, fn: (t: number) => Mark) =>
   Array.from({ length: count }, (_, i) => fn(i / (count - 1)));
 const ellipse = (point: Mark, rx: number, ry: number) =>
@@ -270,313 +271,15 @@ function pilings(
   };
 }
 
-type Tile = { x: number; y: number; w: number; h: number; tone: number };
-const avenues = [
-  -4.78, -3.77, -2.64, -1.52, -0.38, 0.69, 1.49, 2.59, 3.67, 4.45,
-];
-const town: Tile[] = [];
-const blocks = (column: number, row: number) =>
-  ((Math.imul((column + 11) * 43 + (row + 22) * 71, 3100384429) >>> 12) %
-    1000) /
-  1000;
-for (let i = 0; i < avenues.length - 1; i++)
-  for (let j = -11; j < 15; j++) {
-    if ((i === 3 && j < 0 && j >= -2) || (i === 6 && j >= 0 && j < 3)) continue;
-    const x = avenues[i] + 0.095,
-      y = j * 0.34 + 0.056;
-    const w = avenues[i + 1] - x - 0.095,
-      h = 0.217;
-    const n = 3 + Math.floor(blocks(i, j) * 5);
-    for (let k = 0; k < n; k++) {
-      const tw = w / n;
-      const right = blocks(i + k, j + 3);
-      const a = 0.022 + right * 0.035;
-      const tH = h * (0.74 + right * 0.24);
-      town.push({
-        x: x + k * tw + a,
-        y: y + (h - tH) * blocks(k, j + 9),
-        w: tw - a - 0.022,
-        h: tH,
-        tone: blocks(i - k, j - k),
-      });
-    }
-  }
-
-function atlas(
-  width: number,
-  height: number,
-  portrait: boolean,
-  pose: FieldPose,
-  age: number
-): FieldFrame {
-  const gate = clamp((pose.assembly - 0.15) / 0.84),
-    alpha = 1 - pose.scroll * 0.49;
-  const gesture = pose.impulses.length
-    ? Math.max(
-        ...pose.impulses.map(hit => Math.sin(Math.PI * clamp(hit.age)) * 0.28)
-      )
-    : 0;
-  const zoom =
-    1 +
-    0.86 * ease((age - 0.64) / 4.5) +
-    0.12 * ease((age - 3.5) / 3.8) +
-    gesture;
-  const focusX =
-    mix(-0.15, 1.39, (zoom - 1) / 1.04) + (pose.x - 0.5) * 0.46 * pose.pull;
-  const focusY =
-    mix(0.33, 0.22, (zoom - 1) / 1.04) - (pose.y - 0.5) * 0.49 * pose.pull;
-  const angle =
-    (portrait ? -0.38 : -0.48) +
-    0.16 * (zoom - 1) +
-    (pose.x - 0.5) * 0.075 * pose.pull;
-  const unit =
-    Math.min(
-      width * (portrait ? 0.073 : 0.083),
-      height * (portrait ? 0.105 : 0.078)
-    ) * zoom;
-  const c = Math.cos(angle),
-    s = Math.sin(angle);
-  const map = (x: number, y: number): Mark => {
-    const dx = x - focusX,
-      dy = focusY - y;
-    return {
-      x: width * 0.5 + (dx * c - dy * s) * unit,
-      y: height * 0.48 + (dx * s + dy * c) * unit + pose.scroll * height * 0.1,
-    };
-  };
-  const rect = (x: number, y: number, w: number, h: number): Mark[] => [
-    map(x, y),
-    map(x + w, y),
-    map(x + w, y + h),
-    map(x, y + h),
-  ];
-  const strokes: Stroke[] = [];
-  const annotation: Annotation[] = [];
-  const early = ease(gate / 0.63) * alpha;
-  const built = ease((gate - 0.19) / 0.79) * alpha;
-  const acc = ease((gate - 0.48) / 0.5) * alpha;
-
-  // This is a drawn schematic, not a navigable basemap or a survey of footprints.
-  const bounds = [
-    [-5.3, -3.8],
-    [-5.53, -2.72],
-    [-5.55, -0.94],
-    [-5.34, 0.6],
-    [-5.6, 2.2],
-    [-5.55, 4.88],
-    [4.91, 4.88],
-    [4.72, 2.56],
-    [4.45, 1.15],
-    [4.91, 0.12],
-    [4.82, -1.71],
-    [5.27, -3.8],
-  ];
-  strokes.push(
-    path(
-      bounds.map(([x, y]) => map(x, y)),
-      "guide",
-      early * 0.75,
-      1.13,
-      true
-    )
-  );
-  strokes.push(
-    path(
-      bounds.map(([x, y]) => map(x, y)),
-      "ink",
-      early * 0.061,
-      0,
-      true,
-      true
-    )
-  );
-  for (let row = -13; row <= 19; row++) {
-    const y = row * 0.27;
-    strokes.push(
-      path(
-        segment(map(-5.65, y), map(-7.15, y - 0.69)),
-        "guide",
-        0.2 * early,
-        0.66
-      )
-    );
-    strokes.push(
-      path(
-        segment(map(5.11, y), map(6.65, y + 0.72)),
-        "guide",
-        0.2 * early,
-        0.66
-      )
-    );
-  }
-
-  for (const a of avenues)
-    strokes.push(
-      path(
-        segment(map(a, -3.8), map(a, 4.89)),
-        "guide",
-        early * (a === 1.49 ? 0.75 : 0.61),
-        a === 1.49 ? 1.14 : 0.71
-      )
-    );
-  for (let i = -11; i <= 14; i++) {
-    const y = i * 0.34;
-    strokes.push(
-      path(
-        segment(
-          map(-5.37 + Math.max(0, Math.abs(y) - 1.2) * 0.04, y),
-          map(4.65, y)
-        ),
-        "guide",
-        early * (i === 0 ? 0.86 : 0.59),
-        i === 0 ? 1.64 : 0.76
-      )
-    );
-  }
-  strokes.push({
-    ...path(
-      [
-        map(-2.04, -3.8),
-        map(-2.48, -2.31),
-        map(-2.76, -0.86),
-        map(-3.47, 0.72),
-        map(-4.25, 2.11),
-        map(-4.37, 4.9),
-      ],
-      "ink",
-      early * 0.61,
-      1.22
-    ),
-    dash: [6, 3],
-  });
-
-  for (const tile of town) {
-    const marks = rect(tile.x, tile.y, tile.w, tile.h);
-    if (
-      marks.every(m => m.x < 20) ||
-      marks.every(m => m.x > width - 20) ||
-      marks.every(m => m.y < -15) ||
-      marks.every(m => m.y > height + 15)
-    )
-      continue;
-    const stay = Math.max(
-      0,
-      0.53 + 0.25 * Math.sin(tile.x * 1.6 + tile.y * 0.83)
-    );
-    const tone = built * stay * (0.33 + tile.tone * 0.41);
-    strokes.push(path(marks, "ink", tone, 0.61, true));
-    if (tile.tone > 0.74)
-      strokes.push(path(marks, "guide", tone * 0.34, 0, true, true));
-  }
-
-  const bryant = rect(-1.44, -0.63, 0.96, 0.57);
-  strokes.push(path(bryant, "guide", built * 0.78, 1.12, true));
-  strokes.push(path(bryant, "guide", built * 0.2, 0, true, true));
-  for (let offset = 0.08; offset < 0.95; offset += 0.08) {
-    const a = map(-1.44 + offset, -0.63),
-      b = map(-1.44 + offset, -0.06);
-    strokes.push(path(segment(a, b), "guide", built * 0.45, 0.66));
-  }
-  const terminal = rect(1.59, 0.05, 0.91, 0.91);
-  strokes.push(path(terminal, "signal", acc * 0.28, 0, true, true));
-  strokes.push(path(terminal, "signal", acc, 1.17, true));
-  for (let offset = 0.1; offset < 0.88; offset += 0.11)
-    strokes.push(
-      path(
-        segment(map(1.59 + offset, 0.1), map(1.59 + offset, 0.89)),
-        "signal",
-        acc * 0.56,
-        0.73
-      )
-    );
-  const tripStart = -2.6,
-    tripEnd = 1.49;
-  const endpoint = map(mix(tripStart, tripEnd, ease((gate - 0.49) / 0.5)), 0);
-  strokes.push(
-    path(segment(map(tripStart, 0), endpoint), "signal", acc * 0.93, 1.74)
-  );
-  const pin = map(1.49, 0.08);
-  const mark = map(1.92, 0.49);
-  const markerSize = 6 + 2.1 * Math.sin(age * 2.35);
-  strokes.push(
-    path(ellipse(pin, markerSize, markerSize), "signal", acc * 0.98, 1.3)
-  );
-  strokes.push(
-    path(
-      ellipse(pin, markerSize + 6, markerSize + 6),
-      "signal",
-      acc * 0.36,
-      0.77
-    )
-  );
-  const anchor = {
-    x: Math.min(width - 38, mark.x + 56),
-    y: Math.max(height * 0.18, mark.y - 54),
-  };
-  strokes.push(
-    path(
-      [mark, { x: anchor.x - 10, y: anchor.y }, anchor],
-      "signal",
-      acc * 0.86,
-      0.92
-    )
-  );
-  annotation.push({ ...anchor, text: "GCT", layer: "signal", opacity: acc });
-  const at42 = map(-2.48, 0),
-    pk = map(-1.0, -0.31);
-  annotation.push({
-    x: at42.x,
-    y: at42.y - 7,
-    text: "42 ST",
-    layer: "signal",
-    opacity: acc,
-  });
-  annotation.push({
-    x: pk.x,
-    y: pk.y + 5,
-    text: "BRYANT PK",
-    opacity: acc * 0.82,
-    align: "center",
-  });
-  const legendY = height * 0.84,
-    legendX = width * (portrait ? 0.11 : 0.091),
-    legendW = width * (portrait ? 0.215 : 0.12);
-  strokes.push(
-    path(
-      segment({ x: legendX, y: legendY }, { x: legendX + legendW, y: legendY }),
-      "ink",
-      built * 0.64,
-      0.8
-    )
-  );
-  for (let i = 0; i <= 8; i++) {
-    const x = legendX + (i * legendW) / 8;
-    strokes.push(
-      path(
-        segment({ x, y: legendY }, { x, y: legendY + (i % 4 === 0 ? 9 : 4) }),
-        "ink",
-        built * 0.63,
-        0.8
-      )
-    );
-  }
-  annotation.push({
-    x: legendX,
-    y: legendY + 24,
-    text: "MIDTOWN / SCHEMATIC",
-    opacity: built * 0.83,
-  });
-  return { strokes, annotations: annotation, readout: `× ${zoom.toFixed(2)}` };
-}
-
 export function frameFor(
-  id: SceneId,
+  id: Exclude<SceneId, "core">,
   width: number,
   height: number,
   portrait: boolean,
   pose: FieldPose,
   age: number,
-  view: StationView = stationHomeView
+  view: StationView = stationHomeView,
+  progress = cityProgress(age)
 ): FieldFrame {
   if (id === "weave")
     return {
@@ -585,29 +288,34 @@ export function frameFor(
     };
   let drawing: FieldFrame;
   if (id === "wave") drawing = pilings(width, height, portrait, pose, age);
-  else if (id === "map") drawing = atlas(width, height, portrait, pose, age);
+  else if (id === "map")
+    drawing = cityFrame(width, height, portrait, pose, progress);
   else {
     const cloud = stationScan(width, height, portrait, pose, age, view);
     const azimuth = (Math.round(wrapHeading(view.heading)) + 360) % 360;
     const tilt = Math.round(view.tilt);
     const opacity =
       ease((pose.assembly - 0.5) / 0.5) * (1 - pose.scroll * 0.57);
+    const gutter = width * (portrait ? 0.105 : 0.12);
+    const captionY = height * (portrait ? 0.824 : 0.85);
+    // Leave the lower right corner free for the touch controls.
+    const stack = width <= 480;
     drawing = {
       strokes: cloud.strokes,
       annotations: [
         {
-          x: width * (portrait ? 0.105 : 0.12),
-          y: height * (portrait ? 0.824 : 0.85),
+          x: gutter,
+          y: captionY,
           text: `GCT / ${stationCompass(view.heading)}`,
           opacity,
         },
         {
-          x: width * (portrait ? 0.895 : 0.88),
-          y: height * (portrait ? 0.824 : 0.85),
+          x: stack ? gutter : width - gutter,
+          y: captionY + (stack ? 14 : 0),
           text: `N ${String(cloud.pointCount).padStart(5, "0")}`,
           layer: "signal",
           opacity,
-          align: "right",
+          align: stack ? "left" : "right",
         },
       ],
       readout: `AZ ${String(azimuth).padStart(3, "0")}° / EL ${tilt >= 0 ? "+" : "−"}${Math.abs(tilt)}°`,

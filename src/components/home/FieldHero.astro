@@ -1,76 +1,139 @@
 ---
 import config from "@/config";
+import IconGithub from "@/assets/icons/socials/github.svg";
 import PaperDots from "@/components/PaperDots.astro";
 import FieldDial from "./FieldDial.astro";
 import FieldStill from "./FieldStill.astro";
 ---
 
 <section class="field-hero" data-field-stage aria-labelledby="field-title">
-  <h1 id="field-title" class="sr-only">{config.site.title}</h1>
-  <div class="field-viewport" data-field-viewport aria-hidden="true">
-    <PaperDots step={17} />
-    <div class="field-register">
-      <i></i><i></i><i></i><i></i>
-      <span class="field-register-cross"></span>
-      <span class="field-register-cross"></span>
-      <span class="field-register-cross"></span>
+  <PaperDots step={22} />
+  <div class="site-wide">
+    <div class="field-layout">
+      <div class="field-intro">
+        <p class="field-kicker" lang="en">
+          <i class="index-slashes" aria-hidden="true"></i>Source Notes
+        </p>
+        <h1 id="field-title">
+          {config.site.title}<span aria-hidden="true"></span>
+        </h1>
+        <p class="field-description">
+          {config.site.description.replace("，", "，\n")}
+        </p>
+        <div class="field-links">
+          <a class="field-cta" href="#articles" data-astro-reload>
+            阅读文章
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 3v17m-7-7 7 7 7-7"></path>
+            </svg>
+          </a>
+          {
+            config.site.profile && (
+              <a class="field-github" href={config.site.profile}>
+                <IconGithub aria-hidden="true" /> GitHub
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <path d="M3 13 13 3M4 3h9v9" />
+                </svg>
+              </a>
+            )
+          }
+        </div>
+      </div>
+      <div class="field-viewport" data-field-viewport aria-hidden="true">
+        <FieldStill />
+        <canvas class="field-drawing" data-field-canvas></canvas>
+      </div>
+      <div class="field-instrument">
+        <i></i><span aria-hidden="true" data-field-readout></span>
+        <button
+          type="button"
+          class="field-inspect"
+          aria-haspopup="dialog"
+          aria-label="放大场景"
+          title="放大场景"
+          hidden
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"></path>
+            <path d="m5 5 14 14M5 19 19 5"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="field-bottom">
+        <FieldDial />
+        <div class="field-tools">
+          <button
+            type="button"
+            class="field-explode"
+            data-core-toggle
+            hidden
+            aria-pressed="false"
+            title="点按切换拆解，方向键旋转，Home 复位"
+            aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"
+              ></path>
+            </svg>
+            <span>拆解</span>
+          </button>
+          <div class="field-gesture" data-field-gesture hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M10 16c-4.6-.4-8-2.3-8-4.5C2 9 6.5 7 12 7s10 2 10 4.5c0 1.8-2.3 3.3-5.8 4.1M7 12.5l3.5 3.7L6 19"
+              ></path>
+            </svg>
+            <span>拖动旋转</span>
+          </div>
+          <div
+            class="field-orbit-tools"
+            data-station-orbit
+            hidden
+            role="group"
+            aria-label="车站点云视角"
+          >
+            <div
+              class="field-orbit-pad"
+              data-station-pad
+              tabindex="0"
+              role="group"
+              aria-label="拖拽或用方向键调整方位和俯仰，按 Home 复位"
+              title="拖拽调整方位和俯仰"
+            >
+              <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+                <circle cx="14" cy="14" r="11"></circle>
+                <path d="M2 14h24M14 2v24" opacity=".52"></path>
+                <path class="field-orbit-needle" d="m14 5 3.2 12-3.2-2-3.2 2z"
+                ></path>
+              </svg>
+            </div>
+            <button
+              class="field-orbit-reset"
+              type="button"
+              data-station-reset
+              aria-label="复位车站视角"
+              title="复位车站视角"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+                ><path d="M5 9a7 7 0 1 1 0 7m0-7V4m0 5h5"></path></svg
+              >
+            </button>
+          </div>
+          <div class="field-city-tools" data-city-tools hidden>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value="0"
+              aria-label="街区剖层进度"
+              aria-valuetext="街道"
+            />
+          </div>
+        </div>
+      </div>
+      <dialog class="field-viewer" aria-label="场景查看器"></dialog>
+      <div class="field-seam" aria-hidden="true"></div>
     </div>
-    <div class="field-stamp">
-      <svg viewBox="0 0 76 34" focusable="false"
-        ><path
-          d="M1 17h74M38 1v32M3 17C16 17 13 3 26 3c15 0 9 28 24 28 13 0 10-14 23-14"
-        ></path><circle cx="38" cy="17" r="3"></circle></svg
-      >
-    </div>
-    <span class="field-readout" data-field-readout>φ 0.90</span>
-    <span class="field-plate-id" data-field-index hidden>01 / 04</span>
-    <FieldStill />
-    <FieldStill portrait />
-    <canvas class="field-drawing" data-field-canvas></canvas>
-    <div class="field-scan" aria-hidden="true"></div>
-  </div>
-  <div
-    class="field-orbit-tools"
-    data-station-orbit
-    hidden
-    role="group"
-    aria-label="车站点云视角"
-  >
-    <div
-      class="field-orbit-pad"
-      data-station-pad
-      tabindex="0"
-      role="group"
-      aria-label="拖拽或用方向键调整方位和俯仰，按 Home 复位"
-      title="拖拽调整方位和俯仰"
-    >
-      <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-        <circle cx="14" cy="14" r="11"></circle>
-        <path d="M2 14h24M14 2v24" opacity=".52"></path>
-        <path class="field-orbit-needle" d="m14 5 3.2 12-3.2-2-3.2 2z"></path>
-      </svg>
-    </div>
-    <button
-      class="field-orbit-reset"
-      type="button"
-      data-station-reset
-      aria-label="复位车站视角"
-      title="复位车站视角"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
-        ><path d="M5 9a7 7 0 1 1 0 7m0-7V4m0 5h5"></path></svg
-      >
-    </button>
-  </div>
-  <div class="field-bottom site-wide">
-    <div class="field-seam" aria-hidden="true"></div>
-    <FieldDial />
-    <a class="field-cta" href="#articles" data-astro-reload>
-      <span>阅读文章</span>
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
-        ><path d="M12 4v14m-5-5 5 5 5-5"></path></svg
-      >
-    </a>
   </div>
 </section>
 

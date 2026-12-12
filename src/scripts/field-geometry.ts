@@ -3,7 +3,7 @@ const STEPS = 156;
 const STRANDS = 19;
 
 export type Mark = { x: number; y: number; z?: number };
-export type Layer = "ink" | "guide" | "signal";
+export type Layer = "ink" | "guide" | "signal" | "paper";
 export type Stroke = {
   marks: Mark[];
   layer: Layer;

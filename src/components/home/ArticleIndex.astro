@@ -27,29 +27,53 @@ const t = useTranslations(locale);
   aria-labelledby="articles-title"
 >
   <div class="site-wide">
-    <div data-reveal>
-      <header class="field-issue reveal-body trace-rule">
-        <div>
-          <span class="plate-label">阅读索引 / 按最近更新</span>
-          <h2 id="articles-title">
-            {t.nav.posts}
-            <sup aria-label={`${posts.length} 篇`}
-              >{String(posts.length).padStart(2, "0")}</sup
+    <header class="field-issue">
+      <h2 id="articles-title">
+        <i aria-hidden="true"></i>
+        最新文章
+        <sup aria-label={`${posts.length} 篇`}
+          >{String(posts.length).padStart(2, "0")}</sup
+        >
+      </h2>
+      {
+        posts.length > 1 && (
+          <div class="index-view" role="group" aria-label="文章排列方式" hidden>
+            <button
+              type="button"
+              data-view="grid"
+              aria-label="网格视图"
+              title="网格视图"
+              aria-pressed="true"
             >
-          </h2>
-        </div>
-        {
-          config.features.showArchives && (
-            <a
-              href={getRelativeLocaleUrl(locale, "archives")}
-              class="editorial-link field-archive"
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M2 2h6v6H2zm10 0h6v6h-6zM2 12h6v6H2zm10 0h6v6h-6z" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              data-view="list"
+              aria-label="列表视图"
+              title="列表视图"
+              aria-pressed="false"
             >
-              浏览归档 <IconArrowRight aria-hidden="true" />
-            </a>
-          )
-        }
-      </header>
-    </div>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M2 4h2m3 0h11M2 10h2m3 0h11M2 16h2m3 0h11" />
+              </svg>
+            </button>
+          </div>
+        )
+      }
+      {
+        config.features.showArchives && (
+          <a
+            href={getRelativeLocaleUrl(locale, "archives")}
+            class="editorial-link field-archive"
+          >
+            浏览归档 <IconArrowRight aria-hidden="true" />
+          </a>
+        )
+      }
+    </header>
     {
       posts.length ? (
         <ul class="field-article-list" role="list">
@@ -69,7 +93,7 @@ const t = useTranslations(locale);
                     </div>
                     <div class="field-index-line">
                       <span class="plate-label" aria-hidden="true">
-                        {String(index + 1).padStart(2, "0")} / 文章
+                        {data.tags[0] || "NOTES"}
                       </span>
                       <Datetime class="story-date" {...data} />
                     </div>
@@ -101,6 +125,7 @@ const t = useTranslations(locale);
                               `tags/${slugifyStr(tag)}/`
                             )}
                           >
+                            <span aria-hidden="true">#</span>
                             {tag}
                           </a>
                         </li>
@@ -118,3 +143,47 @@ const t = useTranslations(locale);
     }
   </div>
 </section>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const index = document.querySelector<HTMLElement>(".field-articles");
+    if (!index) return;
+    try {
+      sessionStorage.setItem(
+        "backUrl",
+        location.pathname + location.search + "#articles"
+      );
+    } catch {
+      // Article pages retain their ordinary homepage link.
+    }
+    const chooser = index.querySelector<HTMLElement>(".index-view");
+    if (!chooser) return;
+    const buttons = chooser.querySelectorAll<HTMLButtonElement>("[data-view]");
+    const setView = (view: string) => {
+      index.dataset.layout = view;
+      buttons.forEach(button =>
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.view === view)
+        )
+      );
+    };
+    chooser.hidden = false;
+    try {
+      if (sessionStorage.getItem("article-view") === "list") setView("list");
+    } catch {
+      // The grid also works without session storage.
+    }
+    buttons.forEach(button =>
+      button.addEventListener("click", () => {
+        const view = button.dataset.view!;
+        setView(view);
+        try {
+          sessionStorage.setItem("article-view", view);
+        } catch {
+          // The chosen presentation remains active on this page.
+        }
+      })
+    );
+  });
+</script>

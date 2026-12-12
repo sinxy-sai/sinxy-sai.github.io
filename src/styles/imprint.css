@@ -12,13 +12,11 @@
   overflow: clip;
   color: var(--mesh-ink);
   --dot-ink: color-mix(in srgb, currentColor 17%, transparent);
-  background:
-    linear-gradient(
-      159deg,
-      transparent 34%,
-      color-mix(in srgb, var(--strong-border) 9%, transparent) 34.2%,
-      transparent 69%
-    );
+  background: radial-gradient(
+    ellipse 44% 54% at 75% 12%,
+    color-mix(in srgb, var(--strong-border) 12%, transparent),
+    transparent
+  );
   mask-image: linear-gradient(#000 0%, #000 43%, transparent 98%);
 }
 .edition-schematic {
@@ -32,10 +30,11 @@
   stroke-width: 0.8;
 }
 .edition-backdrop :is(.edition-creases, .edition-notches) {
-  opacity: 0.22;
+  opacity: 0.12;
+  mask-image: linear-gradient(90deg, transparent 33%, black 85%);
 }
 .edition-backdrop .edition-ink {
-  opacity: 0.22;
+  opacity: 0.13;
 }
 .edition-ink .edition-key {
   stroke: var(--signal);

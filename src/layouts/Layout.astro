@@ -45,7 +45,7 @@ const imprint = !area
 <html
   dir={site.dir ?? "ltr"}
   lang={Astro.currentLocale ?? site.lang}
-  data-theme="light"
+  data-theme="dark"
   class="overflow-y-scroll"
 >
   <head>
@@ -55,7 +55,7 @@ const imprint = !area
       rel="icon"
       type="image/svg+xml"
       sizes="any"
-      href={`${getAssetPath("favicon.svg")}?v=field`}
+      href={`${getAssetPath("favicon.svg")}?v=voxel`}
     />
     <link rel="canonical" href={canonicalURL} />
     <meta name="generator" content={Astro.generator} />
@@ -98,7 +98,7 @@ const imprint = !area
     />
 
     <!-- Filled at runtime by theme.ts to match the current background colour -->
-    <meta name="theme-color" content="#f2efe7" />
+    <meta name="theme-color" content="#0d0e10" />
 
     <!-- Extra head content injected by child layouts (e.g. JSON-LD, article meta) -->
     <slot name="head" />
@@ -119,9 +119,9 @@ const imprint = !area
     <script is:inline>
       (function () {
         const root = document.documentElement;
-        let theme = "light";
+        let theme = "dark";
         try {
-          if (localStorage.getItem("theme") === "dark") theme = "dark";
+          if (localStorage.getItem("theme") === "light") theme = "light";
         } catch {
           // The default theme still works when storage is unavailable.
         }
