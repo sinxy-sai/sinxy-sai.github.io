@@ -1,3 +1,4 @@
+import type { View } from "./passage";
 import { hash } from "./airship";
 
 const tau = Math.PI * 2;
@@ -178,7 +179,8 @@ export function atmosphere(canvas: HTMLCanvasElement) {
     shot: number,
     scan: number,
     drift: number,
-    day: boolean
+    day: boolean,
+    view?: View
   ) => {
     const w = canvas.width,
       h = canvas.height;
@@ -188,16 +190,24 @@ export function atmosphere(canvas: HTMLCanvasElement) {
       layers = [0, 1, 2, 3].map(i => skyline(i, day));
       clouds = cloudBank(day);
     }
-    const sx =
+    let sx =
       w *
       ((narrow ? 0.69 : 0.735) +
         [0.035, -0.12, -0.1, -0.09, 0.04][shot] +
         drift * 0.024);
-    const sy =
+    let sy =
       h * ((narrow ? 0.447 : 0.43) + [0, 0.13, -0.02, 0.07, -0.068][shot]);
-    const r =
+    let r =
       Math.min(w * (narrow ? 0.322 : 0.18), h * 0.328) *
       (shot === 2 ? 1.48 : shot === 1 ? 0.7 : 1);
+    const weight = view ? 1 - view.dissolve : 0;
+    if (view) {
+      const [x, y, z] = view.position;
+      const [u, v] = view.project([x + 73, y + 147, z + 1000]);
+      sx = mix(sx, u * w, weight);
+      sy = mix(sy, v * h, weight);
+      r = mix(r, Math.min(w * 0.24, h * 0.22), weight);
+    }
     const key = [w, h, day, shot].join("-");
     if (key !== last) {
       gradient = ctx.createLinearGradient(0, 0, 0, h);
@@ -237,6 +247,16 @@ export function atmosphere(canvas: HTMLCanvasElement) {
       ctx.fillRect(sx - r, sy + r * (0.24 + 0.035 * i), 2 * r, 1 + i * 0.095);
     ctx.restore();
     const shift = Math.sin(time * 0.035) * 0.07 + drift * 0.05;
+    ctx.save();
+    if (view) {
+      ctx.translate(w * 0.5, h * 0.5);
+      ctx.rotate(-view.bank * weight);
+      ctx.scale(1 + 0.57 * weight, 1 + 0.57 * weight);
+      ctx.translate(
+        -w * (0.5 + view.heading * 0.28 * weight),
+        h * (-0.5 + 0.41 * view.elevation * weight)
+      );
+    }
     ctx.globalAlpha = 0.68;
     ctx.drawImage(clouds, w * (-0.22 + shift), 0, w * 1.44, h * 0.75);
     ctx.globalAlpha = 1;
@@ -259,7 +279,13 @@ export function atmosphere(canvas: HTMLCanvasElement) {
       ctx.fillStyle = j % 5 ? "#fff7d670" : "#ff913e";
       ctx.fillRect(x, y, 1 + hash(j) * 2, 1.45);
     }
-    const horizon = shot === 2 ? 0.33 : shot === 1 ? -0.057 : 0;
+    ctx.restore();
+    // Keep the distant antennae below the silhouette as the bird climbs.
+    const rise = view ? 0.42 * limit((18.6 - view.t) / 3.7) ** 1.25 : 0;
+    const horizon =
+      shot === 2 ? 0.33 : shot === 1 ? -0.057 : weight * 0.22 + rise;
+    const horizonFade = view ? limit((view.t - 14.5) / 2.7) : 1;
+    if (!horizonFade) return;
     const factor = Math.max(h / 875, w / 2040);
     for (let i = 0; i < 4; i++) {
       const size = factor * (0.56 + i * 0.31) * (narrow ? 0.81 : 1);
@@ -271,11 +297,11 @@ export function atmosphere(canvas: HTMLCanvasElement) {
         (time * (0.006 + i * i * 0.006) + shot * 70 + drift * 0.093) * h;
       const off = (((l + tw * 0.15 * i) % tw) + tw) % tw;
       if (line - th >= h) continue;
-      ctx.globalAlpha = i === 0 ? 0.61 : i === 1 ? 0.8 : 1;
+      ctx.globalAlpha = horizonFade * (i === 0 ? 0.61 : i === 1 ? 0.8 : 1);
       for (let left = off - tw; left < w; left += tw) {
         ctx.drawImage(tile, Math.round(left), line - th, Math.ceil(tw) + 1, th);
       }
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = horizonFade;
       ctx.fillStyle = (
         day
           ? ["#a8927b", "#777875", "#4e5656", "#212b30"]
@@ -283,6 +309,7 @@ export function atmosphere(canvas: HTMLCanvasElement) {
       )[i];
       if (line < h) ctx.fillRect(0, line - 1, w, h - line + 1);
     }
+    ctx.globalAlpha = 1;
     if (scan > 0.01) {
       ctx.globalAlpha = scan;
       ctx.fillStyle = day ? "#ccd9d5" : "#07141f";

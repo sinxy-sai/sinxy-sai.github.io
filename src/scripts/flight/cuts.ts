@@ -1,25 +1,36 @@
 import type { Shot } from "./renderer";
-export const edits = [
+// The first three chapter marks belong to a single travelling camera.
+// The airship pass keeps its own clock, including the build-time still.
+export const approach = 16;
+export const shots = [
   { time: 0, name: "云端巡航" },
   { time: 7.2, name: "动力舱" },
   { time: 9.6, name: "低空掠过" },
   { time: 12.6, name: "结构透视" },
   { time: 17.4, name: "尾流追踪" },
 ];
-export const length = 22;
+export const edits = [
+  { time: 0, name: "飞越东河" },
+  { time: 6.5, name: "街谷穿行" },
+  { time: 13.4, name: "追上飞艇" },
+  { time: approach + shots[1].time, name: "近距掠过" },
+  ...shots.slice(3).map(({ time, name }) => ({ time: approach + time, name })),
+];
+export const length = approach + 22;
 export const clamp = (n: number, min = 0, max = 1) =>
   Math.max(min, Math.min(max, n));
-export const section = (t: number) =>
+export const section = (t: number, marks = edits) =>
   Math.max(
     0,
-    edits.findLastIndex(e => t >= e.time)
+    marks.findLastIndex(e => t >= e.time)
   );
 export const ease = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 
 export function direct(t: number, ratio: number, full: boolean): Shot {
-  const index = section(t);
-  const q = t - edits[index].time;
-  const duration = (edits[index + 1]?.time ?? length) - edits[index].time;
+  const index = section(t, shots);
+  const q = t - shots[index].time;
+  const duration =
+    (shots[index + 1]?.time ?? length - approach) - shots[index].time;
   const s = q / duration,
     a = ease(s);
   const phone = ratio < 1.03;

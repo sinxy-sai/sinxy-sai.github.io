@@ -1,3 +1,7 @@
+import { attributes, link } from "./gl";
+import { streets } from "./streets";
+import { cityFallback } from "./street-fallback";
+import type { View } from "./passage";
 import {
   add,
   cross,
@@ -100,27 +104,16 @@ void main(){
  gl_FragColor=vec4(color,1.);
 }`;
 
-type Draw = (shot: Shot, angle: number) => void;
+type Draw = (
+  shot: Shot | undefined,
+  angle: number,
+  view: View | undefined,
+  day: boolean
+) => void;
 type Engine = { draw: Draw; dispose: () => void };
 
 function graphics(gl: WebGLRenderingContext, faces: Face[]): Engine {
-  const program = gl.createProgram()!;
-  for (const [kind, src] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const) {
-    const shader = gl.createShader(kind)!;
-    gl.shaderSource(shader, src);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-      throw Error(gl.getShaderInfoLog(shader) ?? "shader");
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-    throw Error(gl.getProgramInfoLog(program) ?? "program");
-  gl.useProgram(program);
+  const program = link(gl, vertex, fragment);
   const stride = 17,
     data = new Float32Array(faces.length * 4 * stride);
   const indices = new Uint16Array(faces.length * 6);
@@ -157,20 +150,18 @@ function graphics(gl: WebGLRenderingContext, faces: Face[]): Engine {
       index += stride;
     }
   }
-  const buffer = gl.createBuffer(),
-    triangles = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  const mesh = attributes(gl, program, data, {
+    point: 3,
+    normal: 3,
+    albedo: 3,
+    offset: 3,
+    st: 2,
+    motor: 3,
+  });
+  const triangles = gl.createBuffer();
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triangles);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-  let offset = 0;
-  for (const name of ["point", "normal", "albedo", "offset", "st", "motor"]) {
-    const i = gl.getAttribLocation(program, name),
-      size = name === "st" ? 2 : 3;
-    gl.enableVertexAttribArray(i);
-    gl.vertexAttribPointer(i, size, gl.FLOAT, false, stride * 4, offset * 4);
-    offset += size;
-  }
+  const city = streets(gl);
   const uniform = (name: string) => gl.getUniformLocation(program, name);
   const side = uniform("side"),
     up = uniform("up"),
@@ -182,31 +173,35 @@ function graphics(gl: WebGLRenderingContext, faces: Face[]): Engine {
   gl.enable(gl.CULL_FACE);
   gl.clearColor(0, 0, 0, 0);
   return {
-    draw(shot, angle) {
-      const basis = camera(shot);
+    draw(shot, angle, view, day) {
       const w = gl.drawingBufferWidth,
         h = gl.drawingBufferHeight;
-      const focal = shot.distance * shot.zoom;
       gl.viewport(0, 0, w, h);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniform3fv(side, basis.right);
-      gl.uniform3fv(up, basis.up);
-      gl.uniform3fv(eye, basis.eye);
-      gl.uniform3fv(target, shot.target);
-      gl.uniform4f(
-        lens,
-        2 * focal,
-        (2 * focal * w) / h,
-        2 * shot.x - 1,
-        1 - 2 * shot.y
-      );
-      gl.uniform4f(motion, shot.distance, shot.open, angle, shot.scan);
-      gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
+      if (shot) {
+        mesh.bind();
+        const basis = camera(shot);
+        const focal = shot.distance * shot.zoom;
+        gl.uniform3fv(side, basis.right);
+        gl.uniform3fv(up, basis.up);
+        gl.uniform3fv(eye, basis.eye);
+        gl.uniform3fv(target, shot.target);
+        gl.uniform4f(
+          lens,
+          2 * focal,
+          (2 * focal * w) / h,
+          2 * shot.x - 1,
+          1 - 2 * shot.y
+        );
+        gl.uniform4f(motion, shot.distance, shot.open, angle, shot.scan);
+        gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
+      }
+      if (view) city.draw(view, day);
     },
     dispose() {
-      gl.deleteBuffer(buffer);
+      mesh.dispose();
+      city.dispose();
       gl.deleteBuffer(triangles);
-      gl.deleteProgram(program);
     },
   };
 }
@@ -278,9 +273,15 @@ export function software(
 }
 function raster(canvas: HTMLCanvasElement, faces: Face[]): Engine {
   const ctx = canvas.getContext("2d")!;
+  const city = cityFallback(ctx);
   return {
-    draw(shot, angle) {
+    draw(shot, angle, view, day) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (view) city(view, day);
+      if (!shot) return;
+      ctx.save();
+      if (view)
+        ctx.globalAlpha = Math.min(1, Math.max(0, (view.t - 14.6) * 1.7));
       ctx.lineWidth = shot.scan ? 0.8 : 0.55;
       software(
         faces,
@@ -305,6 +306,7 @@ function raster(canvas: HTMLCanvasElement, faces: Face[]): Engine {
           ctx.stroke();
         }
       );
+      ctx.restore();
     },
     dispose() {},
   };
@@ -342,7 +344,7 @@ export function renderer(
     { signal }
   );
   return {
-    draw: (shot, angle) => engine.draw(shot, angle),
+    draw: (shot, angle, view, day) => engine.draw(shot, angle, view, day),
     dispose: () => engine.dispose(),
   };
 }

@@ -54,6 +54,13 @@
 .stage-view > * {
   pointer-events: none;
 }
+.street-shade {
+  display: none;
+}
+[data-city] .street-shade {
+  display: block;
+  opacity: var(--street-shade);
+}
 .film:not([data-projected]) .stage-view {
   --sun-x: 72%;
   background:
@@ -79,6 +86,7 @@
   background-size: 67% auto;
 }
 .film:not([data-projected]) canvas,
+html[data-js] .flight-poster,
 .film[data-projected] .flight-poster {
   display: none;
 }
@@ -609,6 +617,9 @@ html:has(.theater[open]) {
   }
   .transport {
     gap: 0.52rem;
+  }
+  .reel {
+    gap: 2px;
   }
   .cover-type {
     bottom: 8.4rem;

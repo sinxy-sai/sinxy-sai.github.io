@@ -1,7 +1,18 @@
 import { lensEffects } from "./optics";
 import { atmosphere } from "./sky";
 import { renderer } from "./renderer";
-import { direct, section, edits, length, clamp, ease } from "./cuts";
+import {
+  direct,
+  section,
+  edits,
+  shots,
+  approach,
+  length,
+  clamp,
+  ease,
+} from "./cuts";
+import { passage, rendezvous, skylineEnd } from "./passage";
+import { flock } from "./flock";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let destroy: (() => void) | undefined;
@@ -19,8 +30,10 @@ function mount() {
   const sky = el<HTMLCanvasElement>(".sky");
   const controls = el(".film-controls"),
     play = el<HTMLButtonElement>(".play"),
+    orbitLabel = el(".orbit span"),
     orbit = el<HTMLButtonElement>(".orbit");
-  const label = el("[data-shot-name]"),
+  const callSign = el("[data-callsign]"),
+    label = el("[data-shot-name]"),
     counter = el(".timecode"),
     slider = el<HTMLInputElement>(".timeline input");
   const segments = Array.from(
@@ -31,7 +44,7 @@ function mount() {
   const landscape = atmosphere(sky);
   const optics = el<HTMLCanvasElement>(".optics");
   const layer = optics.getContext("2d");
-  let current = reduced.matches ? 2 : 0,
+  let current = 0,
     playing = !reduced.matches,
     free = false,
     loopWipe = false,
@@ -45,9 +58,13 @@ function mount() {
     speed = 0;
   let pan = 0,
     tilt = 0,
+    lookX = 0,
+    lookY = 0,
     tx = 0,
     ty = 0,
-    drag: { x: number; y: number; id: number; time: number } | undefined;
+    drag:
+      | { x: number; y: number; id: number; time: number; city: boolean }
+      | undefined;
   const canDraw = () =>
     !document.hidden &&
     (visible || theater.open) &&
@@ -57,7 +74,9 @@ function mount() {
   }
   const ship = renderer(el<HTMLCanvasElement>(".vessel"), signal, request);
   const canvas = el<HTMLCanvasElement>(".vessel");
-  let compact = false;
+  let compact = false,
+    resolution = 1,
+    missed = 0;
 
   function resize() {
     const w = surface.clientWidth,
@@ -74,8 +93,8 @@ function mount() {
         Math.max(1.25, devicePixelRatio),
         Math.sqrt((layer === sky ? 1550000 : 2600000) / (w * h))
       );
-      const width = Math.round(w * density),
-        height = Math.round(h * density);
+      const width = Math.round(w * density * resolution),
+        height = Math.round(h * density * resolution);
       if (layer.width !== width || layer.height !== height) {
         layer.width = width;
         layer.height = height;
@@ -96,14 +115,17 @@ function mount() {
     free = false;
     loopWipe = false;
     pan = tilt = speed = 0;
+    lookX = lookY = 0;
   }
   function focusShot(i: number) {
     resetCamera();
     current =
-      edits[i].time +
-      (playing
-        ? 0.04
-        : ((edits[i + 1]?.time ?? length) - edits[i].time) * 0.42);
+      i === 0
+        ? 0
+        : edits[i].time +
+          (playing
+            ? 0.04
+            : ((edits[i + 1]?.time ?? length) - edits[i].time) * 0.42);
     update();
   }
   function paint(now: number) {
@@ -118,6 +140,16 @@ function mount() {
       return;
     }
     last = now;
+    // Lower fill cost only after sustained slow frames. The optical overlay
+    // and the interface stay at display resolution.
+    if (playing && !drag && dt > 0 && resolution > 0.7) {
+      missed = dt > 0.048 ? missed + 1 : Math.max(0, missed - 1);
+      if (missed >= 9) {
+        resolution *= 0.82;
+        missed = 0;
+        resize();
+      }
+    }
     if (playing) {
       current += dt;
       if (current >= length) {
@@ -132,8 +164,10 @@ function mount() {
     } else if (!drag) speed = 0;
     const i = section(current),
       ratio = canvas.width / canvas.height;
+    const shipTime = free ? 2.4 : Math.max(0, current - approach);
+    const scene = section(shipTime, shots);
     const shot = direct(
-      free ? 2.4 : current,
+      shipTime,
       !theater.open && compact ? Math.min(1, ratio) : ratio,
       theater.open
     );
@@ -141,17 +175,61 @@ function mount() {
     cameraY += (ty - cameraY) * 0.14;
     const drift = playing && !reduced.matches ? cameraX : 0;
     const hover = playing && !reduced.matches ? cameraY : 0;
+    if (!drag && playing) {
+      lookX *= Math.exp(-dt * 4.6);
+      lookY *= Math.exp(-dt * 4.6);
+    }
+    const travel = 1 - ease((current - 12.8) / 1.6);
     shot.yaw += drift * 0.066 + pan;
     shot.pitch = clamp(shot.pitch - hover * 0.047 + tilt, -1.32, 1.32);
     shot.x += drift * 0.009;
     shot.y += hover * 0.015;
+    const view =
+      !free && current < skylineEnd
+        ? passage(
+            current,
+            ratio,
+            theater.open,
+            !theater.open && compact,
+            drift + lookX * travel,
+            hover + lookY * travel
+          )
+        : undefined;
+    const inSight = !view || current >= edits[2].time;
+    if (view && inSight) rendezvous(view, shot);
+    film.toggleAttribute("data-city", !!view);
+    if (view) {
+      film.style.setProperty(
+        "--street-shade",
+        String(1 - ease((current - 15.4) / 3))
+      );
+    }
+    const code = view && current < 14.6 ? "NYC" : "SX–01";
+    if (callSign.textContent !== code) callSign.textContent = code;
+    const control = free
+      ? "返回短片"
+      : code === "NYC"
+        ? "查看飞艇"
+        : "自由观察";
+    if (orbitLabel.textContent !== control) {
+      orbitLabel.textContent = control;
+      orbit.setAttribute(
+        "aria-label",
+        control === "自由观察" ? "自由观察飞艇" : control
+      );
+      orbit.title = free
+        ? "返回原来的飞行位置"
+        : code === "NYC"
+          ? "进入飞艇自由观察"
+          : "拖动飞艇或使用方向键转动，Home 复位";
+    }
     if (cut !== i) {
       cut = i;
       segments.forEach((btn, k) =>
         btn.setAttribute("aria-pressed", String(i === k))
       );
-      film.dataset.shot = String(i);
     }
+    if (film.dataset.shot !== String(scene)) film.dataset.shot = String(scene);
     const name = free ? "自由观察" : edits[i].name;
     if (label.textContent !== name) label.textContent = name;
     const stamp = "00:" + String(Math.floor(current)).padStart(2, "0");
@@ -164,29 +242,35 @@ function mount() {
       "--position",
       ((current / length) * 100).toFixed(3) + "%"
     );
-    const q = current - edits[i].time,
-      d = (edits[i + 1]?.time ?? length) - current;
+    const q = shipTime - shots[scene].time,
+      d = (shots[scene + 1]?.time ?? length - approach) - shipTime;
     // Passing girders motivate the cut to the underside and conceal the loop.
     const wipe =
       free || !playing || reduced.matches
         ? 0
-        : (i === 1 || i === 4) && d < 0.24
+        : (scene === 1 || scene === 4) && d < 0.24
           ? ease(1 - d / 0.24) * 0.5
-          : (i === 2 || loopWipe) && q < 0.27
-            ? 0.5 + 0.5 * ease(q / 0.27)
+          : (scene === 2 || loopWipe) && q < 0.27
+            ? 0.5 + 0.5 * ease((loopWipe ? current : q) / 0.27)
             : 0;
     if (wipe > 0)
       film.style.setProperty("--pass", (-110 + wipe * 225).toFixed(1) + "%");
     film.toggleAttribute("data-wipe", wipe > 0);
+    const day = document.documentElement.dataset.theme === "light";
     landscape(
-      current,
-      free ? 0 : i,
+      free ? current : current - approach,
+      scene,
       shot.scan,
       drift,
-      document.documentElement.dataset.theme === "light"
+      day,
+      view
     );
-    ship.draw(shot, spin);
-    if (layer) lensEffects(layer, shot, free ? 2.4 : current);
+    ship.draw(inSight ? shot : undefined, spin, view, day);
+    if (layer) {
+      if (!view || current > 14.65) lensEffects(layer, shot, shipTime);
+      else layer.clearRect(0, 0, optics.width, optics.height);
+      if (view) flock(layer, view);
+    }
     film.toggleAttribute("data-projected", true);
     if (playing || (!drag && speed)) request();
   }
@@ -251,7 +335,13 @@ function mount() {
     "pointerdown",
     e => {
       if (e.button !== 0 || !e.isPrimary) return;
-      drag = { x: e.clientX, y: e.clientY, id: e.pointerId, time: e.timeStamp };
+      drag = {
+        x: e.clientX,
+        y: e.clientY,
+        id: e.pointerId,
+        time: e.timeStamp,
+        city: !free && current < 14.6,
+      };
       surface.setPointerCapture(e.pointerId);
       speed = 0;
     },
@@ -271,6 +361,14 @@ function mount() {
           Math.abs(dx) < Math.abs(dy)
         )
           return;
+        if (drag.city) {
+          lookX = clamp(lookX - (dx * 14) / surface.clientWidth, -6, 6);
+          lookY = clamp(lookY - (dy * 16) / surface.clientHeight, -6, 6);
+          drag.x = e.clientX;
+          drag.y = e.clientY;
+          request();
+          return;
+        }
         if (!free) toggleOrbit();
         const amount = (dx * 4.1) / surface.clientWidth;
         pan -= amount;

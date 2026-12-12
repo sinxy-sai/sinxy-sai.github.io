@@ -20,6 +20,7 @@ const { title, profile, description } = config.site;
         <canvas class="sky"></canvas>
         <div class="shade"></div>
         <canvas class="vessel"></canvas>
+        <div class="shade street-shade"></div>
         <canvas class="optics"></canvas>
         <div class="survey"></div>
         <div class="gantry"><i></i></div>
@@ -27,7 +28,7 @@ const { title, profile, description } = config.site;
       </div>
       <div class="film-controls" hidden>
         <div class="scene-label" aria-hidden="true">
-          <i></i><span>SX–01</span><b>/</b><span data-shot-name
+          <i></i><span data-callsign>NYC</span><b>/</b><span data-shot-name
             >{edits[0].name}</span
           >
         </div>
@@ -110,7 +111,7 @@ const { title, profile, description } = config.site;
       </div>
     </div>
   </div>
-  <dialog class="theater" aria-label="飞艇放映厅"></dialog>
+  <dialog class="theater" aria-label="飞行放映厅"></dialog>
   <div class="cover-type">
     <div class="cover-name">
       <p class="eyebrow" lang="en">
