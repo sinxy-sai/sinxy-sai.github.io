@@ -1,5 +1,5 @@
 import { add, cross, scale, unit, type V } from "./airship";
-import { material as m } from "./atlas";
+import { inscription, material as m } from "./atlas";
 
 export type Crown = { center: V; radius: number; height: number };
 
@@ -9,6 +9,7 @@ export type Panel = {
   tile: number;
   width: number;
   start: number;
+  startY?: number;
   height: number;
   velocity: number;
   across: boolean;
@@ -33,18 +34,26 @@ export class Blocks {
     c: V,
     d: V,
     paint: number,
-    tile = 0,
+    tile: number | keyof typeof inscription = 0,
     width = 1,
     height = 1,
     start = 0,
     crown?: Crown
   ) {
+    let startY;
+    if (typeof tile === "string") {
+      const [id, row] = inscription[tile];
+      tile = id;
+      startY = (row + 0.08) / 3;
+      height = 0.28;
+    }
     this.faces.push({
       corners: [a, b, c, d],
       paint,
       tile,
       width,
       start,
+      startY,
       height,
       velocity: this.velocity,
       across: this.across,
@@ -59,7 +68,7 @@ export class Blocks {
     dz: number,
     h: number,
     paint: number,
-    tile = 0,
+    tile: number | keyof typeof inscription = 0,
     u = 1,
     v = 1,
     start = 0

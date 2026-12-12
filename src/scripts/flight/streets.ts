@@ -1,5 +1,5 @@
 import { streetMesh, type StreetMesh } from "./street-mesh";
-import { makeAtlas } from "./atlas";
+import { makeAtlas, material } from "./atlas";
 import { surfaces, surfaceGrain } from "./surfaces";
 import { foliageMap } from "./canopy";
 import { water } from "./central-park";
@@ -129,6 +129,8 @@ void main(){
   shade*=mix(fill,key,lit);
   if(id!=14.) shade+=vec3(1.,.6,.29)*emit*.56;
   if(id>18.5 && id<32.5)shade+=albedo*(1.-day)*.24;
+  if(id==${material.theatreNames}. || id==${material.avenueNames}.)
+    shade=albedo*paint.rgb*(1.14-.23*day);
   if(id==0. || id==14. || id==${panel.limestone}. || id==${panel.bronze}.) {
     float facing=max(0.,dot(normalDir,normalize(vec3(.68,.79,.43))));
     float bounce=max(0.,normalDir.y);

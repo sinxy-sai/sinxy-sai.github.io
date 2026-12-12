@@ -5,6 +5,8 @@ import { sedan } from "./cars";
 import { panel as p } from "./district";
 import { junction, pedestrian, tree } from "./sidewalks";
 import { bench, lantern, shelter, trough } from "./street-furniture";
+import { branch, crosswalk } from "./avenue-corners";
+import { curb, drain } from "./cross-street";
 
 const iron = 0x244044,
   copper = 0x477770,
@@ -93,7 +95,113 @@ function overpass(b: Blocks) {
     sedan(b, x, 612, -1.1, 3 + i, true, deck);
 }
 
+// A two-way cross street between the last pair of shops and the taxi
+// forecourt. The far crossing spans both ranks as well as Park Avenue.
+function east42nd(b: Blocks) {
+  b.plane(85, 19.065, 579, 37.68, 12, 0x424f59, p.asphalt);
+  crosswalk(b, 85, 572.04, 1);
+  for (let i = -9; i <= 9; i++)
+    b.plane(85 + i * 1.98, 19.125, 585.91, 1.08, 3.31, white, p.freestone);
+  b.plane(79.81, 19.117, 588.44, 10.25, 0.38, white);
+  b.plane(85, 19.094, 616.21, 19.66, 0.31, white);
+  for (let j = -5; j <= 5; j++)
+    b.plane(85 + j * 1.8, 19.11, 619.2, 0.91, 3.76, white, p.freestone);
+  for (const side of [-1, 1]) {
+    branch(b, 85, side, 579, 10.22, 8.17);
+    const near = 85 + side * 10.75,
+      far = 85 + side * 18.78;
+    const end = 85 + side * 60.55;
+    // Low returns stop the paving at the kerb instead of walling
+    // off the passage between the two buildings.
+    curb(b, Math.min(near, end), Math.max(near, end), 573.05, 573.86, 0.36);
+    const split = 85 + side * 31.32;
+    curb(b, Math.min(split, end), Math.max(split, end), 584.22, 586.98, 0.95);
+    junction(b, 85, 571.4, side, m.east42, m.park);
+    for (const [a, z] of [
+      [near + side * 1.37, 573.27],
+      [far + side * 1.63, 584.82],
+    ]) {
+      b.plane(a, 19.596, z, 2.38, 0.81, 0xffb842, p.freestone);
+      for (const s of [-1, 1]) {
+        b.box(a + s * 1.51, 19.57, z, 0.19, 0.86, 0.19, iron);
+        b.box(a + s * 1.51, 20.29, z, 0.23, 0.105, 0.23, gold, p.lamp);
+      }
+    }
+    for (let i = 0; i < 4; i++) {
+      const u = 85 + side * (34.19 + i * 7.51);
+      if (i % 2 === 0) lantern(b, u, 585.25);
+      for (let j = 0; j < 3; j++)
+        pedestrian(
+          b,
+          u + side * (1.7 + j),
+          584.89 + hash(i * 16 + j) * 1.1,
+          90 + i * 3 + j,
+          false
+        );
+    }
+    for (let j = 0; j < 9; j++)
+      pedestrian(
+        b,
+        85 + side * (14.7 + j * 1.41),
+        572.12 + hash(318 + j),
+        383 + j,
+        false
+      );
+    for (const [i, offset] of [1.27, 4.05].entries())
+      pedestrian(b, far + side * offset, 586.14, 75 + i, false);
+    drain(b, 85 + side * 17.49, 584.45);
+    // A raised boarding island protects passengers on the station side.
+    const island = 85 + side * 12.16,
+      rank = 85 + side * 16.27;
+    b.plane(rank, 19.054, 603.95, 5.04, 35.51, 0x3c4851, p.asphalt);
+    curb(b, island - 1.42, island + 1.42, 588.31, 613.61, 1.04);
+    b.plane(island, 19.596, 589.64, 2.03, 0.64, 0xffba42, p.freestone);
+    b.box(island, 19.55, 590.49, 0.21, 5.16, 0.21, iron);
+    b.box(island + side * 1.97, 24.41, 590.49, 4.4, 0.22, 0.21, iron);
+    b.box(rank, 23.42, 590.49, 5.06, 1.49, 0.36, iron);
+    b.wall(rank - 2.36, 23.54, 590.27, 4.72, 0, 1.26, white, "taxi");
+    for (const s of [-1, 1]) {
+      b.plane(
+        rank + 2.19 * s,
+        19.099,
+        604.63,
+        0.15,
+        33.51,
+        0xffbe32,
+        p.freestone
+      );
+      for (let j = 0; j < 5; j++)
+        b.box(
+          rank + s * 2.26,
+          19.1,
+          591.8 + j * 5.44,
+          0.11,
+          0.05,
+          0.53,
+          gold,
+          p.lamp,
+          p.lamp
+        );
+    }
+    for (const offset of [2.1, 6.3]) {
+      const x = 85 + side * offset,
+        dir = side,
+        z = side > 0 ? 568.21 : 590.7;
+      b.plane(x, 19.113, z - dir * 1.62, 0.34, 2.51, white);
+      const tip: V = [x, 19.113, z + dir * 1.13];
+      b.quad(
+        [x - 0.85, 19.113, z - dir * 0.59],
+        tip,
+        tip,
+        [x + 0.85, 19.113, z - dir * 0.59],
+        white
+      );
+    }
+  }
+}
+
 function forecourt(b: Blocks) {
+  east42nd(b);
   sedan(b, 82.65, 621, -1.9, 0);
   sedan(b, 82.65, 598, -1.8, 4);
   sedan(b, 87.35, 590, 1.14, 3);
@@ -102,26 +210,25 @@ function forecourt(b: Blocks) {
     const sidewalk = 85 + s * 25,
       island = 85 + s * 12.16,
       rank = 85 + s * 16.27;
-    b.box(sidewalk, 19.1, 598.13, 12.44, 0.46, 47.78, 0xc6b8a4, 0, p.paving);
-    b.box(island, 19.07, 597, 2.84, 0.49, 34, 0xbbab95, 0, p.paving);
+    curb(b, sidewalk - 6.22, sidewalk + 6.22, 584.22, 621.66, 1.23);
     for (const offset of [10.79, 13.58, 18.72]) {
       const x = 85 + s * offset;
-      b.box(x, 19.11, 595, 0.19, 0.54, 30, offset === 13.58 ? 0xffbc29 : stone);
+      b.box(x, 19.11, 601, 0.19, 0.54, 23, offset === 13.58 ? 0xffbc29 : stone);
     }
     for (let i = 0; i < 4; i++) {
-      const z = 583.5 + i * 6.93;
-      sedan(b, rank, z, 0, i % 2);
-      b.plane(rank, 19.085, z + 3.12, 4.04, 0.14, white);
+      const z = 592.12 + i * 6.46;
+      sedan(b, rank, z, s * 0.037, i % 2);
+      b.plane(rank, 19.103, z + 3.18, 4.04, 0.14, white);
       b.box(island, 19.56, z, 0.21, 1.03, 0.24, iron);
       b.box(island, 20.36, z, 0.235, 0.132, 0.27, 0xffb037, p.lamp);
       pedestrian(b, island + 0.66, z + 0.77, 500 + i, false);
     }
-    for (const z of [582, 599]) {
+    for (const z of [594, 606]) {
       lantern(b, 85 + s * 20.16, z);
       lantern(b, island, z);
     }
     shelter(b, sidewalk, 590, p.taxiStand);
-    for (const z of [578, 601, 611]) {
+    for (const z of [600, 611]) {
       tree(b, sidewalk - s * 3, z, z + (s + 1) * 7);
       trough(b, sidewalk + s * 1.27, z);
       bench(b, sidewalk + s * 1.23, z - 1.73);
@@ -129,7 +236,7 @@ function forecourt(b: Blocks) {
     // Queue beside the luggage, separated from the live traffic lane.
     for (let i = 0; i < 30; i++) {
       const x = sidewalk + s * (hash(359 + i * 3 + s) * 4.27 - 4.46);
-      const z = 582 + hash(157 + i * 5 + s) * 22;
+      const z = 586 + hash(157 + i * 5 + s) * 20;
       if (Math.abs(z - 590) < 1.7 || Math.abs(z - 601) < 1.44) continue;
       pedestrian(b, x, z, 734 + i * 11, false);
       if (i % 3 === 0) {
@@ -145,9 +252,6 @@ function forecourt(b: Blocks) {
         b.box(x + 0.47, 20.22, z, 0.08, 0.34, 0.31, gold);
       }
     }
-    junction(b, 85, 577.94, s, m.east42);
-    for (let i = 0; i < 6; i++)
-      b.plane(85 + s * (11.89 + i * 1.42), 19.123, 576.69, 0.85, 3.6, white);
   }
   b.box(85, 19.08, 624.85, 62, 0.48, 6.24, stone, 0, p.paving);
   for (let i = 0; i < 41; i++)

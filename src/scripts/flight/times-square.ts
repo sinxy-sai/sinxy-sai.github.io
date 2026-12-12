@@ -6,6 +6,7 @@ import { pedestrian } from "./sidewalks";
 import { sedan } from "./cars";
 import { fifthAvenue } from "./fifth-avenue";
 import { bleachers, broadway } from "./broadway";
+import { paramount, telephoneBuilding } from "./broadway-towers";
 import { sign as art } from "./retail";
 import { lantern } from "./street-furniture";
 import { foodCart } from "./corner";
@@ -380,9 +381,9 @@ function plaza(b: Blocks) {
 
 export function timesSquare(b: Blocks) {
   b.plane(82, 19.16, 811, 111, 236, 0x414655, p.asphalt);
+  paramount(b);
+  telephoneBuilding(b);
   for (const [x, z, w, h, d, skin] of [
-    [24, 735, 63, 127, 66, m.steel],
-    [135, 716, 56, 104, 55, m.deco],
     [12, 890, 61, 68, 63, m.curtain],
     [155, 872, 50, 98, 76, m.steel],
     [-32, 827, 29, 134, 38, m.deco],

@@ -17,7 +17,8 @@ export function junction(
   x: number,
   z: number,
   side: number,
-  street: number
+  street: number,
+  lowerSign = m.oneWay
 ) {
   const edge = x + side * 10.6;
   const end = edge - 5.9 * side;
@@ -39,7 +40,7 @@ export function junction(
     b.box(end, 26.1 + j * 0.64, z - 0.54, 0.74, 0.074, 0.39, ochre);
   }
   b.wall(edge - 2.24, 24.58, z - 0.18, 4.48, 0, 1.1, white, street);
-  b.wall(edge - 1.69, 23.5, z - 0.18, 3.38, 0, 0.98, white, m.oneWay);
+  b.wall(edge - 1.69, 23.5, z - 0.18, 3.38, 0, 0.98, white, lowerSign);
   b.box(edge, 21, z, 0.92, 1.41, 0.87, ochre);
   b.wall(edge - 0.38, 21.08, z - 0.46, 0.76, 0, 1, iron);
   b.wall(edge - 0.16, 21.37, z - 0.5, 0.3, 0, 0.46, 0xff511d);
@@ -272,7 +273,6 @@ export function sidewalks(b: Blocks) {
     }
   }
   escape(b, -2.45, 382, 1);
-  escape(b, 100.4, 479, -1);
   escape(b, 69.59, 541, 1);
   junction(b, 13, 379.5, -1, m.west23);
   junction(b, 13, 457, 1, m.broadway);

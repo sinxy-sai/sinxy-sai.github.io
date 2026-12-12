@@ -4,7 +4,8 @@ import type { Blocks } from "./blocks";
 import { bench, lantern } from "./street-furniture";
 import { panel as p } from "./district";
 import { pedestrian, tree } from "./sidewalks";
-
+import { foodCart } from "./corner";
+import { arrow, drain } from "./cross-street";
 import { crown, lime, maple } from "./trees";
 
 const iron = 0x1a3335,
@@ -190,6 +191,49 @@ export function flatironSquare(b: Blocks) {
   terrace(b);
   // The cross street separates this corner from the station forecourt.
   b.box(-22.5, 19, 405.4, 47, 0.56, 14.5, 0xb9ab99, 0, p.paving);
+  // Both eastbound lanes stop at the same line, outside the PATH crossing.
+  b.plane(-22.5, 19.058, 416.82, 47, 8.33, 0x495361, p.asphalt);
+  for (const z of [412.91, 420.74])
+    b.plane(-24.8, 19.091, z, 42.4, 0.13, ivory, p.freestone);
+  for (let i = 0; i < 6; i++)
+    b.plane(-6.15 - i * 7.16, 19.093, 416.09, 3.73, 0.17, ivory);
+  for (const z of [414.42, 418.5]) arrow(b, -12.76, z, 1);
+  b.plane(-3.78, 19.103, 416.81, 0.41, 7.89, white);
+  for (let i = 0; i < 6; i++)
+    b.plane(-1.05, 19.116, 413.42 + 1.35 * i, 3.7, 0.74, white, p.freestone);
+  for (const s of [-1, 1]) {
+    const z = s > 0 ? 421 : 412.65;
+    b.box(-22.5, 19.1, z, 47, 0.52, 0.19, 0xd6c5ad, p.freestone);
+    b.plane(-1.06, 19.595, z + s * 0.61, 3.24, 0.83, 0xfbb130, p.freestone);
+    for (let i = 0; i < 11; i++)
+      b.plane(-2.51 + i * 0.29, 19.61, z + s * 0.61, 0.067, 0.74, 0xba7221);
+    drain(b, -5.38, z - s * 0.46);
+    for (const x of [-3.31, 0.72]) {
+      b.box(x, paving, z + 0.61 * s, 0.26, 0.92, 0.26, iron, p.bronze);
+      b.box(x, 20.29, z + 0.61 * s, 0.27, 0.095, 0.27, 0xffac35, p.lamp);
+    }
+  }
+  b.box(0.94, 19.07, 405.08, 0.23, 0.54, 14.83, 0xd3c5b0, p.freestone);
+  foodCart(b, -2.63, 407.37);
+  lantern(b, 0.29, 403.61);
+  bench(b, -4.38, 401.28);
+  // Cast-iron hydrant and contrasting bonnet at the kerb.
+  b.box(0.11, 19.56, 409.64, 0.51, 0.16, 0.53, 0x1d2630);
+  b.bar([0.11, 19.68, 409.64], [0.11, 20.73, 409.64], 0.49, 0xb92218, true);
+  b.bar([-0.34, 20.19, 409.64], [0.56, 20.19, 409.64], 0.34, 0xee3925, true);
+  b.box(0.11, 20.61, 409.64, 0.49, 0.098, 0.47, 0xffc566, p.bronze);
+  b.box(0.11, 20.73, 409.64, 0.27, 0.155, 0.27, 0xe5371d);
+  for (const [i, [x, z]] of [
+    [-2, 410.86],
+    [-0.9, 411.28],
+    [-0.14, 410.68],
+    [-4.29, 404.33],
+    [-0.63, 402.04],
+    [-1.34, 402.56],
+    [-1.97, 422.6],
+    [-0.95, 423.81],
+  ].entries())
+    pedestrian(b, x, z, 100 + i, false);
   for (let i = 0; i < 4; i++) {
     const x = -10 - i * 10;
     tree(b, x, 409, i + 15);

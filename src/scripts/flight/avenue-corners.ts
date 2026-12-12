@@ -12,7 +12,7 @@ const stripe = 0xffefcf,
   iron = 0x263343,
   gold = 0xffb138;
 
-function crosswalk(b: Blocks, x: number, z: number, direction: number) {
+export function crosswalk(b: Blocks, x: number, z: number, direction: number) {
   for (let i = -5; i <= 5; i++)
     b.plane(x + 1.94 * i, 19.122, z, 1.03, 3.38, stripe, p.freestone);
   b.plane(
@@ -67,28 +67,38 @@ function shops(b: Blocks, x: number, z: number, brands: number[]) {
 
 // Park's west branch narrows to a single lane past the Flatiron terrace.
 // Stop the queues short of the crosswalk even at the end of the flythrough.
-function branch(b: Blocks, x: number, side: number, z: number, width: number) {
-  const center = x + side * 36,
+export function branch(
+  b: Blocks,
+  x: number,
+  side: number,
+  z: number,
+  width: number,
+  apron = 0
+) {
+  // At the terminal each branch begins beyond the boarding lane.
+  const center = x + side * (36 + apron / 2),
+    mouth = x + side * apron,
+    run = 48 - apron,
     narrow = width < 5;
-  b.plane(center, 19.054, z, 52, width, 0x46515a, p.asphalt);
+  b.plane(center, 19.054, z, run + 4, width, 0x46515a, p.asphalt);
   for (const s of [-1, 1]) {
     b.plane(
       center,
       19.101,
       z + s * (width / 2 - 0.34),
-      48,
+      run,
       0.136,
       stripe,
       p.freestone
     );
     if (!narrow)
-      b.plane(center, 19.096, z + s * 0.135, 48, 0.113, gold, p.freestone);
-    drain(b, x + side * 16, z + s * (width / 2 - 0.42));
+      b.plane(center, 19.096, z + s * 0.135, run, 0.113, gold, p.freestone);
+    drain(b, mouth + side * 16, z + s * (width / 2 - 0.42));
   }
   const n = narrow ? 3 : 6;
   for (let j = 0; j < n; j++)
     b.plane(
-      x + side * 12.64,
+      mouth + side * 12.64,
       19.117,
       z + ((j + 0.5) / n - 0.5) * width,
       3.52,
@@ -98,25 +108,32 @@ function branch(b: Blocks, x: number, side: number, z: number, width: number) {
     );
   const lane = narrow ? 0 : side * width * 0.246;
   b.plane(
-    x + side * 15.12,
+    mouth + side * 15.12,
     19.115,
     z + lane,
     0.32,
     narrow ? width - 0.21 : width * 0.46,
     stripe
   );
-  arrow(b, x + side * 26, z + lane, -side);
+  arrow(b, mouth + side * 26, z + lane, -side);
   for (let j = 0; j < 4; j++) {
     sedan(
       b,
-      x + side * (20.6 + 9.17 * j),
+      mouth + side * (20.6 + 9.17 * j),
       z + lane,
       -0.104 * side,
       (x + j * 3 + (side + 1) * 2) % 5,
       true
     );
     if (!narrow)
-      sedan(b, x + side * (22 + 11 * j), z - lane, 0.48 * side, j + 2, true);
+      sedan(
+        b,
+        mouth + side * (22 + (11 - apron / 3) * j),
+        z - lane,
+        0.48 * side,
+        j + 2,
+        true
+      );
   }
 }
 

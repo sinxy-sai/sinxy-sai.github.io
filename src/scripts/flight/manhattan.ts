@@ -9,6 +9,7 @@ import { flatiron, grandCentral } from "./avenue";
 import { midtown } from "./midtown";
 import { sidewalks } from "./sidewalks";
 import { dior, vuitton } from "./flagships";
+import { hearst, newYorkLife, radiator } from "./madison-towers";
 import { dressFront } from "./facades";
 import { sedan } from "./cars";
 import { timesSquare } from "./times-square";
@@ -42,7 +43,7 @@ function traffic(b: Blocks) {
     );
     const crossings =
       x === 85
-        ? [575]
+        ? [] // E 42nd has its own four crossings and taxi lanes.
         : x === 13
           ? [384, 475, 523, 575, 634]
           : [309, 384, 475, 523, 575, 634];
@@ -170,6 +171,12 @@ function waterTower(b: Blocks, x: number, y: number, z: number) {
   }
 }
 
+function storefrontBase(b: Blocks, x: number, z: number, w: number, d: number) {
+  b.box(x, 19.12, z, w + 4, 0.38, d + 3, 0xb9ab99, 0, p.paving);
+  b.box(x, 19.52, z, w + 0.4, 6.09, d + 0.36, 0xd8b599, m.curtain);
+  b.box(x, 25.52, z, w + 2.2, 0.68, d + 1.92, iron, 0, 0, true);
+}
+
 export function manhattan(opening = false) {
   const b = new Blocks();
   let seed = 48;
@@ -190,8 +197,8 @@ export function manhattan(opening = false) {
     const hue = style === m.curtain || style === m.mirror ? 0xf7f8ff : 0xfff5e4;
     const stepping = style === m.deco || style === m.limestone;
     const lower = stepping ? h * 0.68 : h;
-    // Draw the same roof variations for each lot, independently of which
-    // building occupies it. The two flagships replace the generic frontage.
+    // Consume the same roof variations for custom lots so the surrounding
+    // skyline stays fixed when an office block changes.
     const plant = detail ? 2 + rand() * 6 : 0;
     const mast = detail ? 4 + rand() ** 2 * 26 : 0;
     const tank = detail === 2 && !stepping && rand() < 0.57;
@@ -199,18 +206,24 @@ export function manhattan(opening = false) {
       vuitton(b, x, z, w, d);
       return;
     }
-    const boutique = x === 121 && z === 549;
-    if (boutique) {
+    if (x === 121 && z === 549) {
       dior(b, x, z, w, d);
-      // The office floors are set well back behind the boutique roof.
-      x += 4;
-      z += 4;
-      w -= 14;
-      d -= 14;
+      hearst(b, x + 1, z + 6, w - 14, d - 14);
+      return;
+    }
+    if (x === 193 && z === 491) {
+      eastFront(b, x, z, w, d);
+      radiator(b, x, z, w, d);
+      return;
+    }
+    if (x === 121 && z === 490) {
+      storefrontBase(b, x, z, w, d);
+      newYorkLife(b, x, z, w, d);
+      return;
     }
     // The western carriageway runs under the first block.
     const portal = x === -23 && z === 308;
-    const lift = portal ? 8.2 : boutique ? 31 : 0;
+    const lift = portal ? 8.2 : 0;
     b.box(x, 19.2 + lift, z, w, lower - lift, d, hue, style, m.roof, portal);
     if ((x === 193 || x === 265) && z >= 367 && z <= 491)
       eastFront(b, x, z, w, d);
@@ -244,22 +257,21 @@ export function manhattan(opening = false) {
     b.box(x, cap + 0.38, z, w * 0.31, plant, d * 0.34, steel, m.vents);
     b.bar([x, cap, z], [x, cap + mast, z], 0.47, iron);
     b.box(x, cap + mast, z, 0.7, 0.83, 0.74, 0xff5226);
-    if (detail < 2 || boutique) return;
+    if (detail < 2) return;
     dressFront(b, x, z, w, d, lower, style);
-    const baseX = portal ? -34.25 : x,
-      baseWidth = portal ? 18.5 : w;
-    b.box(baseX, 19.12, z, baseWidth + 4, 0.38, d + 3, 0xb9ab99, 0, p.paving);
-    b.box(
-      baseX,
-      19.52,
-      z,
-      baseWidth + 0.4,
-      6.09,
-      d + 0.36,
-      0xd8b599,
-      m.curtain
-    );
-    b.box(baseX, 25.52, z, baseWidth + 2.2, 0.68, d + 1.92, iron, 0, 0, true);
+    if (tank) waterTower(b, x + w * 0.36, cap + 1, z - d * 0.3);
+    for (let i = 0; i < 5; i++)
+      b.box(
+        x - w * 0.25,
+        cap + 0.62,
+        z - d * 0.28 + i * d * 0.14,
+        4,
+        2.1,
+        2.54,
+        0x958c80,
+        m.vents
+      );
+    storefrontBase(b, portal ? -34.25 : x, z, portal ? 18.5 : w, d);
     for (const side of [-1, 1]) {
       b.box(
         x + side * (w * 0.5 - 0.46),
@@ -291,18 +303,6 @@ export function manhattan(opening = false) {
             0xc0a88c
           );
     }
-    if (tank) waterTower(b, x + w * 0.36, cap + 1, z - d * 0.3);
-    for (let i = 0; i < 5; i++)
-      b.box(
-        x - w * 0.25,
-        cap + 0.62,
-        z - d * 0.28 + i * d * 0.14,
-        4,
-        2.1,
-        2.54,
-        0x958c80,
-        m.vents
-      );
   };
   // Silhouettes of the far shore. Leave open sky between the spires.
   for (let i = -12; i <= 12; i++)

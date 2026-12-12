@@ -46,7 +46,7 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
     for (const {
       pts,
       z,
-      face: { paint, tile, width, start },
+      face: { paint, tile, width, start, startY, height },
     } of visible) {
       ctx.beginPath();
       for (const p of pts) ctx.lineTo(p[0] * w, p[1] * h);
@@ -119,9 +119,13 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
           atlas,
           ((tile - 1) % 4) * 512,
           Math.floor((tile - 1) / 4) * 256 +
-            (tile === material.terminal ? 110 : 0),
+            (tile === material.terminal ? 110 : (startY ?? 0) * 256),
           512,
-          tile === material.terminal ? 36 : 256,
+          tile === material.terminal
+            ? 36
+            : startY === undefined
+              ? 256
+              : height * 256,
           0,
           0,
           1,

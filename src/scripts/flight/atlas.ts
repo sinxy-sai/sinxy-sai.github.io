@@ -27,14 +27,67 @@ export const material = {
   park: 23,
   east42: 24,
   subway: 25,
-  cafe: 26,
+  theatreNames: 26,
   deli: 27,
   pizza: 28,
   oneWay: 29,
   taxi: 30,
   books: 31,
-  pharmacy: 32,
+  avenueNames: 32,
 };
+
+// Each of the two wide-sign cells holds three inscriptions. Keep a gutter
+// between them for mipmapping on the long approach down the avenue.
+export const inscription = {
+  paramount: [
+    material.theatreNames,
+    0,
+    "Paramount",
+    "#192e30",
+    "#ffdb8c",
+    "bold italic 100px Georgia, serif",
+  ],
+  att: [
+    material.theatreNames,
+    1,
+    "AT&T",
+    "#231e25",
+    "#ffefcf",
+    "bold 100px Georgia, serif",
+  ],
+  taxi: [
+    material.theatreNames,
+    2,
+    "TAXI  ONLY",
+    "#ffc134",
+    "#1f2225",
+    "900 100px Arial",
+  ],
+  life: [
+    material.avenueNames,
+    0,
+    "NEW YORK LIFE",
+    "#17334b",
+    "#fff5d3",
+    "bold 100px Georgia, serif",
+  ],
+  hearst: [
+    material.avenueNames,
+    1,
+    "H E A R S T",
+    "#162936",
+    "#edfcff",
+    "900 100px Arial",
+  ],
+  radiator: [
+    material.avenueNames,
+    2,
+    "AMERICAN RADIATOR",
+    "#17161b",
+    "#ffcb6c",
+    "bold 100px Georgia, serif",
+  ],
+} as const;
 export function makeAtlas() {
   const paper = document.createElement("canvas");
   const size = 512;
@@ -349,7 +402,6 @@ export function makeAtlas() {
     ctx.restore();
   }
   for (const [id, name, base] of [
-    [material.cafe, "COFFEE", "#005547"],
     [material.deli, "DELI · MARKET", "#c52916"],
     [material.pizza, "PIZZA", "#ae2314"],
   ] as const) {
@@ -373,9 +425,35 @@ export function makeAtlas() {
   ctx.fillStyle = "#ffe7bb";
   ctx.fillText("BOOKS", 53, 345, 406);
   for (const y of [40, 455]) rect(14, y, 484, 11, "#b48645");
-  tile(material.pharmacy, "#eee8d6");
-  rect(22, 208, 75, 76, "#178372");
-  rect(49, 127, 22, 238, "#178372");
-  type("PHARMACY", 112, 319, 176, "#116356");
+  for (const [id, row, text, base, ink, font] of Object.values(inscription)) {
+    if (row === 0) tile(id, base);
+    ctx.save();
+    ctx.translate(0, (row * 512) / 3);
+    rect(0, 0, 512, 171, base);
+    ctx.translate(256, 85);
+    ctx.font = font;
+    ctx.textAlign = "center";
+    const metrics = ctx.measureText(text);
+    const {
+      actualBoundingBoxAscent: ascent,
+      actualBoundingBoxDescent: descent,
+    } = metrics;
+    const width = text === "Paramount" ? 348 : text === "AT&T" ? 267 : 457;
+    if (width < 400) {
+      for (const side of [-1, 1]) {
+        const x = side * 207;
+        if (text === "Paramount") {
+          ctx.font = "54px Georgia, serif";
+          ctx.fillStyle = ink;
+          ctx.fillText("★", x, 18);
+        } else for (let j = -1; j <= 1; j++) rect(x - 35, j * 17, 70, 4, ink);
+      }
+    }
+    ctx.font = font;
+    ctx.scale(width / metrics.width, 108 / (ascent + descent));
+    ctx.fillStyle = ink;
+    ctx.fillText(text, 0, (ascent - descent) / 2);
+    ctx.restore();
+  }
   return paper;
 }

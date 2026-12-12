@@ -174,6 +174,25 @@ export function foodCart(b: Blocks, x: number, z: number) {
   }
   b.wall(x - 0.84, 21.08, z - 1.51, 1.68, 0, 0.98, 0xb47037, p.transom);
   b.wall(x - 0.9, 20.01, z + 1.43, 0, -2.86, 0.86, 0xffffff, m.deli);
+  b.wall(x + 0.9, 20.01, z - 1.43, 0, 2.86, 0.86, 0xffffff, m.deli);
+  // The display case faces the crossing. Warm lights beneath the canopy
+  // illuminate both the food trays and the pavement around the cart.
+  b.box(x, 21.98, z - 1.61, 2.09, 0.13, 0.12, 0xffc25d, p.lamp, p.lamp);
+  for (const s of [-1, 1]) {
+    b.box(x + s * 1.04, 21.99, z, 0.088, 0.128, 3.32, 0xffbb46, p.lamp, p.lamp);
+    b.box(x + s * 0.43, 21.07, z - 1.57, 0.76, 0.1, 0.21, steel, p.whiteSteel);
+    for (let j = -1; j <= 1; j++)
+      b.box(
+        x + s * 0.43 + j * 0.23,
+        21.17,
+        z - 1.56,
+        0.18,
+        0.19,
+        0.15,
+        s > 0 ? 0xffb13c : 0xc13d11,
+        p.enamel
+      );
+  }
   b.box(x - 1.03, 20.82, z, 0.57, 0.091, 2.57, steel, p.whiteSteel, p.bronze);
   for (let i = 0; i < 4; i++)
     b.box(
@@ -187,7 +206,6 @@ export function foodCart(b: Blocks, x: number, z: number) {
       p.enamel
     );
   b.box(x, 22.11, z, 2.21, 0.18, 3.41, steel, p.bronze, p.whiteSteel, true);
-  b.box(x - 1.04, 21.99, z, 0.088, 0.128, 3.32, 0xffbb46, p.lamp);
   b.bar([x, 22.23, z], [x, 23.68, z], 0.094, steel, true);
   const rim = (i: number): V => [
     x + 1.97 * Math.cos((i * Math.PI) / 6),

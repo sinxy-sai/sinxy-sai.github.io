@@ -72,7 +72,7 @@ function vertices(faces: Panel[], elements: boolean) {
       } else {
         n = normal!;
         data[k++] = f.start + (i === 1 || i === 2 ? f.width : 0);
-        data[k++] = i >= 2 ? f.height : 0;
+        data[k++] = (f.startY ?? 0) + (i >= 2 ? f.height : 0);
         data[k++] = dx / run;
         data[k++] = dz / run;
       }
