@@ -79,6 +79,51 @@ function spire(
   drum(b, x, z, y + h - 1, y + h + 2, 1.33, 0.42, gold, 8);
 }
 
+// 26 Broadway. The tower rises off-centre over the broad office wings.
+// Dark metal spandrels recede behind the columns below the stepped crown.
+export function standardOil(b: Blocks, x: number, z: number) {
+  tier(b, x, z, 52, 42, 19, 59, ivory, m.limestone, stone);
+  const entry = elevation(b, x, z, 52, 42, "south");
+  for (const u of [-11, 0, 11])
+    entry.arch(u, 19, 26, u === 0 ? 4.1 : 3.3, 0.82, 1.42, ivory, iron, 8);
+  tier(b, x + 4, z + 4, 41, 33, 59, 78, ivory, m.limestone, stone);
+  for (const a of [-15, 23])
+    for (const c of [-11, 19]) {
+      b.box(x + a, 78, z + c, 2.56, 1.42, 2.56, stone, p.freestone);
+      drum(b, x + a, z + c, 79.42, 85, 1.22, 0.18, ivory, 4);
+    }
+
+  const tx = x + 9,
+    tz = z + 8;
+  tier(b, tx, tz, 23, 23, 78, 100, 0xffedcd, m.limestone, ivory);
+  b.box(tx, 100, tz, 19, 15, 19, 0x304047, p.transom, m.roof);
+  for (const side of sides) {
+    const f = elevation(b, tx, tz, 19, 19, side);
+    for (const y of [103.9, 108.9])
+      f.block(0, y, 19, 1.41, 0.43, 0.5, 0x547370, p.bronze);
+    for (let i = 0; i <= 5; i++) {
+      const u = (i - 2.5) * 3.72;
+      f.block(u, 100, 1.43, 14.1, 1.6, 1.74, ivory, p.freestone);
+      f.block(u, 113.7, 2.13, 1.3, 1.99, 2.12, stone, p.freestone);
+    }
+  }
+  cornice(b, tx, tz, 22, 22, 115, ivory, 1.31);
+  for (let i = 0; i < 8; i++) {
+    const span = 22 - 2.27 * i;
+    b.box(tx, 115.65 + i * 1.5, tz, span, 1.5, span, ivory, p.freestone, stone);
+  }
+
+  // A flared metal brazier and four corner torches form the finial.
+  drum(b, tx, tz, 127.65, 130, 1.36, 1.08, iron, 10);
+  drum(b, tx, tz, 130, 132.6, 1.06, 2.74, copper, 10);
+  drum(b, tx, tz, 132.6, 133.32, 2.8, 2.8, gold, 10);
+  for (const a of [-2.45, 2.45])
+    for (const c of [-2.45, 2.45]) {
+      b.box(tx + a, 127.65, tz + c, 0.6, 3.21, 0.6, copper, p.bronze);
+      drum(b, tx + a, tz + c, 130.86, 132, 0.32, 0.71, gold, 6);
+    }
+}
+
 // 70 Pine Street. Stepped buttresses lead into the luminous, fluted lantern.
 export function pineStreet(b: Blocks, x: number, z: number) {
   for (const [base, top, w, d] of [
@@ -281,33 +326,46 @@ export function electricBuilding(b: Blocks, x: number, z: number) {
       z + (c + (g - c) * t) * (1 + out / 14),
     ];
     const n = i % 2 ? 2 : 6;
-    b.wall(x + a, 63, z + c, e - a, g - c, 70, 0xe8b28b, m.brick, n / 9, 3);
-    b.quad(point(0, 133), point(1, 133), [x, 133, z], [x, 133, z], iron);
+    // Stop the brickwork at the spring line. The old triangles covered
+    // five metres of the same plane, competing with it in the depth buffer.
+    const sill = 131;
+    b.wall(
+      x + a,
+      63,
+      z + c,
+      e - a,
+      g - c,
+      sill - 63,
+      0xe8b28b,
+      m.brick,
+      n / 9,
+      3
+    );
+    b.quad(point(0, sill), point(1, sill), [x, sill, z], [x, sill, z], iron);
     for (let j = 0; j < n; j++) {
       const u = j / n;
-      const height = i % 2 ? 138 : 147 - Math.abs(j - n / 2) * 2.8;
-      b.bar(point(u, 63, 0.32), point(u, height, 0.32), 0.91, clay, true);
-      b.bar(point(u, 121, 0.78), point(u, height, 0.78), 0.43, gold);
-      const spike = point(u + 0.5 / n, height + 4.5);
-      b.quad(
-        spike,
-        spike,
-        point(u + 1 / n, 128),
-        point(u, 128),
-        j % 2 ? 0xb7613b : 0xd99b68,
-        p.bronze
-      );
+      const h = i % 2 ? 138 : 147 - Math.abs(j + 0.5 - n / 2) * 3;
+      b.bar(point(u, 63, 0.33), point(u, h + 1, 0.33), 1.07, clay, true);
+      b.bar(point(u, 120, 1.08), point(u, h + 1, 1.08), 0.54, gold, true);
+      const tip = point(u + 0.5 / n, h + 4.5, -0.85);
+      const ridge = point(u + 0.5 / n, sill, 0.38);
+      for (const side of [0, 1]) {
+        const foot = point(u + side / n, sill);
+        b.quad(tip, tip, foot, ridge, side ? 0x994f35 : 0xe4a468, p.bronze);
+      }
+      // Stand the bolt clear of the folded terracotta. Its upper point
+      // follows the light at the centre of the finial.
       const lightning = [
-        point(u, 130, 0.57),
-        point(u + 0.63 / n, 136, 0.57),
-        point(u + 0.29 / n, 136, 0.57),
-        spike,
+        point(u + 0.16 / n, sill + 0.32, 1.28),
+        point(u + 0.78 / n, sill + 5.47, 1.31),
+        point(u + 0.29 / n, sill + 5.47, 1.31),
+        point(u + 0.5 / n, h + 4.5, -0.33),
       ];
       for (let k = 1; k < 4; k++)
-        b.bar(lightning[k - 1], lightning[k], 0.75, 0xffce78, true);
+        b.bar(lightning[k - 1], lightning[k], 0.77, 0xffce78, true);
     }
   }
-  drum(b, x, z, 133, 148, 7, 3, 0xa86a44, 8);
+  drum(b, x, z, 131, 148, 7, 3, 0xa86a44, 8);
 }
 
 // 601 Lexington Avenue stands on four mid-face columns and a central core.
@@ -550,36 +608,136 @@ export function knickerbocker(b: Blocks, x: number, z: number) {
     }
 }
 
-// Marriott Marquis. Paired room wings flank a recessed atrium. A circular
-// dining room projects above the stepped roof.
-export function marquis(b: Blocks, x: number, z: number) {
-  const concrete = 0xccb6a1;
-  b.box(x, 19, z, 50, 26, 76, 0x897265, m.limestone, m.roof);
-  b.box(x, 45, z, 48.3, 57, 75, 0x5c7888, m.steel, m.roof);
+// New Yorker Hotel. Each projecting corner steps back independently,
+// leaving deep light courts on both sides of the upper shaft.
+export function newYorker(b: Blocks, x: number, z: number) {
+  tier(b, x, z, 45, 41, 19, 49, ivory, m.limestone, stone);
+  tier(b, x, z, 27, 23, 49, 123, 0xd0aa8b, m.brick, stone);
   for (const s of [-1, 1]) {
-    const a = z + s * 21.25;
-    b.box(x, 45, a, 50, 71, 33.5, 0x838f96, m.steel, m.roof);
-    for (let i = 0; i < 21; i++)
-      b.box(x, 45 + i * 3.4, a, 50.56, 1.09, 34.15, concrete, p.freestone);
-    for (const u of [-21, -13, 13, 21])
-      b.box(x + u, 45, a, 0.96, 71, 34.67, concrete, p.freestone);
-    b.box(x, 116, a, 50.82, 1.69, 34.13, concrete, p.freestone, m.roof);
-    b.box(x, 117.69, a, 43, 3.61, 26, concrete, m.vents, m.roof);
+    for (const t of [-1, 1]) {
+      const a = x + s * 14,
+        c = z + t * 12;
+      tier(b, a, c, 16, 16, 49, 81, 0xe3b896, m.brick, stone);
+      tier(
+        b,
+        a - s * 1.5,
+        c - t * 1.5,
+        13,
+        13,
+        81,
+        98,
+        0xe0b695,
+        m.brick,
+        ivory
+      );
+      tier(b, a - s * 3, c - t * 3, 10, 10, 98, 113, 0xe5b691, m.brick, stone);
+    }
+    tier(b, x, z + s * 14, 17, 7, 49, 123, 0xe6b991, m.deco, stone);
   }
-  b.box(x, 102, z, 30, 18, 11, concrete, m.vents, m.roof);
-  drum(b, x, z, 120, 123, 13.53, 17.8, concrete, 32);
-  drum(b, x, z, 123, 128, 17.81, 17.81, 0x30546d, 32);
-  drum(b, x, z, 128, 129.44, 18.18, 18.18, concrete, 32);
-  for (let j = 0; j < 32; j++) {
-    const a = (j * Math.PI) / 16;
+  tier(b, x, z, 21, 34, 123, 142, ivory, m.deco, stone);
+  tier(b, x, z, 17, 31, 142, 153, ivory, m.limestone, stone);
+  b.box(x, 153, z, 12, 4.1, 24, 0x795c50, m.vents, m.roof);
+  // Open red channel letters, each on its own steel post above the roof.
+  const strokes: Record<string, number[][]> = {
+    N: [[0, 0, 0, 1, 1, 0, 1, 1]],
+    E: [
+      [1, 1, 0, 1, 0, 0, 1, 0],
+      [0, 0.5, 0.87, 0.5],
+    ],
+    W: [[0, 1, 0.18, 0, 0.5, 0.55, 0.82, 0, 1, 1]],
+    Y: [
+      [0, 1, 0.5, 0.5, 1, 1],
+      [0.5, 0.5, 0.5, 0],
+    ],
+    O: [[0, 0, 1, 0, 1, 1, 0, 1, 0, 0]],
+    R: [
+      [0, 0, 0, 1, 1, 1, 1, 0.49, 0, 0.49],
+      [0.36, 0.49, 1, 0],
+    ],
+    K: [
+      [0, 1, 0, 0],
+      [1, 1, 0, 0.47, 1, 0],
+    ],
+  };
+  for (const [i, letter] of [..."NEW YORKER"].entries()) {
+    if (letter === " ") continue;
+    const c = z + (i - 4.5) * 3;
+    b.box(x + 7, 153, c, 0.24, 6.8, 0.33, iron);
+    const at = (u: number, v: number): V => [
+      x + 7.45,
+      155.05 + v * 4.6,
+      c + (u - 0.5) * 2.02,
+    ];
+    for (const path of strokes[letter]) {
+      for (let j = 2; j < path.length; j += 2) {
+        const a = at(path[j - 2], path[j - 1]),
+          e = at(path[j], path[j + 1]);
+        const size = 0.35 / Math.hypot(e[1] - a[1], e[2] - a[2]);
+        const edge = (pt: V, s: number): V => [
+          pt[0],
+          pt[1] + s * size * (e[2] - a[2]),
+          pt[2] - s * size * (e[1] - a[1]),
+        ];
+        b.quad(
+          edge(a, 1),
+          edge(e, 1),
+          edge(e, -1),
+          edge(a, -1),
+          0xf22a15,
+          p.lamp
+        );
+      }
+    }
+  }
+}
+
+// Helmsley Building. The gilded lantern sits above a copper roof with
+// a projecting stone pavilion on each of the four sides.
+export function helmsley(b: Blocks, x: number, z: number) {
+  tier(b, x, z, 51, 37, 19, 59, ivory, m.limestone, stone);
+  tier(b, x, z, 38, 32, 59, 78, ivory, m.deco, stone);
+  tier(b, x, z, 27, 27, 78, 121, 0xe0bd94, m.limestone, stone);
+  for (const side of sides) {
+    const f = elevation(b, x, z, 27, 27, side);
+    for (const j of [-2, -1, 0, 1, 2]) {
+      f.arch(j * 4.56, 108.5, 115.57, 1.61, 0.57, 0.92, ivory, 0x304753, 6);
+    }
+    f.block(0, 121, 12.5, 6.1, 0.51, 4.6, ivory, p.freestone);
+    f.panelAt(0, 122, 8.52, 4.72, 0.68, iron, m.vents);
+    for (const s of [-1, 1]) {
+      b.bar(
+        f.point(s * 6.85, 127, 0.84),
+        f.point(0, 131.52, 0.84),
+        1.08,
+        gold,
+        true
+      );
+      f.block(s * 5.52, 121, 1.12, 6.49, 1.04, 1.15, stone);
+    }
+  }
+  for (const a of [-11.47, 11.47])
+    for (const c of [-11.47, 11.47]) {
+      drum(b, x + a, z + c, 121, 126, 1.34, 2.3, stone, 8);
+      drum(b, x + a, z + c, 126, 130, 2.33, 0.34, gold, 8);
+    }
+  spire(b, x, z, 121, 26, 22, 0x327671);
+  drum(b, x, z, 135, 137, 6.53, 6.63, gold, 12);
+  drum(b, x, z, 137, 145, 5.37, 5.17, 0x345d5a, 12);
+  for (let i = 0; i < 8; i++) {
+    const t = (i * Math.PI) / 4;
     b.box(
-      x + 17.87 * Math.sin(a),
-      123,
-      z + 17.87 * Math.cos(a),
-      0.36,
-      5.04,
-      0.36,
-      ivory
+      x + 5.47 * Math.cos(t),
+      137,
+      z + 5.47 * Math.sin(t),
+      1.15,
+      8,
+      1.15,
+      ivory,
+      p.freestone
     );
   }
+  drum(b, x, z, 145, 147, 6.1, 6.2, gold, 12);
+  drum(b, x, z, 147, 152, 6.14, 4.42, copper, 12);
+  drum(b, x, z, 152, 156, 4.42, 1.09, copper, 12);
+  drum(b, x, z, 156, 162, 1.1, 0.1, gold, 8);
 }

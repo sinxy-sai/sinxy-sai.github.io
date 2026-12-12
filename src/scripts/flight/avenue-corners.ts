@@ -174,7 +174,7 @@ export function avenueCorners(b: Blocks) {
             );
         }
       }
-      if (!park || s < 0)
+      if (s < 0)
         shops(b, s < 0 ? x - 52 : x + 19.92, wall, [
           sign.starbucks,
           m.pizza,

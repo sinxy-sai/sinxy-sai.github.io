@@ -13,14 +13,19 @@ import { sidewalks } from "./sidewalks";
 import { dior, vuitton } from "./flagships";
 import { hearst, newYorkLife, radiator } from "./madison-towers";
 import { tiffany } from "./tiffany";
+import { bryantPark, leonard } from "./glass-towers";
+import { manufacturersTrust } from "./manufacturers-trust";
 import {
   crownBuilding,
   electricBuilding,
   fortyWall,
+  helmsley,
   metLife,
+  newYorker,
   oneWall,
   pineStreet,
   sherryNetherland,
+  standardOil,
   waldorfAstoria,
   walkerTower,
 } from "./skyline";
@@ -129,30 +134,40 @@ function traffic(b: Blocks) {
           true
         );
       }
-  // Steel viaduct and a passing elevated train. The lowest beam clears
-  // the eye by more than five metres at the bottom of the dive.
-  b.box(10, 34.3, 361, 160, 1.8, 9, 0x364955, 0, 0, true);
-  for (const z of [356, 366]) {
-    b.box(10, 33.65, z, 155, 0.68, 0.8, 0x222e38, 0, 0, true);
+  // Keep the elevated train over 34th Street, between the glass bank
+  // and the flagship. The two trusses land on the cross-street sidewalks.
+  const tracks = 339.18;
+  const deck = 39.85;
+  b.box(10, deck, tracks, 160, 1.8, 9, 0x364955, 0, 0, true);
+  for (const z of [tracks - 5, tracks + 5]) {
+    b.box(10, deck - 0.65, z, 155, 0.68, 0.8, 0x222e38, 0, 0, true);
     for (let i = -12; i <= 12; i++) {
       const x = i * 6 + 13;
-      b.bar([x, 34.2, z], [x + 3, 37.7, z], 0.36, iron);
-      b.bar([x + 6, 34.2, z], [x + 3, 37.7, z], 0.36, iron);
+      b.bar([x, deck - 0.1, z], [x + 3, deck + 3.4, z], 0.36, iron);
+      b.bar([x + 6, deck - 0.1, z], [x + 3, deck + 3.4, z], 0.36, iron);
     }
-    b.box(13, 37.6, z, 148, 0.35, 0.6, 0x36404a);
-    for (const x of [0, 26]) {
-      b.box(x, 19, z, 1.28, 15, 1.5, 0x405361);
-      b.bar([x, 29, z], [x + 5, 34, z], 0.58, iron, true);
-      b.bar([x, 29, z], [x - 5, 34, z], 0.58, iron, true);
+    b.box(13, deck + 3.3, z, 148, 0.35, 0.6, 0x36404a);
+    for (const x of [-4, 31.5]) {
+      b.box(x, 19, z, 1.02, deck - 19, 1.16, 0x405361);
+      b.box(x, 19.55, z, 1.33, 1.16, 1.37, iron);
+      b.box(x, deck - 1, z, 2.67, 0.48, 1.45, iron);
+      for (const side of [-1, 1])
+        b.bar(
+          [x, deck - 5, z],
+          [x + side * 5, deck - 0.65, z],
+          0.54,
+          iron,
+          true
+        );
     }
   }
-  b.wall(6, 33.5, 355.48, 14, 0, 4.65, 0xffffff, m.exit);
+  b.wall(7.35, deck - 0.8, tracks - 5.52, 11.3, 0, 3.76, 0xffffff, m.exit);
   b.velocity = 22;
   b.across = true;
   for (let i = 0; i < 12; i++) {
     const x = -64 - i * 18.4;
-    b.box(x, 36.1, 361, 18, 4.1, 4, 0xb1b8bc);
-    b.wall(x - 9, 36.4, 358.92, 18, 0, 3.7, 0xffffff, m.train, 3);
+    b.box(x, deck + 1.8, tracks, 18, 4.1, 4, 0xb1b8bc);
+    b.wall(x - 9, deck + 2.1, tracks - 2.08, 18, 0, 3.7, 0xffffff, m.train, 3);
   }
   b.across = false;
   b.velocity = 0;
@@ -224,7 +239,9 @@ export function manhattan(opening = false) {
       // The tower and its retail podium span the last two river lots.
       if (x === 409) return thirtyHudsonYards(b, x + 36, z);
       if (x === 481) return;
+      if (x === 553) return leonard(b, x, z);
     }
+    if (x === -311 && z === 429) return standardOil(b, x + 15, z + 5);
     if (x === -239 && z === 367) return eightSpruce(b, x + 20, z);
     if (x === -167 && z === 429) return americanExpress(b, x, z);
     if (x === -95 && z === 549) return pineStreet(b, x + 10, z);
@@ -232,6 +249,10 @@ export function manhattan(opening = false) {
     if (x === -23 && z === 607) return metLife(b, x + 8, z);
     if (x === -23 && z === 665) return oneWall(b, x, z);
     if (x === 337 && z === 491) return walkerTower(b, x, z);
+    if (x === 409 && z === 491) return helmsley(b, x + 18, z - 12);
+    if (x === -239 && z === 925) return newYorker(b, x + 24, z - 14);
+    if (x === -63 && z === 893) return bryantPark(b, x, z);
+    if (x === 49 && z === 372) return manufacturersTrust(b, x, z, w, d);
     if (x === 193 && z === 677) return electricBuilding(b, x, z);
     if (x === -95 && z === 739) return crownBuilding(b, x, z);
     if (x === 265 && z === 801) return waldorfAstoria(b, x, z);

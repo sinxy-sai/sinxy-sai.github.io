@@ -165,6 +165,8 @@ export function sidewalks(b: Blocks) {
       b.box(x + 10.65 * s, 19.08, z, 0.26, 0.55, 48.12, stone);
       const shops = shopsAt(z, s);
       for (const [index, kind] of shops.entries()) {
+        // The glass bank wraps around the corner onto Fifth Avenue.
+        if (z === 372 && s > 0 && index < 2) continue;
         const i = index - 2;
         const a = z + i * 9.2;
         b.wall(face, 19.52, a + s * 4.4, 0, -s * 8.8, 3.52, 0x233039);

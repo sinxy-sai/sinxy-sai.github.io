@@ -307,6 +307,8 @@ void main(){
     float fresnel=pow(1.-clamp(abs(dot(dir,normal)),0.,1.),4.);
     vec2 st=vec2(atan(r.x,-r.z)*1.27,-r.y*1.44);
     vec3 signs=texture2D(district,(vec2(2.,0.)+.01+.98*fract(st+vec2(.33,.34)))*.25).rgb;
+    // Keep the video walls out of the bank windows down Fifth Avenue.
+    signs*=smoothstep(650.,740.,world.z);
     vec3 sky=mix(vec3(.075,.193,.291),vec3(.28,.59,.79),smoothstep(-.1,.46,r.y));
     float rim=1.-smoothstep(0.,.019,min(.5-abs(uv.x-.5),.5-abs(uv.y-.5)));
     float sunline=exp(-12.*abs(r.x+.28));

@@ -7,7 +7,8 @@ import { sedan } from "./cars";
 import { fifthAvenue } from "./fifth-avenue";
 import { bleachers, broadway } from "./broadway";
 import { paramount, telephoneBuilding } from "./broadway-towers";
-import { citicorp, knickerbocker, marquis, rockefeller } from "./skyline";
+import { citicorp, knickerbocker, rockefeller } from "./skyline";
+import { timesBuilding } from "./glass-towers";
 import { sign as art } from "./retail";
 import { lantern } from "./street-furniture";
 import { foodCart } from "./corner";
@@ -155,13 +156,177 @@ function ball(b: Blocks, x: number, z: number) {
         b.box(a[0], a[1], a[2], 0.32, 0.32, 0.32, white, p.lamp, p.lamp);
     }
 }
+// On the return flight the rear of One Times Square fills the gap
+// between the hotel and the Times Building. The sign sits in front of
+// a glazed lobby, flanked by a lift and a braced service stair.
+function skywalk(b: Blocks, x: number, z: number) {
+  const nickel = 0x9aa9ad,
+    light = 0xffb45b;
+  b.box(x, 19, z + 0.43, 18.96, 80.95, 1.1, 0x213c4d, p.bronze, m.roof);
+  for (let j = 0; j < 14; j++) {
+    const y = 19.5 + j * 5.74;
+    if (y > 50 && y < 76) continue;
+    b.box(x, y, z + 1.14, 19.11, 0.49, 0.57, nickel, p.bronze);
+    for (let i = -3; i <= 3; i++) {
+      const a = x + i * 2.33;
+      b.wall(
+        a + 1.08,
+        y + 0.56,
+        z + 1.1,
+        -2.16,
+        0,
+        4.98,
+        hash(i + j * 11) > 0.64 ? 0xf4a467 : 0x53859a,
+        p.transom
+      );
+      b.box(a + 1.12, y, z + 1.2, 0.14, 5.7, 0.31, steel);
+    }
+    if (j % 3 === 1)
+      b.box(x, y + 0.54, z + 1.41, 15.8, 0.17, 0.24, light, p.lamp);
+  }
+  // A continuous wrap around the bevels keeps the display readable
+  // from the park as well as from Broadway.
+  b.box(x, 50.55, z + 1.66, 17.67, 26.28, 2.22, steel, p.bronze);
+  sign(
+    b,
+    [
+      [10.45 + x, z + 1.21],
+      [x + 8.86, z + 3.1],
+      [x - 8.86, z + 3.1],
+      [x - 10.45, z + 1.21],
+    ],
+    51,
+    25.46,
+    p.ny
+  );
+  sign(
+    b,
+    [
+      [x + 9.47, z + 1.93],
+      [x - 9.47, z + 1.93],
+    ],
+    46.21,
+    3.31,
+    p.ticker
+  );
+  b.box(x, 27, z + 2.55, 19, 1, 4.36, steel, p.bronze, m.roof, true);
+  b.box(x, 27.04, z + 4.76, 18.7, 0.26, 0.14, light, p.lamp);
+  for (const s of [-1, 1]) {
+    const a = x + s * 10.59;
+    b.box(a, 19, z - 1.2, 3.41, 61.12, 5.27, 0x1f4763, p.towerGlass, m.roof);
+    for (const dx of [-1.73, 1.73]) {
+      b.box(a + dx, 19, z + 1.61, 0.38, 61, 0.54, nickel, p.whiteSteel);
+      b.box(
+        a + dx,
+        20,
+        z + 1.92,
+        0.15,
+        59,
+        0.18,
+        s === 1 ? 0x4fb2d2 : light,
+        p.lamp
+      );
+    }
+    for (let j = 0; j < 10; j++) {
+      const y = 19.49 + j * 6;
+      b.box(a, y, z + 1.64, 3.52, 0.36, 0.48, trim);
+      if (s < 0)
+        b.bar(
+          [a - 1.59, y, z + 1.61],
+          [a + 1.59, y + 5.91, z + 1.61],
+          0.35,
+          nickel,
+          true
+        );
+    }
+    if (s > 0) {
+      b.box(a, 62, z + 1.89, 2.94, 4.56, 0.48, 0xffb95f, p.transom);
+      for (const y of [61.66, 66.53])
+        b.box(a, y, z + 1.96, 3.31, 0.44, 0.61, nickel, p.whiteSteel);
+    }
+    for (const offset of [-7, -16, -25]) {
+      b.box(x + s * 10.6, 78.7, z + offset, 0.83, 2.12, 9.1, steel, p.bronze);
+      b.bar(
+        [x + s * 10, 74.42, z + offset],
+        [x + s * 13, 81, z + offset],
+        0.65,
+        nickel,
+        true
+      );
+    }
+    b.box(
+      x + 11.56 * s,
+      80.75,
+      z - 15.48,
+      3.52,
+      0.78,
+      35.8,
+      steel,
+      p.bronze,
+      m.roof,
+      true
+    );
+    b.box(
+      x + 13.25 * s,
+      81.57,
+      z - 15.48,
+      0.16,
+      2.21,
+      35.8,
+      0x577b86,
+      p.skylight
+    );
+    b.box(x + 13.25 * s, 83.8, z - 15.48, 0.17, 0.21, 35.8, nickel);
+    b.bar(
+      [x + 10 * s, 75.42, z + 2.06],
+      [x + 12.38 * s, 80.8, z + 6.18],
+      0.74,
+      nickel,
+      true
+    );
+  }
+  // The cantilever is lit underneath. Its parapet has transparent infill.
+  b.box(x, 80.75, z + 4.43, 26.63, 0.78, 6.07, steel, p.bronze, m.roof, true);
+  b.box(x, 80.88, z + 7.54, 26.36, 0.38, 0.16, light, p.lamp);
+  b.wall(x + 13.3, 81.53, z + 7.42, -26.6, 0, 2.38, white, p.glass);
+  b.box(x, 83.93, z + 7.42, 26.83, 0.19, 0.24, nickel, p.whiteSteel);
+  for (let i = -5; i <= 5; i++) {
+    const a = x + i * 2.63;
+    b.box(a, 81.53, z + 7.43, 0.16, 2.4, 0.16, nickel);
+    b.bar([a, 77.48, z + 1.13], [a, 80.75, z + 7.31], 0.31, trim, true);
+    if (i % 3 !== 0)
+      pedestrian(b, a + 0.38, z + 5.4 + hash(i), 919 + i, false, 81.53);
+  }
+  b.box(x, 99.64, z - 2.88, 20.5, 1.12, 8.31, nickel, p.bronze, m.roof, true);
+}
+
 function oneTimesSquare(b: Blocks) {
   const x = 69,
     z = 868;
   b.box(x, 19, z + 19, 19, 81, 37, 0x657386, m.steel, m.roof);
   for (const s of [-1, 1]) {
     const a = x + s * 9.62;
-    b.box(a, 19, z + 15, 1, 80, 30, trim, m.vents);
+    b.box(a, 19, z + 15, 1, 80, 30, 0x355268, p.towerGlass);
+    for (let k = 0; k < 10; k++) {
+      const y = 19.5 + k * 8;
+      b.box(a + s * 0.49, y, z + 15, 0.46, 0.83, 30.26, trim, p.bronze);
+      for (const dz of [10, 22]) {
+        b.bar(
+          [a + s * 0.63, y, z + dz - 5.85],
+          [a + s * 0.63, y + 7.95, z + dz + 5.85],
+          0.42,
+          trim,
+          true
+        );
+        b.bar(
+          [a + s * 0.95, y + 7.95, z + dz - 5.85],
+          [a + s * 0.95, y, z + dz + 5.85],
+          0.42,
+          steel,
+          true
+        );
+      }
+    }
     for (let i = 0; i < 13; i++) {
       const h = 20 + i * 6;
       b.bar([a, h, z], [a, h + 6, z + 5], 0.36, steel, true);
@@ -196,16 +361,7 @@ function oneTimesSquare(b: Blocks) {
   sign(b, east, 26, 22, p.theater);
   sign(b, east, 48.5, 3.2, p.ticker);
   sign(b, east, 52.2, 23, p.spectrum);
-  sign(
-    b,
-    [
-      [78.7, 905.7],
-      [59.3, 905.7],
-    ],
-    52,
-    29,
-    p.ny
-  );
+  skywalk(b, x, z + 37.5);
   for (let i = -3; i <= 3; i++)
     b.box(x + i * 2.5, 101, z + 2, 0.32, 5, 0.32, steel);
   b.box(x, 105, z + 2, 17, 1, 5, steel);
@@ -387,7 +543,7 @@ export function timesSquare(b: Blocks) {
   citicorp(b, 185, 772);
   rockefeller(b, -32, 827);
   knickerbocker(b, 12, 890);
-  marquis(b, 155, 872);
+  timesBuilding(b, 155, 872);
   const east: XZ[] = [
     [92, 816],
     [92, 791],
@@ -587,16 +743,6 @@ export function timesSquare(b: Blocks) {
     4,
     p.ticker,
     3
-  );
-  sign(
-    b,
-    [
-      [129, 894],
-      [129, 836],
-    ],
-    59,
-    37,
-    p.record
   );
   sign(
     b,
