@@ -8,7 +8,7 @@ export const departure = eyeStart + 4.95;
 export const approach = Math.round(eyeStart + 4.6);
 export const catchTime = eyeStart * streetRate + 0.18;
 export const squareStart = 18.1;
-export const parkStart = 24.7;
+export const parkStart = 24.2;
 // Place names use presentation time. Show them in the existing slate
 // only while the corresponding building is visible in the travel shot.
 const routeMarks: [number, string][] = [

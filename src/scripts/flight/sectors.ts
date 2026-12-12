@@ -1,14 +1,26 @@
 import { dot, type V } from "./airship";
 import type { Panel } from "./blocks";
-import { catchTime } from "./cuts";
+import { catchTime, ease } from "./cuts";
 import type { View } from "./passage";
 
 type Span = { first: number; count: number };
 type Sector = Span & { center: V; radius: number };
 export type Lens = Pick<
   View,
-  "position" | "forward" | "up" | "right" | "focal" | "aspect" | "x" | "y"
+  "position" | "forward" | "up" | "right" | "focal" | "aspect" | "x" | "y" | "t"
 >;
+
+// The north frontage is over 800 m past the entrance. Open the view while
+// Broadway still hides it, and shorten it again after the turn over the Pond.
+export const farPlane = 1450;
+export function visibility(t: number) {
+  const park = ease((t - 13.5) / 4.6) * (1 - ease((t - 22.1) / 1.88));
+  const eye = ease((t - 24) / 2);
+  return {
+    start: 565 + park * 650 - eye * 290,
+    end: 738 + park * (farPlane - 738) - eye * 248,
+  };
+}
 
 // Bucket the static vertex buffer once. Use actual corner bounds, including
 // both endpoints of moving traffic, so even the longest cables stay intact.
@@ -65,6 +77,7 @@ export function partition(faces: Panel[]) {
 // side planes separately, merging surviving neighbours into one draw.
 export function* ranges(sectors: Sector[], lens: Lens): Generator<Span> {
   const { position, right, up, forward, focal, aspect } = lens;
+  const { end } = visibility(lens.t);
   const l = lens.x / focal,
     r = (1 - lens.x) / focal,
     t = lens.y / (focal * aspect),
@@ -80,7 +93,7 @@ export function* ranges(sectors: Sector[], lens: Lens): Generator<Span> {
     const a = s.radius;
     for (let j = 0; j < 3; j++) delta[j] = s.center[j] - position[j];
     const z = dot(forward, delta);
-    if (z + a < 0.74 || z - a > 750) continue;
+    if (z + a < 0.74 || z - a > end) continue;
     const x = dot(right, delta),
       y = dot(up, delta);
     if (

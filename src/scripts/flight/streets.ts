@@ -3,7 +3,7 @@ import { attributes, link } from "./gl";
 import { manhattan } from "./manhattan";
 import { windows } from "./facades";
 import { districtAtlas } from "./district";
-import { partition, ranges, type Lens } from "./sectors";
+import { farPlane, partition, ranges, visibility, type Lens } from "./sectors";
 import { pondMirror } from "./reflection";
 import type { View } from "./passage";
 
@@ -27,7 +27,7 @@ void main() {
   else v.z+=travel*time;
   float z=dot(v,forwardAxis);
   vec2 xy=vec2(dot(v,rightAxis),dot(v,upAxis));
-  gl_Position=vec4(xy*frustum.xy+z*frustum.zw,z*1.002-1.5,z);
+  gl_Position=vec4(xy*frustum.xy+z*frustum.zw,z*(1.+1.5/${farPlane}.)-1.5,z);
   ray=v;
   uv=tex.xy;
   axis=tex.zw;
@@ -44,6 +44,7 @@ varying mediump float height;
 uniform mediump float time;
 uniform sampler2D tiles, district, reflected;
 uniform vec2 screen;
+uniform vec2 visibility;
 uniform float mirror;
 uniform vec3 camera;
 uniform float daylight;
@@ -170,10 +171,26 @@ void main(){
   fog+=glare*vec3(.32,.14,.03);
   fog+=smoothstep(270.,700.,depth)*vec3(.1,.075,.055);
   float haze=1.-exp(-max(0.,depth-27.)*(.00139+.00046*glare));
+  // Backlight the north frontage in successive planes. Near masonry
+  // stays cool while the blocks above it recede into the sunset.
+  float north=smoothstep(1110.,1670.,world.z);
+  float farRow=smoothstep(1650.,2020.,world.z);
+  vec3 air=mix(vec3(.122,.168,.237),vec3(.49,.542,.58),day);
+  air+=vec3(.144,.048,.015)*glare + vec3(.54,.32,.203)*farRow;
+  fog=mix(fog,air,north);
+  haze*=1.-north*(.31-.28*farRow);
   shade=mix(shade,fog,min(.93,haze));
   shade+=glare*glare*vec3(.095,.044,.019);
-  float distanceFade=mix(1.-smoothstep(565.,738.,depth),1.-smoothstep(275.,490.,depth),smoothstep(24.,26.,time));
-  float alpha=distanceFade;
+  if(windowed && world.z>1500.){
+    // Group adjacent windows into suites. Keeping these highlights wider
+    // than a single pane avoids flickering in the long shot.
+    vec2 bay=vec2(dot(world.xz,axis)*.204,world.y*.218);
+    float light=noise2(floor(bay)+floor(dot(world.xz,vec2(axis.y,-axis.x))+.27));
+    vec2 inset=abs(fract(bay)-.5);
+    float glow=(1.-smoothstep(.14,.46,inset.x))*(1.-smoothstep(.07,.40,inset.y));
+    shade+=vec3(.94,.555,.224)*glow*smoothstep(.75,.97,light)*north*(.63-.37*day-.23*farRow);
+  }
+  float alpha=1.-smoothstep(visibility.x,visibility.y,depth);
   gl_FragColor=vec4(shade*alpha,alpha);
 }`;
 
@@ -245,6 +262,7 @@ export function streets(gl: WebGLRenderingContext) {
     forward = uniform("forwardAxis"),
     frustum = uniform("frustum"),
     time = uniform("time"),
+    distance = uniform("visibility"),
     daylight = uniform("daylight"),
     mirror = uniform("mirror"),
     screen = uniform("screen"),
@@ -277,6 +295,8 @@ export function streets(gl: WebGLRenderingContext) {
         1 - view.y * 2
       );
       gl.uniform1f(time, view.t);
+      const { start, end } = visibility(view.t);
+      gl.uniform2f(distance, start, end);
       gl.uniform1f(daylight, day ? 1 : 0);
       // The reflection pass must never sample its own colour attachment.
       gl.uniform1i(waterUnit, 0);

@@ -3,6 +3,7 @@ import { type Blocks, tint } from "./blocks";
 import { panel as p } from "./district";
 import { material as m } from "./atlas";
 import { gapstow } from "./gapstow";
+import { northSkyline, parkLandmark } from "./park-skyline";
 
 type XZ = [number, number];
 const tau = Math.PI * 2;
@@ -203,6 +204,7 @@ function perimeter(b: Blocks) {
         const seed = 1000 + i * 13 + side + 120 * k;
         const x = curb + side * (36 + k * 53),
           z = 949 + i * 42;
+        if (k === 0 && parkLandmark(b, side, i, x, z)) continue;
         const h = 23 + 28 * k + Math.pow(hash(seed), 2) * 105;
         const skin = [
           m.limestone,
@@ -225,17 +227,7 @@ function perimeter(b: Blocks) {
           b.bar([x, h + 21, z], [x, 1.27 * h + 43, z], 0.5, 0x3d4555);
       }
   }
-  for (let i = -7; i < 8; i++)
-    b.box(
-      100 + 44 * i,
-      19,
-      1730,
-      33,
-      36 + 89 * hash(i + 63),
-      45,
-      white,
-      1 + ((i * i) % 7)
-    );
+  northSkyline(b);
   b.plane(95, 19.25, 925, 501, 17, 0x253842);
   for (let i = 0; i < 54; i++)
     b.plane(-117 + i * 9, 19.33, 925, 4.5, 0.22, white);

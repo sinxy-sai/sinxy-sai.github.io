@@ -38,7 +38,8 @@
 | 街谷 | 为单次飞行压缩街区间距和楼高。掠过列车、高架、出租车、消防梯和地铁入口后，沿[熨斗大厦](https://www.nyc.gov/assets/lpc/downloads/pdf/presentation-materials/20240521/175-Fifth-Avenue.pdf#page=77)的弧形转角转向[中央车站](https://grandcentralterminal.com/what-to-see/)的钟面与三扇拱窗。 |
 | 临街楼面 | 近处的窗柱、檐线和窗式空调投出有厚度的轮廓。玻璃反光随观察角度变化，窗框、砖缝和室内卷帘按屏幕上的实际大小逐步淡入远景贴图。 |
 | 时代广场 | 18.1 秒越过车站，顺着弧形灯牌和滚动字幕俯冲，掠过[TKTS 红阶梯](https://www.timessquarenyc.org/entertainment/tkts-times-square)，从[时代广场一号楼的落球](https://onetimessquare.com/faqs)旁抬升。屏幕内容由程序绘制。 |
-| 中央公园 | 24.7 秒俯瞰两排高楼夹住的林冠、草坪和湖岸。飞鸟向左盘旋，贴近池面看[盖普斯托桥](https://www.centralparknyc.org/locations/gapstow-bridge)。水中的倒影来自镜像机位，随转弯和水波移动。 |
+| 公园天际线 | 第 24.2 秒进入中央公园。飞出时代广场前，视距逐渐延伸到场景中的 1,450 米，让北端街区遮住部分落日。沿湖住宅参考了[中央公园北路 111 号](https://www.cityrealty.com/nyc/harlem/111-central-park-north/review/34881)的玻璃立面和阳台，西北方向能看到[河滨教堂](https://www.trcnyc.org/history/)的钟塔。为了适应压缩后的航线，楼高和间距经过调整。 |
+| 中央公园 | 从[皮埃尔酒店](https://www.ramsa.com/pdf/OHNY%20Open%20Weekend%202020%2C%20RAMSA%20CPS%20Walking%20Tour.pdf#page=5)的铜屋顶掠向草坪和湖岸。转向西侧时抬头看[埃尔多拉多公寓](https://s-media.nyc.gov/agencies/lpc/lp/1521.pdf)的尖顶和[圣雷莫公寓](https://s-media.nyc.gov/agencies/lpc/lp/1519.pdf)的双塔，随后贴近池面看[盖普斯托桥](https://www.centralparknyc.org/locations/gapstow-bridge)。水中的倒影来自镜像机位，随转弯和水波移动。 |
 | 回望中城 | 飞过石桥后仰望[帝国大厦](https://www.esbnyc.com/about/architecture-design)的退台和[克莱斯勒大厦](https://old.skyscraper.org/EXHIBITIONS/TEN_TOPS/chrysler.php)的七层金属拱冠。为把几个街区连成一次飞行，地标方位和间距经过调整。 |
 | 鸟的视角 | 转弯前先偏转视线，随后侧倾压低高度。滑翔与拍翼交替，翼尖偶尔进入视野，同行的鸟在越过屋顶时分开。 |
 | 镜头 | 全片循环 59 秒。开场 32.4 秒是飞鸟的第一人称长镜头。随后镜头从瞳孔向外退，两座塔楼缩成角膜上的倒影。 |

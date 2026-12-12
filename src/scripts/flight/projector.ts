@@ -154,7 +154,7 @@ function mount() {
             : ((edits[i + 1]?.time ?? length) - edits[i].time) * 0.42);
     if (!playing) {
       if (edits[i].time === squareStart) current = squareStart + 1.8;
-      if (edits[i].time === parkStart) current = parkStart + 1.03;
+      if (edits[i].time === parkStart) current = parkStart + 1.53;
       if (edits[i].time === eyeStart) current = exterior - 0.05;
     }
     update();
