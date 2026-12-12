@@ -201,10 +201,10 @@ export function atmosphere(canvas: HTMLCanvasElement) {
       Math.min(w * (narrow ? 0.322 : 0.18), h * 0.328) *
       (shot === 2 ? 1.48 : shot === 1 ? 0.7 : 1);
     const weight = view ? 1 : 0;
-    if (view) {
-      const [u, v] = sunPosition(view);
-      sx = mix(sx, u * w, weight);
-      sy = mix(sy, v * h, weight);
+    const disc = view && sunPosition(view);
+    if (view && disc) {
+      sx = disc[0] * w;
+      sy = disc[1] * h;
       r = Math.min(w * 0.24, h * 0.22) * view.magnification;
     }
     const key = [w, h, day, shot].join("-");
@@ -219,32 +219,34 @@ export function atmosphere(canvas: HTMLCanvasElement) {
     }
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, w, h);
-    const glare = ctx.createRadialGradient(sx, sy, r * 0.81, sx, sy, r * 2.2);
-    glare.addColorStop(0, "#ff6618a6");
-    glare.addColorStop(0.23, "#ff712246");
-    glare.addColorStop(1, "#ff733400");
-    ctx.fillStyle = glare;
-    ctx.fillRect(0, 0, w, h);
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = day ? "#7d402e5e" : "#fff2dc50";
-    ring(sx, sy, r * 1.125);
-    ctx.stroke();
-    ctx.strokeStyle = day ? "#652b2026" : "#f7e7dc33";
-    ring(sx, sy, r * 1.44);
-    ctx.stroke();
-    ctx.save();
-    ring(sx, sy, r);
-    ctx.clip();
-    const sun = ctx.createLinearGradient(0, sy - r, 0, sy + r);
-    sun.addColorStop(0, day ? "#ff4609" : "#ff6012");
-    sun.addColorStop(0.55, "#ff8d33");
-    sun.addColorStop(1, "#ffe594");
-    ctx.fillStyle = sun;
-    ctx.fillRect(sx - r, sy - r, 2 * r, 2 * r);
-    ctx.fillStyle = "#993e2338";
-    for (let i = 0; i < 22; i++)
-      ctx.fillRect(sx - r, sy + r * (0.24 + 0.035 * i), 2 * r, 1 + i * 0.095);
-    ctx.restore();
+    if (!view || disc) {
+      const glare = ctx.createRadialGradient(sx, sy, r * 0.81, sx, sy, r * 2.2);
+      glare.addColorStop(0, "#ff6618a6");
+      glare.addColorStop(0.23, "#ff712246");
+      glare.addColorStop(1, "#ff733400");
+      ctx.fillStyle = glare;
+      ctx.fillRect(0, 0, w, h);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = day ? "#7d402e5e" : "#fff2dc50";
+      ring(sx, sy, r * 1.125);
+      ctx.stroke();
+      ctx.strokeStyle = day ? "#652b2026" : "#f7e7dc33";
+      ring(sx, sy, r * 1.44);
+      ctx.stroke();
+      ctx.save();
+      ring(sx, sy, r);
+      ctx.clip();
+      const sun = ctx.createLinearGradient(0, sy - r, 0, sy + r);
+      sun.addColorStop(0, day ? "#ff4609" : "#ff6012");
+      sun.addColorStop(0.55, "#ff8d33");
+      sun.addColorStop(1, "#ffe594");
+      ctx.fillStyle = sun;
+      ctx.fillRect(sx - r, sy - r, 2 * r, 2 * r);
+      ctx.fillStyle = "#993e2338";
+      for (let i = 0; i < 22; i++)
+        ctx.fillRect(sx - r, sy + r * (0.24 + 0.035 * i), 2 * r, 1 + i * 0.095);
+      ctx.restore();
+    }
     const shift = Math.sin(time * 0.035) * 0.07 + drift * 0.05;
     ctx.save();
     if (view) {

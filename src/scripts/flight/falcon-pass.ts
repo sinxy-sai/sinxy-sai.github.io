@@ -93,9 +93,72 @@ void main(){
   gl_FragColor=vec4(light*occlusion+rim*back+vec3(.046,.019,.005)*max(0.,-n.y),1.);
 }`;
 
+// Composite the full-size beacon layer onto the hull before drawing any
+// flight feathers. Its alpha is premultiplied, just like the city pass.
+function shipLights(gl: WebGLRenderingContext) {
+  const program = link(
+    gl,
+    `
+    attribute vec2 corner;
+    varying mediump vec2 uv;
+    void main() {
+      uv=vec2(.5,-.5)*corner+.5;
+      gl_Position=vec4(corner,0.,1.);
+    }`,
+    `
+    precision mediump float;
+    varying mediump vec2 uv;
+    uniform sampler2D lights;
+    void main(){ gl_FragColor=texture2D(lights,uv); }`
+  );
+  const quad = quadMesh(
+    gl,
+    program,
+    new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]),
+    { corner: 2 },
+    new Uint16Array([0, 1, 2, 0, 2, 3])
+  );
+  const sampler = gl.getUniformLocation(program, "lights");
+  const lamp = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, lamp);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  for (const axis of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
+    gl.texParameteri(gl.TEXTURE_2D, axis, gl.CLAMP_TO_EDGE);
+  return {
+    draw(canvas: HTMLCanvasElement) {
+      quad.bind();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, lamp);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        canvas
+      );
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
+      gl.uniform1i(sampler, 0);
+      gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      quad.draw(0, 1);
+      gl.disable(gl.BLEND);
+      gl.enable(gl.DEPTH_TEST);
+    },
+    dispose() {
+      gl.deleteTexture(lamp);
+      quad.dispose();
+    },
+  };
+}
+
 // The bird is much closer to the lens than either landscape. Give it its
 // own depth range but retain the colour image behind the pupil and wings.
 export function falconPass(gl: WebGLRenderingContext) {
+  const background = shipLights(gl);
   const program = link(gl, vertex, fragment);
   const model = falconMesh();
   const data = model.vertices.slice();
@@ -123,7 +186,8 @@ export function falconPass(gl: WebGLRenderingContext) {
     aperture = uniform("aperture"),
     map = uniform("feathers");
   return {
-    draw(pose: Pose) {
+    draw(pose: Pose, lights?: HTMLCanvasElement) {
+      if (lights) background.draw(lights);
       const { x0, y0, size, axisX, axisY, eyeDir, beat, dive, hole } = pose;
       const w = gl.drawingBufferWidth,
         h = gl.drawingBufferHeight;
@@ -150,6 +214,7 @@ export function falconPass(gl: WebGLRenderingContext) {
       gl.enable(gl.CULL_FACE);
     },
     dispose() {
+      background.dispose();
       mesh.dispose();
       gl.deleteTexture(texture);
     },

@@ -112,7 +112,11 @@ type Draw = (
   view: View | undefined,
   day: boolean
 ) => void;
-type Engine = { draw: Draw; bird: (pose: Pose) => void; dispose: () => void };
+type Engine = {
+  draw: Draw;
+  bird: (pose: Pose, lights?: HTMLCanvasElement) => void;
+  dispose: () => void;
+};
 
 function graphics(gl: WebGLRenderingContext, faces: Face[]): Engine {
   const program = link(gl, vertex, fragment);
@@ -353,7 +357,7 @@ export function renderer(
   );
   return {
     draw: (shot, angle, view, day) => engine.draw(shot, angle, view, day),
-    bird: pose => engine.bird(pose),
+    bird: (pose, lights) => engine.bird(pose, lights),
     dispose: () => engine.dispose(),
   };
 }

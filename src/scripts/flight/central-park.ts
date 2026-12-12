@@ -6,6 +6,7 @@ import { material as m } from "./atlas";
 import { gapstow } from "./gapstow";
 import { northSkyline, parkLandmark } from "./park-skyline";
 import { parkBounds } from "./park-floor";
+import { museumTreeHeight, metMuseum } from "./museum";
 
 type XZ = [number, number];
 const tau = Math.PI * 2;
@@ -20,6 +21,8 @@ function plant(
   kind: number,
   seed: number
 ) {
+  h = museumTreeHeight(x, z, h);
+  if (!h) return;
   const w = h * (0.32 + 0.175 * hash(seed));
   const near = z < 1135 && x > -60 && x < 215;
   b.plane(x - 1.6, 19.38, z + 0.8, w * 2.95, w * 2.27, 0x243e26, p.shadow);
@@ -325,6 +328,7 @@ export function centralPark(b: Blocks) {
     plant(b, x, z, h, hue > 2.61 ? maple : hue > 1.12 ? lime : oak, seed);
   }
   ponds(b);
+  metMuseum(b);
   for (let i = 0; i < 48; i++)
     plant(
       b,

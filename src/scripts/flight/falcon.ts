@@ -80,7 +80,8 @@ export function falconFallback(ctx: CanvasRenderingContext2D) {
   const model = falconMesh();
   const data = model.vertices.slice();
   const order = model.indices;
-  return (pose: Pose) => {
+  return (pose: Pose, lights?: HTMLCanvasElement) => {
+    if (lights) ctx.drawImage(lights, 0, 0);
     const { x0, y0, size, eyeDir, axisX, axisY, hole, beat, dive } = pose;
     const { width: w, height: h } = ctx.canvas;
     flap(model, data, beat, dive);

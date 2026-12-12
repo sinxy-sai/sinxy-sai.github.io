@@ -10,9 +10,10 @@ import { manhattan } from "./manhattan";
 import { windows } from "./facades";
 import { floorDetail, parkFloor } from "./park-floor";
 import { districtAtlas, panel } from "./district";
+import { retailAtlas, sign } from "./retail";
 import { farPlane, partition, ranges, visibility, type Lens } from "./sectors";
 import { waterMirror } from "./reflection";
-import type { View } from "./passage";
+import { sunDirection, type View } from "./passage";
 
 const vertex = `
 attribute vec3 point, normal;
@@ -54,7 +55,7 @@ varying mediump vec2 axis;
 varying highp vec3 ray;
 varying highp float height;
 uniform mediump float time;
-uniform sampler2D tiles, district, reflected, ground;
+uniform sampler2D tiles, district, reflected, ground, retail;
 uniform vec2 screen;
 uniform vec2 visibility;
 uniform float mirror, clipHeight;
@@ -112,15 +113,14 @@ void main(){
   if(windowed)albedo=facade(id,dir,albedo,pixel,axis);
   if(id==20. && length(uv-.5)>.49) discard;
   shade*=albedo;
-  float azimuth=-3.14159*smoothstep(21.22,24.04,time);
-  vec3 sun=normalize(vec3(.061*cos(azimuth)+sin(azimuth),.196,cos(azimuth)-.061*sin(azimuth)));
+  vec3 sun=normalize(vec3(${sunDirection.map(n => n.toFixed(4)).join(",")}));
   float towards=max(0.,dot(sun,dir));
   float glare=pow(towards,24.);
   float skyLight=smoothstep(15.,135.,height);
   float emit=shade.r*smoothstep(.11,.31,shade.r-shade.b);
   if(windowed){
     float pane=smoothstep(-.035,.035,albedo.b-albedo.r);
-    float reflectedSun=exp(-abs(dir.x-sun.x)*14.)*smoothstep(-.55,.23,dir.y);
+    float reflectedSun=exp(-abs(dir.x-sun.x)*14.)*smoothstep(-.55,.23,dir.y)*max(0.,dir.z);
     shade+=pane*(vec3(.068,.116,.157)*(skyLight+.14)+vec3(1.,.53,.18)*reflectedSun*.48);
     shade+=vec3(1.,.48,.14)*pow(emit,2.)*.95;
   }
@@ -231,6 +231,38 @@ void main(){
     shade+=vec3(.09,.17,.21)*(ripple-.16);
   }
   if(id==50.) shade=paint.rgb*1.6;
+  if(id>=${sign.shack}. && id<=${sign.hm}.) {
+    float slot=id-${sign.shack}.;
+    vec2 cell=vec2(mod(slot,4.),floor(slot*.25));
+    vec2 st=(cell+.009+.982*uv)*.25;
+    #ifdef USE_GRAD
+      vec3 ink=texture2DGradEXT(retail,st,dx*vec2(1.,2.),dy*vec2(1.,2.)).rgb;
+    #else
+      vec3 ink=texture2D(retail,st).rgb;
+    #endif
+    float glow=1.-smoothstep(.23,.54,max(abs(uv.x-.5),abs(uv.y-.5)));
+    shade=ink*paint.rgb*vec3(1.,.97,.925)*(.9+.17*glow-.08*day);
+  }
+  if(id==${panel.whiteSteel}. || id==${panel.freestone}.) {
+    // Warm direct light and cool sky fill separate the facets of the ribs
+    // and the deep reveals on the museum, even on the shaded side.
+    float facing=max(0.,dot(normalDir,normalize(vec3(.63,.68,-.38))));
+    float light=.5+.5*normalDir.y;
+    vec3 ambient=vec3(.33,.42,.55)+light*vec3(.23,.24,.23);
+    shade=paint.rgb*(ambient+vec3(.61,.48,.31)*facing+.09*day);
+    if(id==${panel.whiteSteel}.) {
+      float rim=pow(1.-clamp(abs(dot(dir,n)),0.,1.),3.);
+      float top=smoothstep(22.,39.,height);
+      shade+=vec3(.16,.15,.13)*rim+vec3(.29,.216,.112)*top;
+    } else if(abs(n.y)<.4)
+      shade=masonry(world,n,shade,vec2(max(footprint.x,footprint.z)*.51,footprint.y*1.32));
+  }
+  if(id==${panel.skylight}.) {
+    vec3 r=reflect(dir,normalDir);
+    float glint=pow(max(0.,dot(r,sun)),16.);
+    shade=paint.rgb*(.64+.42*max(0.,r.y))+.53*glint*vec3(1.,.68,.39);
+    shade+=vec3(.13,.22,.3)*pow(1.-clamp(abs(dot(dir,n)),0.,1.),2.);
+  }
   if(id==${panel.wheel}.){
     float r=length(uv-.5);
     if(r>.5)discard;
@@ -367,6 +399,7 @@ export function streets(gl: WebGLRenderingContext) {
   const mirrorPass = waterMirror(gl);
   const texture = upload(makeAtlas()),
     art = upload(districtAtlas()),
+    shopSigns = upload(retailAtlas()),
     floor = upload(parkFloor(city)),
     grain = upload(surfaceGrain()),
     foliage = upload(foliageMap()),
@@ -384,6 +417,7 @@ export function streets(gl: WebGLRenderingContext) {
     clipHeight = uniform("clipHeight"),
     grainUnit = uniform("grainMap"),
     foliageUnit = uniform("foliage"),
+    retailUnit = uniform("retail"),
     lightingUnit = uniform("lightMap"),
     screen = uniform("screen"),
     waterUnit = uniform("reflected"),
@@ -421,6 +455,9 @@ export function streets(gl: WebGLRenderingContext) {
       gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.activeTexture(gl.TEXTURE7);
+      gl.bindTexture(gl.TEXTURE_2D, shopSigns);
+      gl.uniform1i(retailUnit, 7);
       gl.activeTexture(gl.TEXTURE6);
       gl.bindTexture(gl.TEXTURE_2D, foliage);
       gl.uniform1i(foliageUnit, 6);
@@ -475,6 +512,7 @@ export function streets(gl: WebGLRenderingContext) {
       mesh.dispose();
       gl.deleteTexture(texture);
       gl.deleteTexture(art);
+      gl.deleteTexture(shopSigns);
       gl.deleteTexture(floor);
     },
   };

@@ -13,6 +13,8 @@ import { sedan } from "./cars";
 import { timesSquare } from "./times-square";
 import { flatironSquare } from "./flatiron-square";
 import { crosstown } from "./crosstown";
+import { crossStreet } from "./cross-street";
+import { eastFront, sideStreets } from "./east-end";
 import { centralPark } from "./central-park";
 
 const iron = 0x263440,
@@ -23,24 +25,33 @@ function traffic(b: Blocks) {
   waterfront(b);
   // The first avenue starts on the exact end edge of the bridge. The
   // markings and tracks are part of the asphalt, not competing decals.
-  for (const x of [13, 85, -59, 161]) {
+  for (const x of [13, 85, -59, 154]) {
     const start = x === 85 ? 399 : 279,
       end = x === 85 ? 624 : 914;
-    b.plane(x, 19.04, (start + end) / 2, 24, end - start, 0x414e59, p.avenue);
+    const east = x === 154;
+    b.plane(
+      x,
+      19.04,
+      (start + end) / 2,
+      east ? 16 : 24,
+      end - start,
+      0x414e59,
+      p.avenue
+    );
     const crossings =
       x === 85 ? [475, 523, 575] : [309, 384, 475, 523, 575, 634];
     for (const z of crossings)
-      for (let i = -5; i <= 5; i++) {
+      for (let i = east ? -3 : -5; i <= (east ? 3 : 5); i++) {
         b.plane(x + i * 2, 19.09, z, 1.2, 4.75, 0xe1dbca);
       }
-    if (x === -59 || x === 161) {
+    if (x === -59 || east) {
       for (const side of [-1, 1]) {
         for (let j = 0; j < 9; j++) {
           const z = 316 + j * 8.3 + hash(x + j) * 2.6;
           sedan(b, x + side * 2.43, z, side * 1.62, j);
         }
         for (let z = 290; z < 405; z += 19) {
-          const a = x + side * 6.15;
+          const a = x + side * (east ? 9.1 : 6.15);
           b.box(a, 19.06, z, 0.19, 6.7, 0.21, steel);
           b.box(a, 25.76, z, 1.14, 0.31, 0.51, 0xffcd75, p.lamp, p.lamp);
         }
@@ -67,13 +78,23 @@ function traffic(b: Blocks) {
       for (const side of [-1, 1]) {
         if ((z > 390 && z < 465) || (x === 85 && (z < 465 || z > 571)))
           continue;
+        // Place the light beyond the subway entrance, clear of its shop signs.
+        const entrance = x === 13 && side === 1 && z === 381;
         const edge = x + side * 11.2;
-        b.bar([edge, 19, z], [edge, 26.5, z], 0.2, steel, true);
-        b.bar([edge, 26.5, z], [edge - 2 * side, 27.25, z], 0.27, iron, true);
+        const station = entrance ? 395 : z;
+        const height = entrance ? 28.5 : 26.5;
+        b.bar([edge, 19, station], [edge, height, station], 0.2, steel, true);
+        b.bar(
+          [edge, height, station],
+          [edge - 2 * side, height + 0.75, station],
+          0.27,
+          iron,
+          true
+        );
         b.box(
           edge - 2 * side,
-          27,
-          z,
+          height + 0.5,
+          station,
           1.2,
           0.24,
           0.56,
@@ -162,6 +183,8 @@ export function manhattan(opening = false) {
     const portal = x === -23 && z === 308;
     const lift = portal ? 8.2 : 0;
     b.box(x, 19.2 + lift, z, w, lower - lift, d, hue, style, m.roof, portal);
+    if ((x === 193 || x === 265) && z >= 367 && z <= 491)
+      eastFront(b, x, z, w, d);
     if (detail === 0) return;
     const cap = 19.2 + h;
     b.box(x, lower + 18.8, z, w + 1.2, 1.3, d + 1, steel);
@@ -277,7 +300,9 @@ export function manhattan(opening = false) {
   downtown(b);
   flatiron(b);
   flatironSquare(b);
+  crossStreet(b);
   crosstown(b);
+  sideStreets(b);
   grandCentral(b);
   midtown(b);
   timesSquare(b);

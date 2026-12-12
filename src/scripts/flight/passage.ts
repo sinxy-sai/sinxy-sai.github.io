@@ -1,5 +1,5 @@
-import { dot, type V } from "./airship";
-import { ease, exterior, departure } from "./cuts";
+import { dot, type V } from "./airship.ts";
+import { ease, exterior, departure } from "./cuts.ts";
 import type { Shot } from "./renderer";
 
 // Right-handed screen basis over a city whose avenues run towards +Z.
@@ -168,16 +168,19 @@ export function clip(p: V[]): V[] {
   return result;
 }
 
+// Distant light stays in city coordinates through the entire half turn.
+// Project a direction, avoiding both translation parallax and a second sun
+// mirrored in front of the camera when looking back towards Midtown.
+export const sunDirection: V = [0.073, 0.147, 1];
+
 export function sunPosition(view: View) {
-  const [x, y, z] = view.position;
-  // Keep the graphic disc on the illuminated side as the camera turns.
-  const azimuth = -Math.PI * ease((view.t - 21.22) / 2.82);
-  const [u, v, d] = view.project([
-    x + 73 * Math.cos(azimuth) + 1000 * Math.sin(azimuth),
-    y + 147,
-    z + 1000 * Math.cos(azimuth) - 73 * Math.sin(azimuth),
-  ]);
-  return d > 0 ? ([u, v, d] as V) : ([-4, -4, 1] as V);
+  const depth = dot(view.forward, sunDirection);
+  if (depth <= 0.001) return;
+  const scale = view.focal / depth;
+  return [
+    view.x + dot(view.right, sunDirection) * scale,
+    view.y - dot(view.up, sunDirection) * scale * view.aspect,
+  ] as const;
 }
 
 // Match the flight vector of the bird first. Let it outpace the lens

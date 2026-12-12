@@ -1,7 +1,7 @@
 import { hash, type V } from "./airship";
 import { material as m } from "./atlas";
 import type { Blocks } from "./blocks";
-import { sedan } from "./cars";
+import { bench, lantern } from "./street-furniture";
 import { panel as p } from "./district";
 import { pedestrian, tree } from "./sidewalks";
 
@@ -51,13 +51,26 @@ function streetClock(b: Blocks, x: number, z: number) {
 
 function cafe(b: Blocks, x: number, z: number, index: number) {
   const tone = index % 3 === 0 ? 0x17b3a6 : 0xff5c17;
+  b.plane(x - 0.51, 19.63, z - 0.92, 5.52, 5.58, 0x474131, p.contact);
   for (const s of [-1, 1]) {
     b.box(x + s * 0.94, paving, z, 0.12, 0.52, 0.42, iron);
     b.box(x + s * 0.94, 20.09, z, 0.62, 0.09, 0.62, tone);
     b.box(x + s * 1.22, 20.16, z, 0.08, 0.53, 0.62, tone);
   }
   b.box(x, 20.36, z, 1.41, 0.11, 1.12, ivory);
-  b.bar([x, paving, z], [x, 22.95, z], 0.096, iron, true);
+  for (const s of [-1, 1]) {
+    b.box(
+      x + 0.44 * s,
+      20.47,
+      z + 0.19 * s,
+      0.14,
+      0.21,
+      0.14,
+      s < 0 ? 0xf6dfa7 : 0xad381d
+    );
+    b.box(x + 0.44 * s, 20.68, z + 0.19 * s, 0.16, 0.034, 0.16, ivory);
+  }
+  b.bar([x, paving, z], [x, 23.54, z], 0.096, iron, true);
   const rim = (n: number): V => [
     x + 2.05 * Math.cos((n * Math.PI) / 5),
     22.63,
@@ -95,98 +108,91 @@ function planter(b: Blocks, x: number, z: number, i: number) {
   }
 }
 
-// The diagonal curb leaves the intersection, traffic and the flight lane
-// open. Furnish the wider end, closest to the curved prow.
-export function flatironSquare(b: Blocks) {
-  const corners: V[] = [
-    [24, paving, 429],
-    [56, paving, 429],
-    [70, paving, 451],
-    [24, paving, 453],
+// Carry the building sidewalk all the way to the street corners. The
+// triangular inlay lies east of the diagonal facade, inside both curbs.
+function terrace(b: Blocks) {
+  const curb: V[] = [
+    [23.6, paving, 455.9],
+    [25.9, paving, 453.8],
+    [71.6, paving, 453.8],
+    [74.2, paving, 456.4],
+    [74.2, paving, 521.5],
+    [23.6, paving, 521.5],
   ];
-  b.quad(
-    corners[0],
-    corners[1],
-    corners[2],
-    corners[3],
-    0xe1c6a1,
-    m.granite,
-    4,
-    2
-  );
-  for (let i = 0; i < 4; i++) {
-    const a = corners[i],
-      c = corners[(i + 1) % 4];
-    b.quad(a, c, [c[0], 19, c[2]], [a[0], 19, a[2]], ivory);
-    b.bar(
-      [a[0], paving + 0.08, a[2]],
-      [c[0], paving + 0.08, c[2]],
-      0.16,
-      white,
-      true
-    );
+  for (let i = 0; i < curb.length; i++) {
+    const a = curb[i],
+      c = curb[(i + 1) % curb.length];
+    const center: V = [49, paving, 484];
+    b.quad(a, c, center, center, 0xc4ae93, p.paving);
+    b.quad(a, c, [c[0], 19, c[2]], [a[0], 19, a[2]], 0x938e80);
+    b.bar(a, c, 0.21, ivory, true);
   }
-  for (let j = 0; j <= 12; j++) {
-    const x = 25 + j * 2.5;
-    b.box(x, paving, 429.6, 0.22, 1.04, 0.22, iron);
-    b.box(x, 20.36, 429.6, 0.235, 0.1, 0.235, trim, p.lamp);
+  const tip: V = [71.35, 19.59, 513.7],
+    inner: V = [37, 19.59, 456.65],
+    outer: V = [71.35, 19.59, 456.65];
+  b.quad(inner, outer, tip, tip, 0xdfb989, p.paving);
+  for (const [a, c] of [
+    [inner, outer],
+    [outer, tip],
+    [tip, inner],
+  ])
+    b.bar(a, c, 0.23, ivory, true);
+  for (let j = 0; j < 16; j++) {
+    const x = 29 + j * 2.75;
+    if (j === 2 || j === 9 || j === 10) continue;
+    b.box(x, paving, 454.46, 0.19, 0.95, 0.19, iron);
+    b.box(x, 20.31, 454.46, 0.22, 0.085, 0.22, trim, p.lamp);
   }
-  for (let j = 0; j < 8; j++) planter(b, 27 + j * 4, 432, j);
   for (const [i, [x, z]] of [
-    [31, 438],
-    [36, 438],
-    [48, 436],
-    [54, 437],
-    [38, 446],
-    [48, 445],
-    [56, 445],
-    [62, 447],
+    [42.3, 461.7],
+    [47.4, 462.35],
+    [57.4, 461.35],
+    [63.5, 461.35],
+    [48.4, 470.6],
+    [53.7, 471.5],
+    [64.6, 469.45],
+    [54.6, 480],
+    [60, 480.75],
+    [65.6, 479.5],
+    [64.8, 490],
   ].entries())
     cafe(b, x, z, i);
-  streetClock(b, 26, 442);
-  for (const x of [32, 44, 60]) {
-    planter(b, x, 450, x);
-    tree(b, x, 450, x + 11);
-    b.box(x, 20, 448, 3.43, 0.21, 0.64, 0xb36f32);
-    for (const s of [-1, 1])
-      b.box(x + s * 1.42, paving, 448, 0.21, 0.44, 0.5, iron);
+  streetClock(b, 25.42, 455.12);
+  for (const [i, x] of [38.6, 43.1, 47.6, 57.4, 61.9, 66.4].entries())
+    planter(b, x, 457.19, i);
+  for (const [i, z] of [460, 474, 488, 502].entries()) {
+    tree(b, 71, z, i + 12);
+    if (i < 3) {
+      planter(b, 69.5, z + 4.2, i + 17);
+      bench(b, 69.5, z + 3.04);
+      lantern(b, 71.25, z + 8.55);
+    }
   }
-  for (let i = 0; i < 37; i++) {
+  for (const x of [31.6, 50.2, 66.5]) lantern(b, x, 455.3);
+  // Keep the walking groups on the paths between the cafe tables.
+  for (let i = 0; i < 33; i++) {
     const lane = i % 3;
+    const start = 40 + lane * 6;
     pedestrian(
       b,
-      27 + hash(i + 515) * 30,
-      [434.5, 441.9, 448.9][lane] + hash(i + 11) * 1.36,
+      start + hash(i + 515) * (67 - start),
+      [465, 475, 484][lane] + hash(i + 44) * 1.72,
       300 + i,
-      false
+      false,
+      19.6
     );
   }
-  // North-west corner and the taxi lane across 23rd Street.
-  b.box(-10, 19, 430, 22, 0.56, 53, 0xb9ab99, 0, m.granite);
-  for (let i = 0; i < 5; i++) {
-    const z = 408 + i * 10;
-    tree(b, -1, z, i + 15);
-    pedestrian(b, -2, z + 3.2, 371 + i, false);
-    b.box(-5, paving, z, 2.7, 3.16, 4.45, iron, m.steel);
-    b.wall(
-      -3.59,
-      20.11,
-      z + 1.89,
-      0,
-      -3.78,
-      2.05,
-      white,
-      i % 2 ? m.books : m.poster
-    );
-    b.box(-5, 22.74, z, 3.35, 0.35, 5.03, 0x41706b);
+  for (let i = 0; i < 15; i++)
+    pedestrian(b, 29 + i * 2.46, 455.45 + hash(i + 31) * 0.7, 355 + i, false);
+}
+
+export function flatironSquare(b: Blocks) {
+  terrace(b);
+  // The cross street separates this corner from the station forecourt.
+  b.box(-22.5, 19, 405.4, 47, 0.56, 14.5, 0xb9ab99, 0, p.paving);
+  for (let i = 0; i < 4; i++) {
+    const x = -10 - i * 10;
+    tree(b, x, 409, i + 15);
+    pedestrian(b, x + 2.5, 407, 371 + i, false);
   }
-  // Leave a gap between the two groups as avenue traffic crosses 23rd.
-  for (let i = 0; i < 14; i++) {
-    const x = -238 + i * 11 - (i < 11 ? 44 : 0);
-    sedan(b, x, 416.2, 21.5, i % 5, true);
-  }
-  for (let i = 0; i < 5; i++) sedan(b, 31 + i * 9, 424, 0, i % 4, true);
-  for (let i = 0; i < 10; i++)
-    b.plane(26, 19.21, 406.6 + i * 2.11, 4.24, 1.18, white);
-  b.plane(51, 19.19, 420, 47, 0.33, 0xf8b039);
 }

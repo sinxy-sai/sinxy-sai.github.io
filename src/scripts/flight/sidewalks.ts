@@ -2,6 +2,8 @@ import { hash, type V } from "./airship";
 import { material as m } from "./atlas";
 import { panel } from "./district";
 import type { Blocks } from "./blocks";
+import { canopy, shopAt, windowDisplay } from "./shops";
+import { sign } from "./retail";
 
 import { deciduous, maple, oak, lime } from "./trees";
 
@@ -162,9 +164,7 @@ export function sidewalks(b: Blocks) {
       b.box(x + 10.65 * s, 19.08, z, 0.26, 0.55, 48.12, stone);
       for (let i = -2; i <= 2; i++) {
         const a = z + i * 9.2;
-        const kind = [m.pizza, 0, m.deli, m.books, 0, m.pharmacy, m.cafe, 0][
-          (i + 3 + s + z) % 8
-        ];
+        const kind = shopAt(z, s, i);
         b.wall(face, 19.52, a + s * 4.4, 0, -s * 8.8, 3.52, 0x233039);
         for (let k = -2; k <= 2; k++) {
           const pane = a + 1.69 * k;
@@ -184,7 +184,8 @@ export function sidewalks(b: Blocks) {
             0,
             1.35,
             1.72,
-            k % 2 ? 0x49443e : 0x796b55
+            k % 2 ? 0x49443e : 0x796b55,
+            kind >= sign.shack ? panel.transom : 0
           );
           // Keep the mullions in front of the recessed display.
           const glass = face - 0.19 * s;
@@ -201,6 +202,7 @@ export function sidewalks(b: Blocks) {
             panel.lamp
           );
           if (!k) b.wall(glass, 20.53, pane + 0.35, 0, 0.063, 0.64, stone);
+          else if (kind >= sign.shack) windowDisplay(b, face, s, pane, kind, k);
           else
             for (let j = 0; j < 3; j++) {
               const h = 0.32 + 0.61 * hash(i * 43 + j * 26 + k + z);
@@ -240,6 +242,7 @@ export function sidewalks(b: Blocks) {
           );
           continue;
         }
+        if (kind >= sign.shack) canopy(b, face, s, a, kind);
         b.wall(
           face - 1.22 * s,
           22.87,
@@ -272,8 +275,8 @@ export function sidewalks(b: Blocks) {
   escape(b, 100.4, 479, -1);
   escape(b, 69.59, 541, 1);
   junction(b, 13, 308, 1, m.broadway);
-  junction(b, 13, 384, -1, m.west23);
-  junction(b, 13, 446, 1, m.broadway);
+  junction(b, 13, 379.5, -1, m.west23);
+  junction(b, 13, 457, 1, m.broadway);
   junction(b, 85, 475, 1, m.park);
   junction(b, 85, 526, -1, m.east42);
   // Recessed subway stair, globe lamps and green railings against the curb.
@@ -293,8 +296,4 @@ export function sidewalks(b: Blocks) {
   }
   b.wall(24.09, 21.45, 385.81, 3.42, 0, 1.84, white, m.subway);
   b.wall(24.34, 20.58, 392.83, 0, -6.78, 2.72, white, m.subway);
-  for (const x of [74, 82])
-    for (let i = 0; i < 13; i++)
-      b.plane(x, 19.12, 415 + i * 2.7, 5, 1.42, stone);
-  for (let z = 403; z < 459; z += 7) b.plane(61, 19.13, z, 34, 0.23, 0xedbb6a);
 }

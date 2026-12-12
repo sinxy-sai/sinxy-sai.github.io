@@ -3,6 +3,7 @@ import { material as m } from "./atlas";
 import { type Blocks, tint } from "./blocks";
 import { panel } from "./district";
 import { terminalApproach } from "./station";
+import { sign } from "./retail";
 
 const limestone = 0xf9deba,
   trim = 0xd0b38f,
@@ -72,6 +73,40 @@ export function flatiron(b: Blocks) {
         const x = a[0] + dx * j,
           z = a[2] + dz * j;
         b.box(x, 19, z, 1.28, 16, 1.12, trim);
+        // The long arcade faces the tables on the diagonal plaza.
+        if (i === 8) {
+          const ox = x + 0.38,
+            oz = z - 0.21;
+          for (const y of [26.45, 30.34]) {
+            b.wall(
+              ox + dx * 0.14,
+              y,
+              oz + dz * 0.14,
+              dx * 0.72,
+              dz * 0.72,
+              2.93,
+              j % 4 === 1 ? 0xb88754 : 0x274557,
+              panel.transom
+            );
+            b.bar(
+              [ox + 0.07 + dx * 0.5, y, oz - 0.04 + dz * 0.5],
+              [ox + 0.07 + dx * 0.5, y + 2.94, oz - 0.04 + dz * 0.5],
+              0.11,
+              metal
+            );
+            b.bar([ox, y, oz], [ox + dx, y, oz + dz], 0.26, limestone, true);
+          }
+          const start: V = [ox, 22.26, oz],
+            end: V = [ox + dx, 22.26, oz + dz];
+          const a: V = [ox + 1.68, 21.71, oz - 0.96],
+            c: V = [a[0] + dx, 21.71, a[2] + dz];
+          const shade = [
+            0x24443c, 0x751e28, 0xc66d3d, 0x21574c, 0x593738, 0x2e4356,
+          ][Math.floor(j / 3)];
+          b.quad(start, end, c, a, shade);
+          b.wall(a[0], 21.45, a[2], dx, dz, 0.26, shade);
+          b.bar([a[0], 21.45, a[2]], [c[0], 21.45, c[2]], 0.062, limestone);
+        }
         b.box(x, 72, z, 0.92, 6.54, 0.94, limestone);
         if (j % 3 === 0) b.box(x, 36, z, 0.85, 34.5, 0.85, limestone);
         b.box(x, 77.4, z, 1.3, 1.53, 1.5, trim);
@@ -84,21 +119,48 @@ export function flatiron(b: Blocks) {
   }
   b.wall(24.3, 19, 520, 44.7, 0, 61, trim, m.limestone, 2, 2);
   b.box(42, 80.25, 507, 10, 2.7, 11, trim, m.vents);
-  b.wall(26.1, 21.7, 455.15, 5.8, 0, 2.75, 0xfbe8cb, m.cafe);
+  b.wall(26.1, 21.7, 454.44, 5.8, 0, 2.75, 0xffffff, sign.shack);
+  b.box(29, 21.61, 455.43, 5.94, 2.93, 1.91, metal, 0, panel.bronze, true);
+  // Follow the actual facade and mount each sign proud of the full
+  // pilaster depth, with a return to the wall at both ends.
+  const a = edge(8, 0),
+    c = edge(9, 0);
+  const point = (u: number, y: number, offset: number): V => [
+    a[0] + (c[0] - a[0]) * u + 0.866 * offset,
+    y,
+    a[2] + (c[2] - a[2]) * u - 0.5 * offset,
+  ];
   for (let i = 0; i < 6; i++) {
-    const x = 34.1 + i * 5.85,
-      z = 458.6 + i * 10;
-    b.wall(
-      x,
-      22.29,
-      z,
-      4.89,
-      8.35,
-      2.82,
-      limestone,
-      [m.books, m.deli, m.pizza, m.cafe, m.pharmacy, m.deli][i]
+    const left = (i + 0.053) / 6,
+      right = (i + 0.947) / 6;
+    const lo = 22.33,
+      hi = 25.27;
+    const p = point(left, lo, 1.14),
+      q = point(right, lo, 1.14);
+    b.quad(
+      point(left, hi, 1.14),
+      point(right, hi, 1.14),
+      q,
+      p,
+      0xffffff,
+      [sign.zara, sign.muji, m.pizza, sign.starbucks, sign.cvs, m.deli][i]
     );
-    b.bar([x, 22.16, z], [x + 4.89, 22.16, z + 8.35], 1.4, metal, true);
+    for (const u of [left, right])
+      b.quad(
+        point(u, hi, 0),
+        point(u, hi, 1.14),
+        point(u, lo, 1.14),
+        point(u, lo, 0),
+        metal
+      );
+    b.quad(
+      point(left, hi, 0),
+      point(right, hi, 0),
+      point(right, hi, 1.14),
+      point(left, hi, 1.14),
+      metal
+    );
+    b.bar(p, q, 0.21, brass, true);
   }
   b.bar([29, 80, 457], [29, 90, 457], 0.21, metal);
   b.wall(29, 86, 457, 5, 0, 3, 0xffffff, m.flag);

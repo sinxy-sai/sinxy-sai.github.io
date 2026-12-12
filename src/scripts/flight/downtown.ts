@@ -2,6 +2,7 @@ import { add, scale, type V } from "./airship";
 import { type Blocks, tint } from "./blocks";
 import { material as m } from "./atlas";
 import { panel } from "./district";
+import { oculus } from "./oculus";
 
 const chalk = 0xffe6c2,
   bronze = 0x88705b,
@@ -207,6 +208,7 @@ function woolworth(b: Blocks) {
 }
 export function downtown(b: Blocks) {
   worldTrade(b);
+  oculus(b);
   municipal(b);
   woolworth(b);
 }

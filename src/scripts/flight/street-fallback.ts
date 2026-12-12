@@ -1,6 +1,7 @@
 import type { V } from "./airship";
 import { makeAtlas, material } from "./atlas";
 import { districtAtlas, panel } from "./district";
+import { retailAtlas, sign } from "./retail";
 import { partition, ranges, visibility } from "./sectors";
 import { ease } from "./cuts";
 import type { Panel } from "./blocks";
@@ -12,6 +13,7 @@ import { clip, type View } from "./passage";
 export function cityFallback(ctx: CanvasRenderingContext2D) {
   const atlas = makeAtlas();
   const artwork = districtAtlas();
+  const shops = retailAtlas();
   const { panels, sectors } = partition(manhattan());
   return (view: View, day: boolean) => {
     const { width: w, height: h } = ctx.canvas;
@@ -71,8 +73,8 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
       if (tile !== panel.shadow) ctx.fill();
       if (
         !tile ||
-        tile >= panel.pond ||
-        z > 280 ||
+        (tile >= panel.pond && tile < sign.shack) ||
+        (z > 280 && tile < sign.shack) ||
         pts.length !== 4 ||
         pts.some(v => v[2] === 1)
       )
@@ -89,7 +91,20 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
         a[0] * w,
         a[1] * h
       );
-      if (tile >= panel.square) {
+      if (tile >= sign.shack) {
+        const index = tile - sign.shack;
+        ctx.drawImage(
+          shops,
+          (index % 4) * 512,
+          Math.floor(index / 4) * 256,
+          512,
+          256,
+          0,
+          0,
+          1,
+          1
+        );
+      } else if (tile >= panel.square) {
         ctx.globalAlpha *= 1 - fog * 0.58;
         const extent = tile >= panel.taxiStand ? 1 : width;
         const offset = start + (tile === panel.ticker ? view.t * 0.123 : 0);

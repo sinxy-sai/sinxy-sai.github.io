@@ -5,6 +5,7 @@ import { sedan } from "./cars";
 import { panel as p } from "./district";
 import { junction, pedestrian, tree } from "./sidewalks";
 import { bench, lantern, shelter, trough } from "./street-furniture";
+import { sign } from "./retail";
 
 const steel = 0x274257,
   ivory = 0xfff1cf,
@@ -115,7 +116,7 @@ export function crosstown(b: Blocks) {
       0,
       2.22,
       ivory,
-      [m.books, m.cafe, m.pizza, m.deli, m.pharmacy][i + 2]
+      [sign.zara, sign.starbucks, sign.dunkin, sign.hm, sign.target][i + 2]
     );
     for (let k = 0; k < 14; k++) {
       const a = x - 3.85 + k * 0.55;
@@ -178,13 +179,9 @@ export function crosstown(b: Blocks) {
   b.plane(121, 19.08, 446, 48, 0.21, yellow);
   for (let i = 0; i < 6; i++) {
     b.plane(101, 19.13, 441.6 + i * 2, 4.48, 1.11, ivory);
-    b.plane(121 + i * 4.2, 19.09, 428, 2.12, 0.16, ivory);
   }
   for (let j = 0; j < 4; j++) sedan(b, 109 + j * 9.5, 443.8, 0, j, true);
-  for (const [i, x] of [101, 110, 121, 132].entries())
-    sedan(b, x, 447.8, -0.98, [0, 3, 5, 2][i], true);
-  for (let j = 0; j < 5; j++) sedan(b, 107 + j * 8.7, 424, 0, j + 1, true);
-  b.plane(122, 19.06, 420, 48, 0.28, yellow);
-  for (let j = 0; j < 11; j++)
-    b.plane(98, 19.11, 406.5 + 2 * j, 4.1, 1.13, ivory);
+  for (const [i, x] of [107, 118, 129, 140].entries())
+    sedan(b, x, 447.8, -0.37, [0, 3, 5, 2][i], true);
+  for (let j = 0; j < 5; j++) sedan(b, 107 + j * 8.7, 426.4, 0, j + 1, true);
 }

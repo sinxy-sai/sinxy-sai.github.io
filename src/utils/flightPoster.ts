@@ -8,7 +8,8 @@ import { clip, passage, sunPosition } from "@/scripts/flight/passage";
 // Build only. Render in focal lengths so landscape and portrait screens
 // can crop the same transparent plate around the optical axis.
 const eye = passage(0, 1, false, false, 0, 0);
-const [u, v] = sunPosition(eye);
+// The opening shot looks towards the sun across the river.
+const [u, v] = sunPosition(eye)!;
 const focal = 400,
   width = 3.6 * focal,
   height = 2.4 * focal;

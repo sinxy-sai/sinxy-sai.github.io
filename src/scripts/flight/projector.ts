@@ -331,7 +331,10 @@ function mount() {
           !theater.open && compact
         );
       if (pose) {
-        ship.bird(pose);
+        // Ship lamps belong behind the entire bird. Only the cornea and
+        // its reflection stay on the foreground canvas during the pass.
+        ship.bird(pose, view ? undefined : optics);
+        if (!view) layer.clearRect(0, 0, optics.width, optics.height);
         eye(
           layer,
           pose.x0,

@@ -37,6 +37,9 @@ export const panel = {
   wheel: 64,
   windshield: 65,
   enamel: 66,
+  whiteSteel: 67,
+  freestone: 68,
+  skylight: 69,
 };
 export function districtAtlas() {
   const paper = document.createElement("canvas");
