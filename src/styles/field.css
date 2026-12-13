@@ -596,7 +596,16 @@ html:has(.theater[open]) {
   /* Keep the curb visible on the bank into 23rd Street. The title and
      transport still have their own high-contrast ends of the gradient. */
   .cinema [data-city]:not([data-bird]) .street-shade {
-    mask-image: linear-gradient(black 36%, transparent 52% 66%, black 83%);
+    mask-image: linear-gradient(
+      rgb(0 0 0 / calc(1 - var(--river, 0) * 0.42)) 36%,
+      transparent 52% 66%,
+      black 83%
+    );
+  }
+  /* The heading already has a scrim. Leave the sunset between the towers
+     visible where the two sky and street gradients would otherwise stack. */
+  .cinema [data-city] .sky + .shade {
+    opacity: calc(1 - var(--river, 0) * 0.9);
   }
   .cinema [data-city]:not([data-bird]) .stage-view::after {
     mask-image: linear-gradient(black 44%, transparent 58% 63%, black 77%);

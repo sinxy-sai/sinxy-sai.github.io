@@ -123,30 +123,33 @@ vec3 leaves(vec3 p, vec3 weight) {
          texture2D(foliage,p.xz).rgb*weight.y+
          texture2D(foliage,p.xy).rgb*weight.z;
 }
-vec3 canopy(vec3 world,vec3 n,vec3 eye,vec3 sun,vec3 base,float day){
+vec3 canopy(vec3 world,vec3 n,vec3 eye,vec3 sun,vec3 base,float day,float depth,bool mirror){
+  // Keep the main relief triplanar even from above. A second, coarser
+  // scale resolves the clusters of twigs on the approach to the Pond.
   vec3 weight=n*n;
   weight*=weight;
   weight/=dot(weight,vec3(1.));
   vec3 leaf=leaves(world*.084,weight);
-  vec3 mass=leaves(world*.031+vec3(.64,.3,.58),weight);
-  float flecks=texture2D(grainMap,world.xz*.037+world.y*vec2(.012,-.009)).b;
+  float detail=mirror ? 0. : 1.-smoothstep(72.,164.,depth);
+  vec3 mass=vec3(.48);
+  if(detail>0.) mass=mix(mass,leaves(world*.031+vec3(.64,.3,.58),weight),detail);
   float profile=abs(dot(n,eye));
-  float fringe=.09+.41*(1.-smoothstep(.09,.55,leaf.r))+.13*(.5-mass.g);
+  float fringe=.035+.34*(1.-smoothstep(.09,.55,leaf.r))+.12*(.5-mass.g);
   if(profile<fringe) discard;
   float edge=1.-smoothstep(.07,.68,profile);
   float sky=uv.x;
   float direct=mix(axis.y,axis.x,smoothstep(-.84,.84,sun.z));
   float shade=.22+.31*n.y+.078*uv.y+.26*sky+.25*dot(n,sun)*direct;
-  float relief=.47*(leaf.r-.47)+.24*(leaf.g-.5)+.28*(mass.r-.46)
-        +.19*(mass.g-.5)+.18*(flecks-.5);
+  float relief=.59*(leaf.r-.47)+.29*(leaf.g-.5)+.28*(mass.r-.46)
+        +.22*(mass.g-.5)+.15*(mass.b-.5);
   float light=smoothstep(-.12,1.08,shade+relief);
-  vec3 cool=base*vec3(.21,.36,.42)+vec3(.006,.04,.052);
-  vec3 warm=base*vec3(1.31,1.17,.88)+vec3(.077,.042,.009);
+  vec3 cool=base*vec3(.17,.32,.44)+vec3(.006,.043,.063);
+  vec3 warm=base*vec3(1.42,1.17,.76)+vec3(.081,.046,.013);
   vec3 pigment=mix(cool,warm,light);
   pigment+=vec3(.074,.028,-.036)*(leaf.b+mass.b-1.);
   float back=pow(max(0.,dot(sun,eye)),4.);
   float tips=smoothstep(.66,1.,shade+relief+.17*edge)*(.27+.73*direct);
-  vec3 glow=vec3(.29,.206,.052)*(tips+edge*back*sky*.5);
+  vec3 glow=vec3(.32,.192,.055)*(tips+edge*back*sky*.79);
   return (pigment*(.73+.27*sky)+glow)*(.97+day*.14);
 }
 
@@ -167,6 +170,13 @@ vec3 pavement(vec3 world,vec3 dir,vec3 base,float id,float glare,float day,vec2 
     float sheen=clamp(.15+.11*abs(dir.y)+glare*.49+.24*patches+.18*rough.b,0.,1.);
     color+=vec3(.071,.136,.194)*sheen;
     color+=vec3(.34,.159,.058)*glare*sheen*(.9+grain);
+    if(city>0. && st.y>278.){
+      // Long grazing streaks break up across the aggregate and wheel ruts.
+      float streak=texture2D(grainMap,st*vec2(.16,.013)+rough.xy*.023).b;
+      float angle=1.-smoothstep(.08,.67,abs(dir.y));
+      float pool=angle*(.27+.84*streak)*(.85+grain);
+      color+=city*pool*(vec3(.052,.109,.158)+vec3(.45,.198,.058)*glare);
+    }
     // Broken vertical streaks of the LED canyon on the rough street.
     // Anchor the pools to each side of Broadway, even as the camera rolls.
     if(st.y>692. && st.y<889. && st.x>48. && st.x<137.) {
@@ -178,6 +188,7 @@ vec3 pavement(vec3 world,vec3 dir,vec3 base,float id,float glare,float day,vec2 
       vec3 cyan=vec3(.022,.29,.46),pink=vec3(.56,.018,.061);
       vec3 spill=mix(cyan,pink,band)*left+mix(pink,cyan,band)*right;
       color+=spill*fade*(.4+.6*streak+.62*grain)*(1.-.71*day);
+      color+=spill*fade*city*(.29+streak)*(.85-.65*day);
     }
     if(id==${p.avenue}.){
       float d=abs((uv.x-.5)*24.);

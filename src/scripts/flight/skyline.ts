@@ -1,7 +1,7 @@
 import { type V } from "./airship";
 import { material as m } from "./atlas";
 import { type Blocks, tint } from "./blocks";
-import { panel as p } from "./district";
+import { finish, panel as p } from "./district";
 import { drum } from "./downtown";
 import { cornice, elevation } from "./elevation";
 
@@ -277,9 +277,60 @@ export function walkerTower(b: Blocks, x: number, z: number) {
   tier(b, x, z, 39, 37, 19, 59, 0xd3a085, m.brick, clay);
   for (const s of [-1, 1]) {
     const a = x + 10 * s;
-    tier(b, a, z, 17.5, 31, 59, 74, 0xd19a77, m.brick, clay);
-    tier(b, a, z, 15.8, 24, 74, 88, 0xf7b88d, m.brick, clay);
-    tier(b, a, z, 13.6, 16, 88, 101, 0xeeb98b, m.deco, clay);
+    for (const [w, d, base, top, color] of [
+      [17.5, 31, 59, 74, 0xd19a77],
+      [15.8, 24, 74, 88, 0xf7b88d],
+      [13.6, 16, 88, 101, 0xeeb98b],
+    ]) {
+      tier(b, a, z, w, d, base, top, color, m.brick, clay);
+      // Set the copper edging and lanterns on the outside of each
+      // terrace. The two wings recede at different angles from the lens.
+      for (const side of ["west", "south"] as const) {
+        if (side === "west" && s > 0) continue;
+        const f = elevation(b, a, z, w, d, side);
+        const count = Math.round(f.width / 5.4),
+          pitch = (f.width - 1.12) / count;
+        for (let j = 0; j < count; j++) {
+          const u = (j + 0.5 - count / 2) * pitch;
+          f.panelAt(
+            u,
+            base + 0.48,
+            pitch - 1.16,
+            top - base - 1.82,
+            0.14,
+            0xbd9e84,
+            finish.window,
+            2,
+            4
+          );
+          f.block(
+            u,
+            top - 1.33,
+            pitch - 1.06,
+            0.37,
+            0.46,
+            0.52,
+            0xac6041,
+            finish.gilding
+          );
+        }
+        for (const dir of [-1, 1]) {
+          const u = dir * (f.width * 0.5 - 0.56);
+          f.block(
+            u,
+            base,
+            0.56,
+            top - base,
+            0.98,
+            0.85,
+            0x994b2e,
+            finish.gilding
+          );
+          f.block(u, top - 2.15, 0.68, 0.79, 1.17, 0.42, 0xffc679, p.lamp);
+          f.block(u, top - 1.36, 0.86, 0.23, 1.23, 0.7, clay, finish.gilding);
+        }
+      }
+    }
     for (const t of [-1, 1]) {
       const c = z + 5.9 * t;
       const peak: V = [a + s * 4, 116, c];
@@ -290,10 +341,12 @@ export function walkerTower(b: Blocks, x: number, z: number) {
           peak,
           root,
           [a - s * 4, 101, c],
-          u === s ? iron : 0x708080,
-          p.bronze
+          u === s ? iron : 0xa8c0c4,
+          finish.nickel
         );
         b.bar(root, peak, 0.65, gold, true);
+        const shoulder: V = [a + s * 6.89, 98, c];
+        b.quad(shoulder, root, peak, peak, gold, finish.gilding);
       }
       b.bar([a + s * 6.89, 74, c], [a + s * 6.89, 100, c], 1.08, clay, true);
     }

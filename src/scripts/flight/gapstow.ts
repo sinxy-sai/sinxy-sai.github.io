@@ -46,7 +46,7 @@ export function gapstow(b: Blocks) {
         [end, hi, f],
         [start, lo, f],
         base,
-        m.granite,
+        m.ashlar,
         0.154,
         0.39
       );
@@ -58,7 +58,15 @@ export function gapstow(b: Blocks) {
           [end - 0.014 * v, hi + 0.83, face],
           [end - 0.03, hi, face],
           [start + 0.03, lo, face],
-          tint(stone, 0.56 + hash(i) * 0.33)
+          tint(stone, 0.86 + hash(i) * 0.14),
+          m.arch
+        );
+        b.bar(
+          [start, lo + 0.84, face],
+          [end, hi + 0.84, face],
+          0.17,
+          0xe6ba85,
+          true
         );
       }
       if (Math.abs(u) > 14 && i % 7 === 1)
@@ -85,6 +93,8 @@ export function gapstow(b: Blocks) {
   for (const k of [-27, -17, 17, 27]) {
     const y = crest(k);
     b.bar([x + k, y, z - 2], [x + k, y + 3.8, z - 2], 0.17, 0x29383a);
+    for (const h of [0, 0.84, 3.62])
+      b.box(x + k, y + h, z - 2, 0.43, 0.18, 0.43, 0xa58556, p.bronze);
     b.box(x + k, y + 3.8, z - 2, 0.58, 0.86, 0.54, 0xffcf79, p.lamp);
     b.box(x + k, y + 4.64, z - 2, 0.82, 0.18, 0.8, 0x344536);
   }

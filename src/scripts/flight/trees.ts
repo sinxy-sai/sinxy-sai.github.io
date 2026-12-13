@@ -17,10 +17,11 @@ export function crown(
   height: number,
   paint: number,
   seed: number,
-  sides = 6
+  sides = 6,
+  detail = false
 ) {
   const [x, y, z] = center;
-  const lobe = { center, radius, height };
+  const lobe = { center, radius, height, detail };
   const tip: V = [x + radius * 0.18, y + height, z];
   const root: V = [x, y - height * 0.91, z - radius * 0.17];
   const ring = (level: number, size: number, phase: number) => {
@@ -62,7 +63,7 @@ function spray(
 ) {
   const [x, y, z] = center;
   const height = radius * (0.61 + 0.38 * hash(seed));
-  const lobe = { center, radius, height };
+  const lobe = { center, radius, height, detail: true };
   const tip: V = [x + radius * 0.21, y + height, z - radius * 0.15];
   const bottom: V = [x, y - height * 0.89, z];
   const ring: V[] = [];
@@ -104,13 +105,13 @@ export function deciduous(
     crown(
       b,
       [x + dx, base + h * 0.62, z + dz],
-      width,
-      h * 0.38,
+      width * 1.09,
+      h * 0.411,
       paint,
       seed,
       7
     );
-    // Keep the irregular outline all the way across the meadow.
+    // Small sprays fill out the contour on the approach.
     for (let j = 0; j < 9; j++) {
       const a = angle + j * 2.4;
       const r = width * (0.29 + 0.72 * hash(j + seed * 5));
@@ -169,7 +170,9 @@ export function deciduous(
       w * 0.59,
       h * 0.114,
       paint,
-      key + 38
+      key + 38,
+      6,
+      true
     );
     for (let j = 0; j < 4; j++) {
       const a = t + (j - 1.5) * 1.17;

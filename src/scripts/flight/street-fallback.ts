@@ -1,6 +1,6 @@
 import type { V } from "./airship";
-import { makeAtlas } from "./atlas";
-import { districtAtlas, panel } from "./district";
+import { makeAtlas, material } from "./atlas";
+import { districtAtlas, finish, panel } from "./district";
 import { retailAtlas, sign } from "./retail";
 import { partition, ranges, visibility } from "./sectors";
 import { ease } from "./cuts";
@@ -46,8 +46,9 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
     for (const {
       pts,
       z,
-      face: { paint, tile, width, start, startY, height },
+      face: { paint, tile: skin, width, start, startY, height },
     } of visible) {
+      const tile = skin === finish.window ? material.steel : skin;
       ctx.beginPath();
       for (const p of pts) ctx.lineTo(p[0] * w, p[1] * h);
       ctx.closePath();
@@ -73,6 +74,7 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
       if (tile !== panel.shadow) ctx.fill();
       if (
         !tile ||
+        tile > sign.tickets ||
         (tile >= panel.pond && tile < sign.shack) ||
         (z > 280 && tile < sign.shack && startY === undefined) ||
         pts.length !== 4 ||
@@ -117,9 +119,9 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
       } else
         ctx.drawImage(
           atlas,
-          ((tile - 1) % 4) * 512,
+          (((tile - 1) % 4) + (tile === material.flag ? start : 0)) * 512,
           Math.floor((tile - 1) / 4) * 256 + (startY ?? 0) * 256,
-          512,
+          tile === material.flag ? width * 512 : 512,
           startY === undefined ? 256 : height * 256,
           0,
           0,

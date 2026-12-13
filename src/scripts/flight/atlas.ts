@@ -12,6 +12,7 @@ export const material = {
   roof: 8,
   river: 9,
   exit: 10,
+  stainless: 11,
   tower: 12,
   train: 13,
   granite: 14,
@@ -26,11 +27,13 @@ export const material = {
   park: 23,
   east42: 24,
   subway: 25,
+  arch: 26,
   deli: 27,
   pizza: 28,
   oneWay: 29,
   taxi: 30,
   books: 31,
+  ashlar: 32,
 };
 
 // One inset row per real entrance or street sign, with room for mipmaps.
@@ -72,9 +75,9 @@ export const inscription = {
     material.landmarkNames,
     4,
     "TIFFANY & CO.",
-    "#101e24",
-    "#fff9e8",
-    "bold 100px 'Times New Roman', serif",
+    "#f4e8d5",
+    "#182326",
+    "100px 'Times New Roman', serif",
   ],
 } as const;
 export function makeAtlas() {
@@ -217,6 +220,27 @@ export function makeAtlas() {
   }
   type("MANHATTAN", 30, 160, 75, "#fff5da");
   type("5 AV    ↗", 28, 401, 172, "#fff5da");
+  // Folded stainless panels of the Chrysler crown. Each panel maps to one
+  // tapered fan, so all of the seams run towards the base of the shell.
+  tile(material.stainless, "#c5d2d6");
+  for (let i = 0; i < 512; i++) {
+    const light = 0.5 + 0.5 * Math.sin(i * 0.032 + 0.96);
+    rect(
+      i,
+      0,
+      1,
+      512,
+      "rgba(255,248,219," + (light * 0.52 + 0.16 * hash(i)) + ")"
+    );
+  }
+  for (const x of [0, 126, 254, 382, 503]) {
+    rect(x, 0, 8, 512, "#46596e");
+    rect(x + 3, 0, 4, 512, "#ffeda7");
+  }
+  for (const y of [71, 92, 404, 481]) {
+    rect(0, y, 512, 5, "#6d737c");
+    rect(0, y + 5, 512, 3, "#fff2cd");
+  }
   tile(material.tower, "#13232f");
   rect(8, 6, 12, 500, "#ff4405");
   type("N", 76, 233, 282, "#f2ead6");
@@ -405,6 +429,34 @@ export function makeAtlas() {
   ctx.fillStyle = "#ffe7bb";
   ctx.fillText("BOOKS", 53, 345, 406);
   for (const y of [40, 455]) rect(14, y, 484, 11, "#b48645");
+  // Cut stone on the river towers. Keep the mortar and the small bevels
+  // in the mip chain so they resolve into a single tone in the distance.
+  tile(material.ashlar, "#504844");
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, size, size);
+  ctx.clip();
+  const stones = ["#bcb2a6", "#b3ac9f", "#c5b7a8", "#d2c6b6", "#a79e96"];
+  for (let j = 0; j < 10; j++) {
+    const y = j * 51.2;
+    for (let i = -1; i < 8; i++) {
+      const x = i * 64 + (j % 2) * 32;
+      const color =
+        stones[Math.floor(hash(((i + 8) % 8) + j * 8) * stones.length)];
+      rect(x + 0.6, y + 1, 62.9, 49.4, color);
+      rect(x + 1, y + 1, 62, 3.3, "#ffefd7af");
+      rect(x + 1, y + 4, 1.6, 42, "#ffe5b973");
+      rect(x + 1, y + 46, 62, 4.5, "#312b3173");
+    }
+  }
+  ctx.restore();
+  // Each wedge follows the arch instead of stretching the horizontal courses.
+  tile(material.arch, "#584d43");
+  rect(9, 7, 494, 498, "#c3b6a4");
+  rect(10, 8, 491, 24, "#ffe3b9");
+  rect(10, 29, 19, 446, "#ebd1ab");
+  rect(473, 36, 29, 465, "#76655c");
+  rect(23, 467, 451, 33, "#8e7f70");
   const rowHeight = size / inscriptionRows;
   for (const [id, row, text, base, ink, font] of Object.values(inscription)) {
     if (row === 0) tile(id, base);

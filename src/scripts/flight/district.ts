@@ -3,6 +3,8 @@ import { hash } from "./airship";
 // Second material sheet. The large faces below are original billboard
 // designs. They stay mipmapped while ticker motion is done by the GPU.
 export const panel = {
+  spray: -2, // GPU-only, retractable outer leaf clusters.
+  halo: -1, // GPU-only, additive light around small lamps.
   square: 33,
   ticker: 34,
   ny: 35,
@@ -41,6 +43,21 @@ export const panel = {
   freestone: 68,
   skylight: 69,
 };
+
+// Per-surface finishes after the last retail sign (101). These don't take
+// up atlas cells. In the canvas renderer they keep their mesh colours.
+export const finish = {
+  window: 102,
+  foldedGlass: 103,
+  flutedGlass: 104,
+  nickel: 105,
+  gilding: 106,
+  limestone: 107,
+  glazedBrick: 108,
+  gallery: 109,
+  marble: 110,
+};
+
 export function districtAtlas() {
   const paper = document.createElement("canvas");
   paper.width = paper.height = 2048;

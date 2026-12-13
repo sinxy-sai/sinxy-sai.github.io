@@ -1,4 +1,4 @@
-import { quadMesh, link } from "./gl";
+import { quadMesh, link, frameQueue } from "./gl";
 import { falconFallback, type Pose } from "./falcon";
 import { falconPass } from "./falcon-pass";
 import { streets } from "./streets";
@@ -115,6 +115,7 @@ type Draw = (
 ) => void;
 type Engine = {
   draw: Draw;
+  ready?: () => boolean;
   bird: (pose: Pose, lights?: HTMLCanvasElement) => void;
   dispose: () => void;
 };
@@ -176,6 +177,7 @@ function graphics(
     indices
   );
   const city = streets(gl, prepared);
+  const queue = frameQueue(gl);
   const bird = falconPass(gl);
   const uniform = (name: string) => gl.getUniformLocation(program, name);
   const side = uniform("side"),
@@ -188,6 +190,7 @@ function graphics(
   gl.enable(gl.CULL_FACE);
   gl.clearColor(0, 0, 0, 0);
   return {
+    ready: queue?.ready,
     draw(shot, angle, view, day) {
       const w = gl.drawingBufferWidth,
         h = gl.drawingBufferHeight;
@@ -211,10 +214,15 @@ function graphics(
         gl.uniform4f(motion, shot.distance, shot.open, angle, shot.scan);
         mesh.draw(0, faces.length);
       }
-      if (view) city.draw(view, day);
+      if (view) {
+        queue?.begin();
+        city.draw(view, day);
+        queue?.end();
+      }
     },
     bird: bird.draw,
     dispose() {
+      queue?.dispose();
       bird.dispose();
       mesh.dispose();
       city.dispose();
@@ -387,6 +395,7 @@ export async function renderer(
     { signal }
   );
   return {
+    ready: () => engine.ready?.() ?? true,
     draw: (shot, angle, view, day) => engine.draw(shot, angle, view, day),
     bird: (pose, lights) => engine.bird(pose, lights),
     dispose: () => engine.dispose(),

@@ -2,6 +2,7 @@ import type { Shot } from "./renderer";
 // The camera follows the avenue in metres, then the bird and the airship
 // share an exterior tracking shot. All cue times are in film seconds.
 export const streetRate = 0.8;
+export const riverEnd = 6.2;
 export const eyeStart = 32.4;
 export const exterior = eyeStart + 1.64;
 export const departure = eyeStart + 4.95;
@@ -52,6 +53,17 @@ export const section = (t: number, marks = edits) =>
     marks.findLastIndex(e => t >= e.time)
   );
 export const ease = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t));
+
+// City time, also used for direct seeks. Fade out the low river light
+// between the first arch and the end of the reflection pass.
+export const riverWeight = (t: number) =>
+  1 - ease((t - 3.45) / (riverEnd - 3.45));
+
+// Follow the same clock as the slowing city during the match into the iris.
+// The frozen corneal reflection must still use the original exposure.
+export const cityWeight = (t: number) =>
+  (1 - riverWeight(t)) *
+  (1 - ease((t - eyeStart * streetRate) / (catchTime - eyeStart * streetRate)));
 
 export function direct(t: number, ratio: number, full: boolean): Shot {
   const index = section(t, shots);

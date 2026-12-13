@@ -13,7 +13,9 @@ function sheet(w: number, h: number) {
 
 function cloudBank(day: boolean) {
   const ctx = sheet(960, 312),
-    img = ctx.createImageData(960, 312);
+    img = ctx.createImageData(960, 312),
+    cirrus = sheet(960, 312),
+    streaks = cirrus.createImageData(960, 312);
   const noise = Float32Array.from({ length: 65536 }, (_, i) => hash(i + 22));
   function sample(x: number, y: number) {
     const i = Math.floor(x),
@@ -29,7 +31,8 @@ function cloudBank(day: boolean) {
       dy
     );
   }
-  for (let x = 0; x < 960; x++)
+  for (let x = 0; x < 960; x++) {
+    let above = 0;
     for (let y = 0; y < 312; y++) {
       let sum = 0,
         amp = 0.56;
@@ -44,9 +47,52 @@ function cloudBank(day: boolean) {
       img.data[a + 1] = day ? 237 : mix(38, 186, glow);
       img.data[a + 2] = day ? 213 : mix(48, 153, glow);
       img.data[a + 3] = density * limit(y / 65) * limit((312 - y) / 55) * 152;
+
+      // Light the undersides of thin, wind-stretched clouds. Reuse the
+      // density field instead of evaluating noise again for each frame.
+      const rim = limit(0.28 + (above - sum) * 8 + (0.62 - sum) * 2.6);
+      const low = y / 312;
+      const falloff =
+        limit(Math.min(x, 959 - x) / 85) *
+        limit(y / 46) *
+        limit((312 - y) / 40);
+      streaks.data[a] = mix(day ? 169 : 44, 255, rim);
+      streaks.data[a + 1] = mix(day ? 178 : 62, day ? 242 : 177, rim);
+      streaks.data[a + 2] = mix(day ? 184 : 89, day ? 201 : 124, rim);
+      streaks.data[a + 3] = limit((sum - 0.46) * 6) * falloff * (82 + 90 * low);
+      above = mix(above, sum, 0.33);
     }
+  }
   ctx.putImageData(img, 0, 0);
-  return ctx.canvas;
+  cirrus.putImageData(streaks, 0, 0);
+  return { clouds: ctx.canvas, cirrus: cirrus.canvas };
+}
+
+// Put the warm band on the horizon of the actual camera. It rises as
+// the lens dives and banks with the buildings instead of the viewport.
+function twilight(ctx: CanvasRenderingContext2D, view: View, day: boolean) {
+  const { width: w, height: h } = ctx.canvas;
+  const f = w * view.focal;
+  const downX = Math.sin(view.bank),
+    downY = Math.cos(view.bank);
+  const y = f * Math.tan(view.elevation);
+  const x0 = w * view.x + downX * y,
+    y0 = h * view.y + downY * y;
+  const sky = ctx.createLinearGradient(
+    x0 - f * downX * 0.68,
+    y0 - f * downY * 0.68,
+    x0 + f * downX * 0.1,
+    y0 + f * downY * 0.1
+  );
+  sky.addColorStop(0, day ? "#78a9c4" : "#091629");
+  sky.addColorStop(0.42, day ? "#96bfce" : "#214863");
+  sky.addColorStop(0.62, day ? "#d2d9d1" : "#64798c");
+  sky.addColorStop(0.78, day ? "#ffe2b5" : "#e49267");
+  sky.addColorStop(1, day ? "#ffc888" : "#ffd194");
+  ctx.globalAlpha = view.river + view.city * 0.92;
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalAlpha = 1;
 }
 
 // A tiled skyline for each depth plane. Only the near plane has individual
@@ -167,7 +213,8 @@ export function atmosphere(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d", { alpha: false })!;
   let light = false,
     layers: HTMLCanvasElement[] = [],
-    clouds: HTMLCanvasElement;
+    clouds: HTMLCanvasElement,
+    cirrus: HTMLCanvasElement;
   let last = "",
     gradient: CanvasGradient;
   const ring = (x: number, y: number, r: number) => {
@@ -188,7 +235,7 @@ export function atmosphere(canvas: HTMLCanvasElement) {
     if (light !== day || !clouds) {
       light = day;
       layers = [0, 1, 2, 3].map(i => skyline(i, day));
-      clouds = cloudBank(day);
+      ({ clouds, cirrus } = cloudBank(day));
     }
     let sx =
       w *
@@ -201,7 +248,15 @@ export function atmosphere(canvas: HTMLCanvasElement) {
       Math.min(w * (narrow ? 0.322 : 0.18), h * 0.328) *
       (shot === 2 ? 1.48 : shot === 1 ? 0.7 : 1);
     const weight = view ? 1 : 0;
-    const disc = view && sunPosition(view);
+    // Once the sun leaves the frame its projection grows very large near
+    // the tangent. Clip the whole halo before asking Canvas to draw it.
+    const projected = view && sunPosition(view);
+    const disc =
+      projected &&
+      Math.abs(projected[0] - 0.5) < 1.2 &&
+      Math.abs(projected[1] - 0.5) < 1.2
+        ? projected
+        : undefined;
     if (view && disc) {
       sx = disc[0] * w;
       sy = disc[1] * h;
@@ -217,8 +272,14 @@ export function atmosphere(canvas: HTMLCanvasElement) {
         gradient.addColorStop(v, stops[i]);
       last = key;
     }
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, w, h);
+    const river = view?.river ?? 0;
+    const city = view?.city ?? 0;
+    const lightWeight = river + city;
+    if (river < 1) {
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (view && lightWeight) twilight(ctx, view, day);
     if (!view || disc) {
       const glare = ctx.createRadialGradient(sx, sy, r * 0.81, sx, sy, r * 2.2);
       glare.addColorStop(0, "#ff6618a6");
@@ -248,6 +309,51 @@ export function atmosphere(canvas: HTMLCanvasElement) {
       ctx.restore();
     }
     const shift = Math.sin(time * 0.035) * 0.07 + drift * 0.05;
+    if (view && lightWeight) {
+      const f = w * view.focal;
+      const extent = f * 3.35;
+      const left = -extent / 2 - f * (view.heading - view.t * 0.007);
+      ctx.save();
+      ctx.translate(w * view.x, h * view.y);
+      ctx.rotate(-view.bank);
+      ctx.translate(0, f * Math.tan(view.elevation));
+      ctx.globalAlpha = lightWeight * 0.76;
+      ctx.drawImage(cirrus, left, -0.54 * f, extent, 0.55 * f);
+      // Continue the same layer around the western turn. The second bank
+      // sits higher, catching cooler skylight above the Midtown spires.
+      if (city) {
+        ctx.globalAlpha = city * 0.74;
+        ctx.drawImage(
+          cirrus,
+          left - extent * 0.93,
+          -0.57 * f,
+          extent,
+          0.58 * f
+        );
+        ctx.globalAlpha = city * 0.37;
+        ctx.drawImage(
+          cirrus,
+          left - extent * 0.39,
+          -0.89 * f,
+          extent,
+          0.45 * f
+        );
+      }
+      ctx.restore();
+      if (disc) {
+        // Thin cloud transmits the glow closest to the solar disc.
+        const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 1.62);
+        halo.addColorStop(0, "#fff9cbee");
+        halo.addColorStop(0.37, "#ffbd68a6");
+        halo.addColorStop(0.61, "#ff963342");
+        halo.addColorStop(0.67, "#ffb94c4d");
+        halo.addColorStop(1, "#ff6f2700");
+        ctx.globalAlpha = river + city * 0.81;
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalAlpha = 1;
+      }
+    }
     ctx.save();
     if (view) {
       ctx.translate(w * 0.5, h * 0.5);
@@ -258,7 +364,7 @@ export function atmosphere(canvas: HTMLCanvasElement) {
         h * (-0.5 + 0.41 * view.elevation * weight)
       );
     }
-    ctx.globalAlpha = 0.68;
+    ctx.globalAlpha = 0.68 - 0.44 * river - 0.36 * city;
     ctx.drawImage(clouds, w * (-0.22 + shift), 0, w * 1.44, h * 0.75);
     ctx.globalAlpha = 1;
     // Parallel contrails, lit airborne particles and the far traffic.

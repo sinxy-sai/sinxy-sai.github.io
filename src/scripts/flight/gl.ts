@@ -1,3 +1,48 @@
+type TimerQuery = {
+  TIME_ELAPSED_EXT: number;
+  QUERY_RESULT_AVAILABLE_EXT: number;
+  createQueryEXT(): WebGLQuery | null;
+  beginQueryEXT(target: number, query: WebGLQuery): void;
+  endQueryEXT(target: number): void;
+  deleteQueryEXT(query: WebGLQuery): void;
+  getQueryObjectEXT(query: WebGLQuery, property: number): boolean;
+};
+
+// A fresh rAF does not guarantee the GPU has presented the previous frame.
+// Bound outstanding work without waiting on the driver or reading pixels.
+// Only poll completion, never the device's actual timer values.
+export function frameQueue(gl: WebGLRenderingContext) {
+  const timer = gl.getExtension(
+    "EXT_disjoint_timer_query"
+  ) as TimerQuery | null;
+  if (!timer) return;
+  const slots = Array.from({ length: 2 }, () => timer.createQueryEXT());
+  let index = 0,
+    pending = 0;
+  return {
+    ready() {
+      const oldest = slots[index];
+      return (
+        !oldest ||
+        pending < slots.length ||
+        timer.getQueryObjectEXT(oldest, timer.QUERY_RESULT_AVAILABLE_EXT)
+      );
+    },
+    begin() {
+      const query = slots[index];
+      if (query) timer.beginQueryEXT(timer.TIME_ELAPSED_EXT, query);
+    },
+    end() {
+      if (slots[index]) timer.endQueryEXT(timer.TIME_ELAPSED_EXT);
+      index = (index + 1) % slots.length;
+      pending = Math.min(pending + 1, slots.length);
+    },
+    dispose() {
+      for (const query of slots) if (query) timer.deleteQueryEXT(query);
+    },
+  };
+}
+
 // Both render passes share one context and depth buffer. Rebind the
 // attributes explicitly whenever switching programs (including after loss).
 export function link(

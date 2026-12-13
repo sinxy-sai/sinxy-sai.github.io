@@ -1,7 +1,7 @@
 import { add, cross, hash, scale, unit, type V } from "./airship";
 import { material as m } from "./atlas";
 import { type Blocks, tint } from "./blocks";
-import { panel as p } from "./district";
+import { finish, panel as p } from "./district";
 import { drum } from "./downtown";
 import { cornice, elevation } from "./elevation";
 
@@ -21,8 +21,22 @@ export function hearst(b: Blocks, x: number, z: number, w: number, d: number) {
   const steel = 0xcbd6d3;
   b.box(x, 53, z, w - 3, 6.3, d - 3, 0x2b4754, m.steel);
   cornice(b, x, z, w, d, 58.6, steel, 0.51);
-  b.box(x, base + courses * rise, z, w, 4.12, d, 0x213949, p.bronze, m.roof);
-  b.box(x, base + courses * rise + 4.15, z, w - 3, 0.44, d - 2, steel);
+  const roof = base + courses * rise;
+  b.box(x, roof, z, w, 2.83, d, 0x1a3341, m.vents, m.roof);
+  b.box(x, roof + 2.86, z, w - 3, 1.52, d - 2, 0x203947, m.steel, m.roof);
+  for (const dy of [0, 2.78])
+    b.box(
+      x,
+      roof + dy,
+      z,
+      w + 0.7,
+      0.29,
+      d + 0.7,
+      steel,
+      finish.nickel,
+      0,
+      true
+    );
   const elevations = sides.map(s => elevation(b, x, z, w, d, s));
   for (const [k, f] of elevations.entries()) {
     const next = elevations[(k + 1) % 4];
@@ -34,9 +48,9 @@ export function hearst(b: Blocks, x: number, z: number, w: number, d: number) {
         f.point((half - margin(t)) * s, y + rise * t, out);
       const steelBeam = (a: V, c: V) => {
         const out = add(f.point(0, 0, 1), scale(f.point(0, 0), -1));
-        const ridge = scale(out, 0.47);
+        const ridge = scale(out, 0.57);
         const edge = unit(cross(out, add(c, scale(a, -1))));
-        b.bar(a, c, 1.38, 0x283947, true);
+        b.bar(a, c, 1.38, 0x192f40, true);
         for (const s of [-1, 1]) {
           const rim = add(scale(edge, s * 0.6), scale(out, 0.19));
           b.quad(
@@ -44,41 +58,40 @@ export function hearst(b: Blocks, x: number, z: number, w: number, d: number) {
             add(c, rim),
             add(c, ridge),
             add(a, ridge),
-            s > 0 ? steel : 0x586d78,
-            p.whiteSteel
+            s > 0 ? steel : 0x8999a3,
+            finish.nickel
           );
         }
+        // A narrow joint down the ridge and a collar at each welded node.
+        b.bar(add(a, ridge), add(c, ridge), 0.073, 0xffedcc);
+        const t = scale(unit(add(c, scale(a, -1))), 0.68);
+        const cap = (end: V, s: number) =>
+          add(add(end, scale(edge, s * 0.64)), scale(out, 0.61));
+        for (const [from, to] of [
+          [a, add(a, t)],
+          [add(c, scale(t, -1)), c],
+        ])
+          b.quad(
+            cap(from, -1),
+            cap(from, 1),
+            cap(to, 1),
+            cap(to, -1),
+            0x96a6ac,
+            finish.nickel
+          );
       };
-      // Reverse the order on descending diagonals at each shared node.
-      for (let floor = 0; floor < 4; floor++) {
-        const a = floor / 4,
-          c = a + 0.25;
-        b.quad(
-          edge(c, -1),
-          edge(c, 1),
-          edge(a, 1),
-          edge(a, -1),
-          j % 2 ? 0x2a5266 : 0x326277,
-          p.towerGlass
-        );
-        b.bar(edge(a, -1, 0.08), edge(a, 1, 0.08), 0.32, 0x192e3f, true);
-        const start = f.width / 14;
-        for (let i = -6; i <= 6; i++) {
-          const u = start * i;
-          if (Math.abs(u) > half - Math.max(margin(a), margin(c))) continue;
-          const high = hash(i + floor * 113 + j * 47 + k * 31);
-          if (high > 0.83)
-            f.panelAt(
-              u,
-              y + rise * a + 0.39,
-              start * 0.86,
-              high > 0.91 ? 2.4 : 1.7,
-              0.095,
-              high > 0.96 ? 0xdba069 : 0x80604b,
-              p.transom
-            );
-        }
-      }
+      // One flat section per four storeys. The mitres share the same
+      // floor datum, including the storey cut diagonally by each beam.
+      b.quad(
+        edge(1, -1),
+        edge(1, 1),
+        edge(0, 1),
+        edge(0, -1),
+        0x45819b,
+        finish.foldedGlass
+      );
+      for (let i = 0; i < 4; i++)
+        b.bar(edge(i / 4, -1, 0.08), edge(i / 4, 1, 0.08), 0.16, 0x182c3a);
       const mid = f.point(0, j % 2 ? y + rise : y, 0.28);
       for (const s of [-1, 1]) {
         const elbow = edge(j % 2 ? 0 : 1, s, 0.28);
@@ -89,7 +102,7 @@ export function hearst(b: Blocks, x: number, z: number, w: number, d: number) {
       const e = edge(j % 2 ? 0 : 1, 1);
       const c = next.point(-next.width * 0.25, e[1]);
       const a = edge(j % 2 ? 1 : 0, 1);
-      b.quad(e, c, a, a, 0x38647b, p.skylight);
+      b.quad(e, c, a, a, 0x38647b, finish.foldedGlass);
       b.bar(e, c, 0.66, steel, true);
       const slice = (t: number, q: V): V => [
         a[0] + (q[0] - a[0]) * t,
@@ -97,7 +110,7 @@ export function hearst(b: Blocks, x: number, z: number, w: number, d: number) {
         a[2] + (q[2] - a[2]) * t,
       ];
       for (let i = 1; i < 4; i++)
-        b.bar(slice(i / 4, e), slice(i / 4, c), 0.27, 0x1b3543);
+        b.bar(slice(i / 4, e), slice(i / 4, c), 0.14, 0x1b3543);
     }
   }
 }
@@ -134,17 +147,44 @@ function goldRoof(b: Blocks, x: number, z: number) {
           along(v, c),
           along(v, a),
           along(u, a),
-          tint(colors[i], 0.8 + 0.2 * hash(i * 34 + j * 91 + k)),
-          p.bronze
+          tint(colors[i], 0.68 + 0.32 * hash(i * 34 + j * 91 + k)),
+          finish.gilding
         );
       }
       b.bar(ring(i, a, 0.043), ring(i + 1, a, 0.043), 0.084, 0x99521e);
     }
-    b.bar(ring(i, 0, 0.08), ring(i, 1, 0.06), 0.26, 0xffe686, true);
+    b.bar(ring(i, 0, 0.08), ring(i, 1, 0.06), 0.19, 0xffe686, true);
     b.bar(ring(i, 0), ring(i + 1, 0), 0.66, gilt, true);
   }
-  drum(b, x, z, 112.56, 113.38, 0.56, 0.96, gilt, 8);
-  drum(b, x, z, 113.38, 116.31, 0.86, 0.085, ivory, 8);
+  drum(b, x, z, 112.56, 113.38, 0.56, 0.96, gilt, 8, finish.gilding);
+  drum(b, x, z, 113.38, 116.31, 0.86, 0.085, ivory, 8, finish.gilding);
+}
+
+// The stone cusps frame a small folded fan in the recessed spandrel.
+function tracery(
+  b: Blocks,
+  f: ReturnType<typeof elevation>,
+  u: number,
+  y: number,
+  w: number
+) {
+  const apex = f.point(u, y + 0.96, 0.71);
+  for (const s of [-1, 1]) {
+    const spring = f.point(u + s * w * 0.49, y - 0.04, 0.48);
+    const cusp = f.point(u + s * w * 0.25, y + 0.38, 0.62);
+    b.quad(spring, cusp, apex, apex, 0x655340, p.bronze);
+    b.bar(spring, cusp, 0.16, ivory, true);
+    b.bar(cusp, apex, 0.14, ivory, true);
+    const ridge = f.point(u, y - 0.04, 0.74);
+    b.quad(
+      cusp,
+      apex,
+      ridge,
+      ridge,
+      s < 0 ? 0xc99754 : 0xffefac,
+      finish.gilding
+    );
+  }
 }
 
 export function newYorkLife(
@@ -159,7 +199,17 @@ export function newYorkLife(
     [55.6, 65.15, w - 5.2, d - 6.12, 9],
     [65.15, 83.4, 24.6, 25.6, 7],
   ]) {
-    b.box(x, bottom, z, width, top - bottom, depth, stone, p.freestone, m.roof);
+    b.box(
+      x,
+      bottom,
+      z,
+      width,
+      top - bottom,
+      depth,
+      stone,
+      finish.limestone,
+      m.roof
+    );
     for (const side of sides) {
       const f = elevation(b, x, z, width, depth, side);
       const pitch = (f.width - 1.85) / bays;
@@ -167,44 +217,107 @@ export function newYorkLife(
       for (let i = 0; i < bays; i++) {
         const u = (i + 0.5 - bays / 2) * pitch;
         const y = bottom + (near ? 2.69 : 0.73),
-          h = top - y - 1.45;
+          h = top - y - 1.45,
+          floors = Math.round(h / 3.42);
         // Vertical pairs of windows sit behind the limestone ribs.
-        f.block(u, y, pitch - 0.6, h, 0.15, 0.33, 0x453c36, p.bronze);
+        f.block(u, y, pitch - 0.6, h, 0.15, 0.33, 0x242e32, p.bronze);
         f.panelAt(
           u,
           y + 0.22,
           pitch - 1,
           h - 0.53,
           0.21,
-          0xc3beb0,
-          m.curtain,
-          2 / 16,
-          Math.round(h / 3.42) / 8
+          0xbac4b9,
+          finish.window,
+          2,
+          floors
         );
-        f.block(u, y, 0.15, h, 0.27, 0.21, 0x9a825e, p.bronze);
+        f.block(u, y, 0.125, h, 0.41, 0.32, 0x9a825e, p.bronze);
+        f.block(
+          u,
+          top - 1.61,
+          pitch - 0.44,
+          1.12,
+          0.39,
+          0.46,
+          0x586164,
+          p.bronze
+        );
+        tracery(b, f, u, top - 1.51, pitch - 0.56);
+        for (let level = 1; level < floors; level++) {
+          const sill = y + 0.22 + (level * (h - 0.53)) / floors;
+          f.panelAt(
+            u,
+            sill - 0.22,
+            pitch - 0.75,
+            0.42,
+            0.354,
+            0x364145,
+            p.bronze
+          );
+          f.panelAt(
+            u,
+            sill + 0.18,
+            pitch - 0.75,
+            0.088,
+            0.365,
+            0xe6c58d,
+            finish.gilding
+          );
+        }
         if (near) {
-          f.block(u, 26.16, pitch - 0.51, 1.72, 0.43, 0.48, 0x366161, p.bronze);
-          for (const s of [-1, 1])
-            b.bar(
-              f.point(u + s * 0.81, 26.58, 0.47),
-              f.point(u, 27.61, 0.47),
-              0.18,
-              ivory
-            );
+          f.block(u, 26.16, pitch - 0.51, 1.72, 0.43, 0.48, 0x255052, p.bronze);
+          tracery(b, f, u, 26.49, pitch - 0.9);
+          f.block(
+            u,
+            27.91,
+            pitch - 0.46,
+            0.21,
+            0.65,
+            0.61,
+            stone,
+            finish.limestone
+          );
         }
       }
       for (let i = 0; i <= bays; i++) {
         const u = (i - bays / 2) * pitch;
         const thick = i === 0 || i === bays || i % 3 === 1;
+        const span = thick ? 0.92 : 0.49,
+          front = thick ? 0.97 : 0.56;
         f.block(
           u,
           bottom,
-          thick ? 0.92 : 0.49,
+          span,
           top - bottom + 0.92,
-          thick ? 0.97 : 0.56,
+          front,
           1.15,
           ivory,
-          p.limestone
+          finish.limestone
+        );
+        // Chamfer the long ribs. One return is in shadow, the other
+        // stays visible as a bright hairline in the oblique fly-by.
+        const cap = top - 2.37;
+        for (const s of [-1, 1]) {
+          const pt = (y: number, t: number) =>
+            f.point(u + span * s * (0.5 - 0.21 * t), y, front + 0.17 * t);
+          b.quad(
+            pt(cap, 0),
+            pt(cap, 1),
+            pt(bottom, 1),
+            pt(bottom, 0),
+            s < 0 ? ivory : stone,
+            finish.limestone
+          );
+        }
+        f.panelAt(
+          u,
+          bottom,
+          span * 0.58,
+          cap - bottom,
+          front + 0.17,
+          0xffebc9,
+          finish.limestone
         );
         f.block(
           u,
@@ -214,18 +327,67 @@ export function newYorkLife(
           1.09,
           1.19,
           stone,
-          p.freestone
+          finish.limestone
+        );
+        f.block(
+          u,
+          cap - 0.24,
+          thick ? 1.34 : 0.78,
+          0.25,
+          1.13,
+          1.15,
+          ivory,
+          finish.limestone
+        );
+        f.panelAt(
+          u,
+          cap + 0.06,
+          thick ? 0.59 : 0.32,
+          1.56,
+          1.13,
+          0xf2dabb,
+          finish.limestone
         );
         if (thick) {
-          f.block(u, top - 0.45, 1.32, 2.16, 1.18, 1.45, ivory, p.freestone);
+          f.block(
+            u,
+            top - 0.45,
+            1.32,
+            2.16,
+            1.18,
+            1.45,
+            ivory,
+            finish.limestone
+          );
+          f.block(
+            u,
+            top + 1.33,
+            1.57,
+            0.28,
+            1.27,
+            1.55,
+            stone,
+            finish.limestone
+          );
           const [a, , c] = f.point(u, top, 0.49);
-          drum(b, a, c, top + 1.7, top + 3.16, 0.85, 0.04, gilt, 4);
+          drum(
+            b,
+            a,
+            c,
+            top + 1.7,
+            top + 3.16,
+            0.85,
+            0.04,
+            gilt,
+            4,
+            finish.gilding
+          );
         }
       }
     }
     cornice(b, x, z, width, depth, top - 0.47, stone, 0.89);
   }
-  b.box(x, 83.26, z, 22.84, 7.94, 23.84, 0xc8b390, p.freestone, m.roof);
+  b.box(x, 83.26, z, 22.84, 7.94, 23.84, 0xc8b390, finish.limestone, m.roof);
   for (const side of sides) {
     const f = elevation(b, x, z, 22.84, 23.84, side);
     for (let i = -2; i <= 2; i++)
@@ -249,7 +411,7 @@ export function newYorkLife(
     for (const sz of [-1, 1]) {
       const a = x + sx * 11.38,
         c = z + sz * 11.82;
-      b.box(a, 64.18, c, 3.64, 24.51, 3.72, stone, p.limestone);
+      b.box(a, 64.18, c, 3.64, 24.51, 3.72, stone, finish.limestone);
       for (const y of [81.8, 87.14, 89.2, 92.55])
         drum(b, a, c, y, y + 0.79, 2.52, 2.38, ivory, 8);
       drum(b, a, c, 87.5, 93.74, 1.87, 1.82, 0xb8966c, 8);
@@ -266,7 +428,7 @@ export function newYorkLife(
           p.freestone
         );
       }
-      drum(b, a, c, 93.32, 98.8, 2.19, 0.17, gilt, 8);
+      drum(b, a, c, 93.32, 98.8, 2.19, 0.17, gilt, 8, finish.gilding);
       drum(b, a, c, 98.8, 100.21, 0.31, 0.04, ivory, 6);
     }
   goldRoof(b, x, z);
@@ -281,8 +443,8 @@ export function radiator(
   w: number,
   d: number
 ) {
-  const brick = 0x272634,
-    edge = 0x38323a;
+  const brick = 0x242130,
+    edge = 0x35303c;
   for (const [base, top, width, depth, count] of [
     [25.45, 50.2, w, d, 13],
     [50.2, 59.5, 41.55, 39.7, 11],
@@ -295,25 +457,61 @@ export function radiator(
       x += 3.5;
       z -= 3.1;
     }
-    b.box(x, base, z, width, top - base, depth, brick, p.limestone, m.roof);
+    b.box(
+      x,
+      base,
+      z,
+      width,
+      top - base,
+      depth,
+      brick,
+      finish.glazedBrick,
+      m.roof
+    );
     for (const side of sides) {
       const f = elevation(b, x, z, width, depth, side),
         pitch = (f.width - 1.61) / count;
       for (let i = 0; i < count; i++) {
         const u = (i + 0.5 - count / 2) * pitch;
         const h = top - base - 2.91;
+        // The camera looks almost parallel to the cross street. Carry
+        // these sashes on a projecting sill so the near rib leaves a view
+        // into the room even at a grazing angle.
+        const front = side === "south" ? 0.59 : 0.17;
+        if (side === "south") {
+          f.block(
+            u,
+            base,
+            pitch - 0.5,
+            0.22,
+            front + 0.03,
+            0.68,
+            edge,
+            finish.glazedBrick
+          );
+          f.block(
+            u,
+            base + h + 0.18,
+            pitch - 0.54,
+            0.21,
+            front,
+            0.62,
+            edge,
+            finish.glazedBrick
+          );
+        }
         f.panelAt(
           u,
           base + 0.21,
           pitch - 0.58,
           h,
-          0.17,
-          0xb99889,
-          m.steel,
-          2 / 16,
-          Math.ceil(h / 3.66) / 8
+          front,
+          0x8b9eb0,
+          finish.window,
+          2,
+          Math.ceil(h / 3.66)
         );
-        f.block(u, base, 0.14, h, 0.23, 0.18, dark);
+        f.block(u, base, 0.14, h, front + 0.07, 0.18, dark);
         f.block(
           u,
           top - 2.54,
@@ -321,16 +519,36 @@ export function radiator(
           1.75,
           0.33,
           0.46,
-          i % 2 ? 0xb46c2b : gilt,
-          p.bronze
+          0x69411d,
+          finish.gilding
         );
-        for (const s of [-1, 1])
-          b.bar(
-            f.point(u + s * 0.92, top - 1.14, 0.43),
-            f.point(u, top - 2.15, 0.43),
-            0.21,
-            0xffdf8d
+        // Recessed fluted fan over each bay, with alternating polished
+        // and shaded folds. Each flute has its own specular direction.
+        const hinge = f.point(u, top - 2.51, 0.49);
+        const ray = (k: number) =>
+          f.point(
+            u + (k * (pitch - 0.77)) / 12,
+            top - 1.04 - 0.083 * Math.abs(k),
+            k % 2 ? 0.4 : 0.76
           );
+        for (let j = -6; j < 6; j++)
+          b.quad(
+            ray(j),
+            ray(j + 1),
+            hinge,
+            hinge,
+            j % 2 ? 0x9f632f : 0xffde94,
+            finish.gilding
+          );
+        f.panelAt(
+          u,
+          top - 2.75,
+          pitch - 0.64,
+          0.16,
+          0.43,
+          0xfab862,
+          finish.gilding
+        );
       }
       for (let i = 0; i <= count; i++) {
         const u = (i - count / 2) * pitch;
@@ -344,7 +562,7 @@ export function radiator(
           0.83,
           0.99,
           edge,
-          p.limestone
+          finish.glazedBrick
         );
         f.block(
           u,
@@ -354,24 +572,67 @@ export function radiator(
           0.97,
           0.34,
           gilt,
-          p.bronze
+          finish.gilding
         );
-        f.block(u, top - 0.34, 1.22, h, 0.98, 1.48, 0x845127, p.bronze);
-        f.block(u, top - 0.22, 0.29, h, 1.06, 0.16, 0xffbd48);
-        f.block(u, top + h - 0.41, 0.83, 0.66, 0.85, 1.2, 0xffcd61);
+        f.block(u, top - 0.34, 1.22, h, 0.98, 1.48, 0x845127, finish.gilding);
+        f.block(u, top - 0.22, 0.29, h, 1.06, 0.16, 0xffbd48, finish.gilding);
+        f.block(
+          u,
+          top + h - 0.41,
+          0.83,
+          0.66,
+          0.85,
+          1.2,
+          0xffcd61,
+          finish.gilding
+        );
+        for (const s of [-1, 1]) {
+          const arris = (y: number, outer: boolean) =>
+            f.point(u + s * (outer ? 0.34 : 0.15), y, outer ? 0.83 : 1.02);
+          const end = top - 4.25;
+          b.quad(
+            arris(end, true),
+            arris(end, false),
+            arris(base, false),
+            arris(base, true),
+            s < 0 ? 0x3c4654 : 0x1f2433,
+            finish.glazedBrick
+          );
+          f.panelAt(
+            u + s * 0.42,
+            top - 0.16,
+            0.11,
+            h - 0.37,
+            1.01,
+            0xffdf97,
+            finish.gilding
+          );
+        }
         const [a, , c] = f.point(u, top, 0.33);
-        drum(b, a, c, top + h + 0.22, top + h + 1.15, 0.56, 0.08, gilt, 4);
+        drum(
+          b,
+          a,
+          c,
+          top + h + 0.22,
+          top + h + 1.15,
+          0.56,
+          0.08,
+          gilt,
+          4,
+          finish.gilding
+        );
       }
     }
     cornice(b, x, z, width, depth, top - 0.56, gilt, 0.84);
   }
   b.box(x, 109.2, z, 7.85, 4.9, 7.85, edge, p.bronze);
-  b.box(x, 113.89, z, 6.37, 2.16, 6.37, gilt, p.bronze);
+  b.box(x, 113.89, z, 6.37, 2.16, 6.37, gilt, finish.gilding);
   for (const s of [-1, 1])
     for (const t of [-1, 1]) {
       const a = x + s * 4.15,
         c = z + t * 4.15;
       b.box(a, 108, c, 1.87, 5.86, 1.87, brick, p.limestone);
-      b.box(a, 113.63, c, 1.42, 3.33, 1.42, gilt, p.bronze);
+      b.box(a, 113.63, c, 1.42, 3.33, 1.42, gilt, finish.gilding);
+      drum(b, a, c, 116.96, 118.23, 0.97, 0.05, gilt, 4, finish.gilding);
     }
 }

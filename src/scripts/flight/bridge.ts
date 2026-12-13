@@ -1,13 +1,78 @@
-import { type V } from "./airship";
+import { hash, type V } from "./airship";
 import { material as m } from "./atlas";
-import type { Blocks } from "./blocks";
+import { tint, type Blocks } from "./blocks";
 import { panel as p } from "./district";
 
 export const riverLevel = -6;
 
 const steel = 0x35434b,
   iron = 0x1d2932,
-  sand = 0xffedcd;
+  sand = 0xfff5e6;
+
+// The two halves meet at a point. A series of stepped, bevelled stones
+// turns the corner into the soffit. The opening stays clear on both sides.
+function portal(b: Blocks, x: number, z: number) {
+  for (const side of [-1, 1]) {
+    const edge = (t: number, inset: number, depth: number): V => {
+      const a = t * Math.PI * 0.5;
+      return [
+        x + side * (10 - inset) * Math.cos(a),
+        52 + 9.2 * Math.sin(a) + (10.8 - 1.28 * inset) * t,
+        z + depth,
+      ];
+    };
+    const count = 17;
+    for (let i = 0; i < count; i++) {
+      const a = i / count,
+        c = (i + 1) / count;
+      const tone = 0.83 + 0.17 * hash(i + x + side * 7);
+      for (const front of [-1, 1]) {
+        const lip = (offset: number, depth: number) =>
+          [
+            edge(a, offset, front * depth),
+            edge(c, offset, front * depth),
+          ] as const;
+        const [u, v] = lip(0, 5.5);
+        b.quad([u[0], 72, u[2]], [v[0], 72, v[2]], v, u, sand, m.ashlar);
+        const band = (
+          outer: readonly [V, V],
+          inner: readonly [V, V],
+          color: number
+        ) =>
+          b.quad(
+            outer[0],
+            outer[1],
+            inner[1],
+            inner[0],
+            tint(color, tone),
+            m.arch
+          );
+        const bevel = lip(-0.19, 6.02),
+          arris = lip(0.78, 6.02),
+          throat = lip(1.05, 5.65);
+        band(lip(-0.46, 5.49), bevel, 0xffe8bf);
+        band(bevel, arris, 0xffefd6);
+        band(arris, throat, 0x988879);
+        band(throat, lip(1.05, 5.22), 0xffc383);
+      }
+      b.quad(
+        edge(a, 1.05, -5.22),
+        edge(c, 1.05, -5.22),
+        edge(c, 1.05, 5.22),
+        edge(a, 1.05, 5.22),
+        tint(0x655f5b, tone),
+        m.arch,
+        1,
+        7
+      );
+    }
+    const jamb = x + side * 9.5;
+    b.box(jamb, 32, z, 1.06, 20, 11.96, 0xf9e5ca, m.ashlar);
+    b.box(jamb, 51.21, z, 1.45, 0.79, 12.35, 0xcab191);
+    b.box(jamb, 51.89, z, 1.51, 0.18, 12.53, 0xffdb9c);
+  }
+}
+
 export function eastRiver(b: Blocks) {
   b.plane(0, riverLevel, 50, 1700, 470, 0xffffff, m.river, 30, 18);
   b.box(0, 15, 109, 57, 4, 340, 0x454e57, 0, p.asphalt, true);
@@ -35,86 +100,98 @@ export function eastRiver(b: Blocks) {
   for (const z of [108, 235]) {
     b.bar([0, 84, z], [0, 98.4, z], 0.28, 0xb89a74, true);
     b.box(0, 98.4, z, 0.47, 0.52, 0.47, 0xfec16a);
-    b.wall(0, 92.3, z, 10.5, 0, 5.65, 0xfff6e5, m.flag);
+    // Share UVs at the seams so the cloth can billow from its fixed hoist.
+    for (let i = 0; i < 24; i++)
+      b.wall(
+        (i * 10.5) / 24,
+        92.3,
+        z,
+        10.5 / 24,
+        0,
+        5.65,
+        0xfff6e5,
+        m.flag,
+        1 / 24,
+        1,
+        i / 24
+      );
     // The two pointed portals are open all the way through the masonry.
-    b.box(0, -6, z, 65, 13, 17, sand, m.granite);
+    b.box(0, -6, z, 65, 13, 17, sand, m.ashlar);
     b.box(0, 6, z, 63, 3, 15, 0x655549);
     for (const x of [-27, 0, 27]) {
-      b.box(x, 8, z, 7, 69, 11, sand, m.granite);
-      b.box(x, 9, z, 8, 22, 12, sand, m.granite);
+      b.box(x, 8, z, 7, 69, 11, sand, m.ashlar);
+      b.box(x, 9, z, 8, 22, 12, sand, m.ashlar);
       b.box(x, 31, z, 8.3, 1.3, 12.4, 0xada18d);
-      b.box(x, 76, z, 8, 6, 12, sand, m.granite);
+      b.box(x, 32.18, z, 8.62, 0.25, 12.75, 0xf6c88e);
+      b.box(x, 75.69, z, 8.2, 0.48, 12.3, 0x796653);
+      b.box(x, 76, z, 8, 6, 12, sand, m.ashlar);
       b.box(x, 82, z, 8.7, 1.1, 13, 0xa4846b);
+      b.box(x, 82.87, z, 8.92, 0.28, 13.2, 0xffd59b);
       b.box(x, 82.9, z, 6, 1, 9, 0x574738);
       b.box(x, 83.8, z, 2, 1.25, 5, iron);
       for (const side of [-1, 1]) {
-        b.box(x + side * 2.8, 32, z, 1.2, 44, 12, 0xe1c6a3, m.granite);
-        b.wall(x + side * 2.8 - 0.09, 21, z - 6.12, 0.18, 0, 51, 0xff9f47);
+        b.box(x + side * 2.8, 32, z, 1.2, 44, 12, 0xe1cbb4, m.ashlar);
+        b.wall(x + side * 2.28 - 0.06, 32.4, z - 6.02, 0.12, 0, 43.2, 0xffbd79);
         b.box(x + side * 4, 29, z, 1.35, 2, 13, 0x745f4d, 0, 0, true);
       }
-      b.wall(x - 0.4, 81.6, z - 6.1, 0.8, 0, 0.56, 0xff5813);
+      b.box(x, 80.77, z - 6, 1.44, 1.02, 0.46, iron);
+      b.wall(x - 0.46, 81.04, z - 6.25, 0.92, 0, 0.56, 0xff913b, p.lamp);
     }
-    b.box(0, 71.6, z, 60, 7, 10.6, sand, m.granite);
+    b.box(0, 71.6, z, 60, 7, 10.6, sand, m.ashlar);
     b.box(0, 78, z, 62, 1.6, 11.7, 0xaf9377);
+    b.box(0, 79.53, z, 62.31, 0.23, 11.94, 0xffd39b);
     b.box(0, 76, z, 61, 0.9, 11.4, 0x433a33);
-    for (const x of [-13.5, 13.5]) {
-      for (const side of [-1, 1]) {
-        const boundary = (n: number): V => [
-          x + side * 10 * Math.cos(n * 1.57) ** 1.03,
-          52 + 20 * (0.46 * Math.sin(n * 1.57) + 0.54 * n),
-          z - 5.5,
-        ];
-        for (let i = 0; i < 12; i++) {
-          const a = boundary(i / 12),
-            c = boundary((i + 1) / 12);
-          b.quad(
-            [a[0], 72, z - 5.35],
-            [c[0], 72, z - 5.35],
-            c,
-            a,
-            sand,
-            m.granite,
-            0.095,
-            0.7
-          );
-          b.quad(a, c, [c[0], c[1], z + 5.5], [a[0], a[1], z + 5.5], 0x302c2e);
-          b.bar(a, c, 1.75, 0xbea384, true);
-          b.bar(
-            [a[0], a[1] - 0.56, z - 5.77],
-            [c[0], c[1] - 0.56, z - 5.77],
-            0.14,
-            0xffb65c
-          );
-        }
-      }
-    }
+    b.box(0, 76.8, z, 61.22, 0.32, 11.63, 0xc5ab8e);
+    for (const x of [-13.5, 13.5]) portal(b, x, z);
   }
   // Suspension cables, vertical hangers and fans of diagonal stays.
+  const cableHeight = (z: number) => {
+    if (z < 108) return 20 + 64 * (z / 108) ** 2;
+    if (z > 235) return 21.8 + 62.2 * ((276 - z) / 41) ** 1.16;
+    return 34 + 50 * ((2 * (z - 108)) / 127 - 1) ** 2;
+  };
+  const metal = [
+    0x768692,
+    0xddb17e,
+    0x97a1a1,
+    0x485961,
+    iron,
+    iron,
+    iron,
+    steel,
+  ];
   for (const x of [-27, 0, 27]) {
-    const high = (z: number) => {
-      const q = (z - 108) / 127;
-      return 34 + 50 * (2 * q - 1) ** 2;
+    // Adjacent segments share a section perpendicular to the tangent.
+    // The upper facets reflect the sunset as the camera crosses the span.
+    const section = (z: number) => {
+      const y = cableHeight(z);
+      const lo = Math.max(0, z - 1),
+        hi = Math.min(276, z + 1);
+      const slope = (cableHeight(hi) - cableHeight(lo)) / (hi - lo);
+      const radius = 0.42;
+      const vertical = radius / Math.hypot(1, slope);
+      return metal.map((_, i): V => {
+        const a = (i * Math.PI * 2) / metal.length;
+        const dy = vertical * Math.sin(a);
+        return [x + radius * Math.cos(a), y + dy, z - dy * slope];
+      });
     };
-    const cable = (z: number): V => [
-      x,
-      z < 108
-        ? 20 + 64 * (z / 108) ** 2
-        : z > 235
-          ? 21.8 + 62.2 * ((276 - z) / 41) ** 1.16
-          : high(z),
-      z,
-    ];
+    let ring = section(0);
     for (let z = 0; z < 276; z += 3) {
-      const a = cable(z),
-        c = cable(z + 3);
-      b.bar(a, c, 0.8, iron, true);
-      b.bar(
-        [a[0] + 0.22, a[1] + 0.28, a[2]],
-        [c[0] + 0.22, c[1] + 0.28, c[2]],
-        0.14,
-        0xc07f53
-      );
-      b.bar(a, [x, 19, z], 0.105, steel);
+      const y = cableHeight(z),
+        next = section(z + 3);
+      for (let i = 0; i < ring.length; i++) {
+        const j = (i + 1) % ring.length;
+        b.quad(ring[i], next[i], next[j], ring[j], metal[i], p.bronze);
+      }
+      ring = next;
+      // Cable bands carry the hangers. A lamp marks every fourth joint.
+      b.box(x, y - 0.45, z, 0.95, 0.94, 0.31, 0x627381);
+      if (z % 12 === 0 && y < 76) {
+        b.box(x, y + 0.44, z, 0.33, 0.39, 0.33, 0xffcb85, p.lamp);
+        b.box(x, y + 0.83, z, 0.49, 0.12, 0.49, steel);
+      }
+      b.bar([x, y, z], [x, 19, z], 0.105, steel);
     }
     for (const z of [108, 235])
       for (const side of [-1, 1])

@@ -57,7 +57,7 @@ vec3 facade(float id,vec3 dir,vec3 coarse,vec2 pixel,vec2 tangent) {
   // behind the glass, and roller blinds with independent drop heights.
   float facing=abs(dot(dir.xz,plane));
   float side=dot(dir.xz,tangent);
-  float fresnel=pow(1.-facing,3.);
+  float fresnel=pow(max(0.,1.-facing),3.);
   vec2 room=q+vec2(side,-dir.y)*.18/max(.34,facing);
   float skyline=noise2(vec2(floor(side*11.+seed),seed))*.52-.16;
   float sky=smoothstep(skyline-.016,skyline+.016,dir.y+(height-65.)*.0044);
@@ -66,12 +66,29 @@ vec3 facade(float id,vec3 dir,vec3 coarse,vec2 pixel,vec2 tangent) {
   glass+=vec3(.61,.32,.17)*strip*sky;
   glass*=(.68+.35*rand+.17*band)*(id==7.?1.28:1.);
   glass+=vec3(.115,.166,.235)*fresnel;
+  if(city>0.) {
+    // One mirrored skyline per wall. Adjacent floors catch slightly
+    // different slivers of sky as the camera rolls through the avenue.
+    vec3 r=reflect(dir,vec3(plane.x,0.,plane.y));
+    float horizon=smoothstep(skyline-.075,skyline+.055,
+      r.y+(height-59.)*.0052+.032*(band-.5));
+    float gold=exp(-abs(r.x-.073+.057*(band-.5))*10.)*max(0.,r.z);
+    float dusk=1.-smoothstep(.08,.46,abs(r.y-.105));
+    vec3 tint=mix(vec3(.032,.104,.174),vec3(.25,.523,.758),horizon);
+    tint+=vec3(.31,.155,.065)*dusk*horizon;
+    tint+=vec3(1.,.52,.17)*gold*(.19+.59*dusk);
+    float gleam=line(side+fract(seed*.23)-.57,.024,.046);
+    tint+=vec3(.41,.28,.141)*gleam;
+    glass=mix(glass,tint*(.65+.19*band+.27*rand),city*(office?.69:.48));
+    glass+=city*vec3(.045,.082,.117)*fresnel;
+  }
   float lit=step(.812,rand*.8+band*.2+.056);
   vec3 roomLight=mix(vec3(1.,.48,.166),vec3(1.,.847,.498),fract(rand*24.));
   float blind=step(room.y,.14+.57*fract(rand*13.));
-  vec3 interior=roomLight*(.68+.45*line(room.y-.265,.039,.018));
+  vec3 interior=roomLight*(.68+.45*line(room.y-.265,.039,.018)+city*.185);
   interior*=1.-.57*blind;
   interior*=1.-.55*line(room.x-.34,.031,aa.x);
+  interior*=1.-city*.41*smoothstep(.23,.54,abs(room.x-.5));
   glass=mix(glass,interior,lit*(1.-fresnel*.52));
   glass+=.088*blind*(1.-lit);
   float bar=max(line(q.x-.5,office?.012:.021,aa.x),line(q.y-(office?.28:.46),.015,aa.y));

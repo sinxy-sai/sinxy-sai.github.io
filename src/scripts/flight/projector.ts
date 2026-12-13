@@ -196,6 +196,18 @@ async function project(root: HTMLElement) {
   const paint = (now: number) => {
     frame = 0;
     if (!canDraw()) return;
+    // Back pressure is for playback only. Seeks and pauses stay immediate.
+    // Preserve the timestamp so the whole scene continues on one clock.
+    if (
+      playing &&
+      last &&
+      current < eyeStart &&
+      now - last < 90 &&
+      ship.ready?.() === false
+    ) {
+      request();
+      return;
+    }
     const dt = last && opening.hidden ? clamp((now - last) / 1000, 0, 0.11) : 0;
     last = now;
     if (playing) {
@@ -267,6 +279,7 @@ async function project(root: HTMLElement) {
     if (!free && !view && current < approach + 5)
       alongside(current, shot, ratio);
     film.toggleAttribute("data-city", !!view);
+    surface.style.setProperty("--river", (view?.river ?? 0).toFixed(3));
     // In the theatre there is no title covering the west bank. Ease its
     // shade back in as the second tower passes, also on a direct seek.
     streetShade.style.opacity =

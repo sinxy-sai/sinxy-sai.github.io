@@ -1,5 +1,5 @@
 import { dot, type V } from "./airship.ts";
-import { ease, exterior, departure } from "./cuts.ts";
+import { ease, exterior, departure, riverWeight, cityWeight } from "./cuts.ts";
 import type { Shot } from "./renderer";
 
 // Right-handed screen basis over a city whose avenues run towards +Z.
@@ -130,6 +130,8 @@ export function passage(
 
   return {
     t,
+    river: riverWeight(t),
+    city: cityWeight(t),
     position: track.position,
     forward,
     right,

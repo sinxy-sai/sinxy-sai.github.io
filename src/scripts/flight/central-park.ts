@@ -4,6 +4,7 @@ import { deciduous, oak, lime, maple, crown } from "./trees";
 import { panel as p } from "./district";
 import { material as m } from "./atlas";
 import { gapstow } from "./gapstow";
+import { ponds, water } from "./ponds";
 import { northSkyline, parkLandmark } from "./park-skyline";
 import { parkBounds } from "./park-floor";
 import { museumTreeHeight, metMuseum } from "./museum";
@@ -11,7 +12,6 @@ import { museumTreeHeight, metMuseum } from "./museum";
 type XZ = [number, number];
 const tau = Math.PI * 2;
 const stone = 0xc3b388;
-export const water = 19.57;
 
 function plant(
   b: Blocks,
@@ -130,36 +130,13 @@ function shoreRock(
   }
 }
 
-function ponds(b: Blocks) {
+function lakes(b: Blocks) {
   let seed = 9478;
   const rand = () => hash(++seed);
-  // Irregular shorelines. The first lake narrows to the crossing below
-  // the turn, the larger lake sits beyond the open field.
-  for (const [cx, cz, r, d] of [
-    [28, 1030, 61, 80],
-    [79, 1368, 139, 88],
-    [116, 1580, 162, 73],
-  ]) {
-    const near = r === 61;
-    const edge = (t: number, s: number): V => {
-      const z = cz - d * Math.cos(t * Math.PI);
-      const k = near ? 1 - 0.635 * Math.exp(-(((z - 991) / 18) ** 2)) : 1;
-      return [
-        cx +
-          s *
-            r *
-            Math.sin(t * Math.PI) *
-            k *
-            (0.9 + 0.08 * Math.sin(t * 28 + s) + 0.067 * Math.sin(t * 47 + s)),
-        water,
-        z,
-      ];
-    };
-    for (let i = 0; i < 96; i++) {
-      const a = edge(i / 96, -1),
-        c = edge(i / 96, 1),
-        d = edge((i + 1) / 96, 1),
-        e = edge((i + 1) / 96, -1);
+  for (const { cx, cz, r, d, near, rows } of ponds) {
+    for (let i = 0; i < rows.length - 1; i++) {
+      const [a, c] = rows[i],
+        [e, d] = rows[i + 1];
       b.quad(a, c, d, e, 0x387b85, p.pond);
       for (const [x, , z] of [a, c]) {
         const side = Math.sign(x - cx);
@@ -327,7 +304,7 @@ export function centralPark(b: Blocks) {
     const hue = Math.sin(x * 0.091) + Math.sin(z * 0.126) + rand() * 2;
     plant(b, x, z, h, hue > 2.61 ? maple : hue > 1.12 ? lime : oak, seed);
   }
-  ponds(b);
+  lakes(b);
   metMuseum(b);
   for (let i = 0; i < 48; i++)
     plant(

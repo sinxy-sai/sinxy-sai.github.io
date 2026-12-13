@@ -1,7 +1,7 @@
 import type { V } from "./airship";
 import { material as m } from "./atlas";
 import type { Blocks } from "./blocks";
-import { panel as p } from "./district";
+import { finish, panel as p } from "./district";
 import { sign } from "./retail";
 
 const ivory = 0xfff7e6,
@@ -295,7 +295,7 @@ export function vuitton(b: Blocks, x: number, z: number, w: number, d: number) {
 export function dior(b: Blocks, x: number, z: number, w: number, d: number) {
   const stone = 0xfff6e6;
   b.box(x, 19.07, z, w + 3, 0.46, d + 3, 0xcabcac, 0, p.paving);
-  b.box(x, 19.53, z, w - 2.25, 30.33, d - 2.25, stone, p.freestone, m.roof);
+  b.box(x, 19.53, z, w - 2.25, 30.33, d - 2.25, stone, finish.marble, m.roof);
   for (const [level, h, lip] of [
     [19.54, 0.38, 0.1],
     [26.59, 0.42, 0.23],
@@ -305,7 +305,7 @@ export function dior(b: Blocks, x: number, z: number, w: number, d: number) {
     [48.42, 4.37, 0.38],
     [52.91, 0.42, 0.77],
   ]) {
-    b.box(x, level, z, w + lip, h, d + lip, stone, p.freestone, m.roof, true);
+    b.box(x, level, z, w + lip, h, d + lip, stone, finish.marble, m.roof, true);
     b.box(
       x,
       level + h,
@@ -314,7 +314,7 @@ export function dior(b: Blocks, x: number, z: number, w: number, d: number) {
       0.112,
       d + lip + 0.1,
       bronze,
-      p.bronze
+      finish.gilding
     );
   }
   for (const side of [true, false]) {
@@ -326,24 +326,28 @@ export function dior(b: Blocks, x: number, z: number, w: number, d: number) {
     );
     const span = (side ? d : w) - 2.25,
       bay = span / 5;
-    f.trim(0, 26.94, 0.56, span + 2.23, 3.79, 1.15, stone, p.freestone);
-    f.panel(0, 27, 1.15, span + 2.16, 3.67, stone, p.freestone);
+    f.trim(0, 26.94, 0.56, span + 2.23, 3.79, 1.15, stone, finish.marble);
+    f.panel(0, 27, 1.15, span + 2.16, 3.67, stone, finish.marble);
     f.panel(0, 27.34, 1.19, 9.6, 2.78, 0xfff7ef, sign.dior);
-    f.panel(0, 48.42, 1.34, span + 2.57, 4.37, stone, p.freestone);
+    f.panel(0, 48.42, 1.34, span + 2.57, 4.37, stone, finish.marble);
     f.panel(side ? bay : -bay, 48.49, 1.38, 15.48, 4.19, 0xfff7ef, sign.dior);
+    for (const y of [26.94, 30.47, 48.35, 52.61]) {
+      f.trim(0, y, 1.25, span + 2.68, 0.15, 0.47, 0xffda9d, finish.gilding);
+      f.panel(0, y + 0.15, 1.5, span + 2.71, 0.073, 0xffdaa4, p.lamp);
+    }
     for (let i = -2; i <= 2; i++) {
       const u = i * bay;
       windowCase(b, f, u, bay - 1.54, i, true);
       for (const [j, y] of [31.11, 37.04, 42.92].entries()) {
-        const glow = (j + i * 2 + 5) % 4 === 0;
+        const glow = (j + i * 2 + 5) % 4;
         f.panel(
           u,
           y,
           0.053,
           bay - 1.42,
           5.57,
-          glow ? 0xfee2a9 : 0x3b3437,
-          p.transom
+          glow === 0 ? 0x553526 : glow === 1 ? 0xdb9558 : 0xffdfaa,
+          finish.gallery
         );
         // Brass rails, pleated screens and dropped lights behind the glazing.
         for (const s of [-1, 1]) {
@@ -354,7 +358,8 @@ export function dior(b: Blocks, x: number, z: number, w: number, d: number) {
               0.32,
               0.206,
               5.01,
-              k % 2 ? 0xe6b073 : 0x68402b
+              k % 2 ? 0xfbd497 : 0xa05d34,
+              finish.gilding
             );
           const a = u + s * bay * 0.136;
           const level = y + 2.41 + 0.55 * Math.cos(i + j + s);
@@ -367,7 +372,7 @@ export function dior(b: Blocks, x: number, z: number, w: number, d: number) {
             1.48,
             0.86,
             0.44,
-            glow ? 0x995e41 : 0xb99569
+            glow ? 0x6f3c30 : 0xb99569
           );
           f.panel(a, y + 1.14, 0.64, 1.59, 0.087, ivory);
         }
@@ -382,7 +387,7 @@ export function dior(b: Blocks, x: number, z: number, w: number, d: number) {
             5.48,
             0.67,
             bronze,
-            p.bronze
+            finish.gilding
           );
         f.panel(u, y + 4.18, 0.85, bay - 1.55, 0.13, bronze);
         f.panel(u, y, 0.94, bay - 1.51, 5.51, 0xe6f0fa, p.glass);
@@ -394,8 +399,22 @@ export function dior(b: Blocks, x: number, z: number, w: number, d: number) {
         [19.54, 7.07],
         [30.91, 17.67],
       ]) {
-        f.trim(u, y, 0.55, 1.66, h, 1.21, stone, p.freestone);
-        f.panel(u, y, 1.18, 1.66, h, stone, p.freestone);
+        f.trim(u, y, 0.55, 1.66, h, 1.21, stone, finish.marble);
+        f.panel(u, y, 1.18, 1.66, h, stone, finish.marble);
+        // Faceted reveals carry the floor lights up into the band above.
+        for (const s of [-1, 1]) {
+          const inner = u + 0.315 * s,
+            outer = u + 0.65 * s;
+          b.quad(
+            f.at(inner, y + h, 1.37),
+            f.at(outer, y + h, 1.19),
+            f.at(outer, y, 1.19),
+            f.at(inner, y, 1.37),
+            s < 0 ? stone : 0xd6c0a2,
+            finish.marble
+          );
+        }
+        f.panel(u, y, 1.37, 0.63, h, ivory, finish.marble);
         for (const s of [-1, 1]) {
           f.trim(u + s * 0.671, y, 1.2, 0.121, h, 0.23, stone, p.whiteSteel);
           f.trim(u + s * 0.86, y, 0.81, 0.07, h, 0.18, bronze);
@@ -439,6 +458,6 @@ export function dior(b: Blocks, x: number, z: number, w: number, d: number) {
         30.42,
         1.21,
         stone,
-        p.freestone
+        finish.marble
       );
 }

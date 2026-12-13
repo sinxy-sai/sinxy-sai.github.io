@@ -1,7 +1,7 @@
 import type { V } from "./airship";
 import { type Blocks, tint } from "./blocks";
 import { material, type inscription } from "./atlas";
-import { panel } from "./district";
+import { finish, panel } from "./district";
 
 const directions = {
   south: [1, 0],
@@ -64,10 +64,13 @@ export function elevation(
   ) {
     const [a, , c] = point(u - span / 2, y, out);
     // Consecutive recessed bays should sample different office interiors.
+    const column = Math.round((width / 2 + u) / 1.6);
     const start =
-      tile === material.curtain || tile === material.steel
-        ? Math.round((width / 2 + u) / 1.6) / 16
-        : 0;
+      tile === finish.window
+        ? column
+        : tile === material.curtain || tile === material.steel
+          ? column / 16
+          : 0;
     b.wall(
       a,
       y,

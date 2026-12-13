@@ -132,7 +132,7 @@ function chrysler(b: Blocks) {
           aluminium,
           (k === 1 ? 0.69 : 0.79) + 0.18 * Math.cos((i + j) * 0.93)
         );
-        b.quad(p(i), p(i + 1), foot(i + 1), foot(i), metal);
+        b.quad(p(i), p(i + 1), foot(i + 1), foot(i), metal, m.stainless);
         b.bar(p(i, 0, 0.08), p(i + 1, 0, 0.08), 0.5, 0xf9e4c2);
         b.bar(p(i, 0.71, 0.1), p(i + 1, 0.71, 0.1), 0.24, shadow);
         b.bar(p(i, 0.77, 0.09), p(i, Math.min(4.5, h), 0.09), 0.17, 0xffefda);

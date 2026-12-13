@@ -21,7 +21,8 @@ export function drum(
   r: number,
   end: number,
   color: number,
-  n = 16
+  n = 16,
+  tile = 0
 ) {
   const pt = (i: number, h: number, r: number): V => [
     x + Math.sin((2 * Math.PI * i) / n) * r,
@@ -35,7 +36,8 @@ export function drum(
       pt(i + 1, top, end),
       pt(i + 1, base, r),
       pt(i, base, r),
-      tint(color, 0.48 + 0.52 * k)
+      tint(color, 0.48 + 0.52 * k),
+      tile
     );
     if (end > 0)
       b.quad(

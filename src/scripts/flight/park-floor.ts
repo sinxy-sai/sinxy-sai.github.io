@@ -31,6 +31,12 @@ export function parkFloor(faces: Panel[]) {
   for (const f of faces) {
     if (f.tile === panel.shadow) {
       const [a, , b] = f.corners;
+      // Long, soft evening shadows run south of the contact shadows.
+      const w = b[0] - a[0],
+        d = a[2] - b[2];
+      ctx.globalAlpha = 0.41;
+      ctx.drawImage(brush, a[0] - 0.04 * w, b[2] - 1.47 * d, w, 2.36 * d);
+      ctx.globalAlpha = 1;
       ctx.drawImage(brush, a[0], b[2], b[0] - a[0], a[2] - b[2]);
     } else if (f.tile === panel.lawn || f.tile === panel.path) {
       const path = f.tile === panel.lawn ? lawns : walks;

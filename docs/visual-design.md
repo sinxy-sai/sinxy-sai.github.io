@@ -34,6 +34,8 @@
 | 阅读入口 | 橙色切角按钮直接抵达本页的最新文章。作者的 GitHub 链接紧随其后，页头另有完整文章索引。 |
 | SX–01 | 用体素生成逐段收窄的艇身，补上尾翼、悬舱、支架、四组螺旋桨和灯带。凹陷处根据相邻体素遮挡程度调暗。 |
 | 光照 | 艇身由斜照的暖光和天空反光塑形。金属边缘随着机位变化泛光，铆钉、接缝和喷涂保留工业质感。 |
+| 东河远景 | 薄云随地平线倾斜，远楼融入落日的暖雾。高层玻璃映出冷色天空，水面把金色倒影拉成断续的光带。飞过两座桥塔时，光照逐渐过渡到街景。 |
+| 桥塔 | 石缝在桥墩转角保持同一高度，拱顶按弧线逐块砌合。主缆的金属切面接住夕光，灯晕随桥身遮挡，桥塔在车道上投下边缘渐柔的长影。 |
 | 下城 | 从[布鲁克林大桥](https://www.nyc.gov/html/dot/html/infrastructure/brooklyn-bridge.shtml)的双拱进入曼哈顿。天际线中有[世贸一号楼](https://www.som.com/projects/one-world-trade-center/)的三角玻璃幕墙、伍尔沃斯大厦的绿顶和[市政大楼](https://home4.nyc.gov/site/dcas/business/dcasmanagedbuildings/david-n-dinkins-manhattan-municipal-building.page)的柱廊与金色塔顶。 |
 | 桥景左侧 | 画面左缘露出[百老汇 26 号标准石油大厦](https://s-media.nyc.gov/agencies/lpc/lp/1930.pdf#page=16)的柱廊、阶梯形石灰岩塔顶和金属火盆。[8 Spruce 公寓](https://www.permasteelisagroup.com/historic-project/eight-spruce-street/)的金属褶面与[美国运通大厦](https://wirednewyork.com/skyscrapers/3-world-financial-center/)的锥顶错开。把哈德逊河畔的 [Brookfield Place](https://www.bfplny.com/faq/) 移到前景，让冬季花园的玻璃拱顶露在两楼之间。 |
 | 左转看河岸 | 暂停在开场，向右拖动画面。从冬季花园往左依次能看见[杰斐逊市场图书馆](https://villagepreservation.org/2012/02/01/the-jefferson-market-library-a-striking-landmark-shines-again/)的红砖钟塔、[安索尼亚酒店](https://s-media.nyc.gov/agencies/lpc/lp/0285.pdf)的双圆顶、[IAC 大厦](https://www.permasteelisagroup.com/historic-project/iac-building/)的弧面玻璃和 [VIA 57 West](https://big.dk/projects/via-57-west-2350) 围绕内院升起的斜屋面。 |
@@ -46,17 +48,21 @@
 | 街谷 | 为单次飞行压缩街区间距和楼高。第五大道转角参照[第五大道 510 号银行旧址](https://www.som.com/projects/510-fifth-avenue-renovation-and-adaptive-reuse/)，透过玻璃可以看见发光天花、金库门和扶梯。高架列车沿横街驶过。掠过出租车、消防梯和地铁入口后，沿[熨斗大厦](https://www.nyc.gov/assets/lpc/downloads/pdf/presentation-materials/20240521/175-Fifth-Avenue.pdf#page=77)的弧形转角转向[中央车站](https://grandcentralterminal.com/what-to-see/)的钟面与三扇拱窗。 |
 | 熨斗广场 | 约 11 秒，飞鸟掠过横穿 23 街的车流，沿[熨斗广场](https://flatironnomad.nyc/uploaded/files/PDFs/Flatiron_PR_RFP_w_Attachments.pdf#page=2)转弯。斜向路缘围出一片步行区，街钟、花箱、遮阳伞和露天座椅在镜头前依次错开。 |
 | 23 街路口 | 斑马线把行人岛、M23 公交站和沿街商店连起来。转过街角，先看到公交车和候车亭，再看到条纹雨棚下面的橱窗。 |
+| 广场东侧 | 赫斯特大厦的窗格沿斜切玻璃接到钢梁，纽约人寿大厦的石柱和尖拱在夕光下投出深浅相间的阴影。黑金塔的扇形饰面随转弯逐片反光。飞向车站时，能看到 Dior 的黄铜窗框和橱窗里的褶帘。 |
+| 旗舰店门面 | Tiffany 的店名嵌在阿特拉斯钟上方的石材横带。下层的蓝色雨棚、吊灯和礼盒与顶层的波纹玻璃分开着色。 |
 | 街角橱窗 | 约 12.5 秒，从路口斜望 [Tiffany 第五大道旗舰店](https://press.tiffany.com/our-story/tiffany-flagship/)的阿特拉斯时钟和波纹玻璃顶层。沿街向后看，能看到 [Walker Tower](https://azahner.com/projects/walker-tower/) 的金属尖顶和[雪莉荷兰酒店](https://www.nyc.gov/assets/lpc/downloads/pdf/presentation-materials/20230131/768-Fifth-Avenue.pdf#page=27)的铜塔尖。 |
 | 中城楼群 | [花旗中心](https://s-media.nyc.gov/agencies/lpc/lp/2582.pdf)的斜顶、[通用电气大楼](https://s-media.nyc.gov/agencies/lpc/lp/1412.pdf#page=26)的镂空塔冠和[华尔道夫酒店](https://s-media.nyc.gov/agencies/lpc/lp/1812.pdf#page=10)的双塔错落排开。派拉蒙钟楼左侧露出[纽约客酒店](https://www.nyc.gov/assets/planning/download/pdf/about/cpc/250185.pdf#page=71)的退台和[屋顶红字](https://www.wyndhamhotels.com/content/dam/assets/common-authored/pdf/Wyndham_NewYorker_MeetingsCollection.pdf#page=1)，远处可见洛克菲勒广场 30 号的退台和[皇冠大厦](https://s-media.nyc.gov/agencies/lpc/lp/2678.pdf#page=6)的八角顶。 |
 | 建筑标识 | 楼群按航线调整位置和比例。用塔冠、窗柱和屋顶轮廓区分地标，去掉没有实景依据的高层楼名牌。店名保留在入口和雨棚，车站题字、出租车导向和[派拉蒙剧院](https://www.paramountbuilding.com/history)门楣各自依附于建筑。 |
 | 站前广场 | 公园大道高架桥让开中间的车道。双头灯、金属拱肋、亮着灯的门廊和两排候客的出租车，沿着桥上下错开。 |
 | 路面 | 沥青上的双黄线、轮迹和斑驳反光共享同一层表面。街灯与建筑投影随街区生成，车和行人的贴地阴影跟着它们移动。 |
 | 临街楼面 | 近处的窗柱、檐线和窗式空调投出有厚度的轮廓。玻璃反光随观察角度变化，窗框、砖缝和室内卷帘按屏幕上的实际大小逐步淡入远景贴图。 |
+| 街区光影 | 车灯的光晕跟随车身，橱窗映出斜阳和对街的楼群。飞进时代广场，屏幕的红蓝光落在两侧墙面、车身和沥青路上。离开广场后，落日仍在原来的方向，云带随镜头转向。 |
 | 时代广场 | 18.1 秒越过车站，顺着弧形灯牌和滚动字幕俯冲，掠过[TKTS 红阶梯](https://www.timessquarenyc.org/entertainment/tkts-times-square)，从[时代广场一号楼的落球](https://onetimessquare.com/faqs)旁抬升。回望广场时能看见[一号楼背面的观景台和玻璃电梯](https://onetimessquare.com/press-release/one-times-square-launches-times-travel)。[纽约时报大厦](https://www.rpbw.com/project/the-new-york-times-building)的陶瓷遮阳杆、[尼克博克酒店](https://s-media.nyc.gov/agencies/lpc/lp/1556.pdf#page=9)的红砖铜顶和[美国银行大厦](https://cookfox.com/projects/one-bryant-park/)的折面玻璃围合公园远景。街面屏幕内容由程序绘制。 |
 | 玻璃店 | 约 22 秒，两侧灯牌之间露出[Apple 第五大道店](https://www.apple.com/newsroom/2019/09/apple-fifth-avenue-the-cube-is-back/)的玻璃立方体。为衔接公园，店面移到压缩后的广场出口。贴近玻璃时可以看见悬挂标志、螺旋楼梯和两侧的圆形天窗。 |
 | 公园天际线 | 第 24.2 秒进入中央公园。飞出时代广场前，视距逐渐延伸到场景中的 1,450 米，让北端街区遮住部分落日。沿湖住宅参考了[中央公园北路 111 号](https://www.cityrealty.com/nyc/harlem/111-central-park-north/review/34881)的玻璃立面和阳台，西北方向能看到[河滨教堂](https://www.trcnyc.org/history/)的钟塔。为了适应压缩后的航线，楼高和间距经过调整。 |
 | 中央公园 | 从[皮埃尔酒店](https://www.ramsa.com/pdf/OHNY%20Open%20Weekend%202020%2C%20RAMSA%20CPS%20Walking%20Tour.pdf#page=5)的铜屋顶掠向草坪和湖岸。转向西侧时抬头看[埃尔多拉多公寓](https://s-media.nyc.gov/agencies/lpc/lp/1521.pdf)的尖顶和[圣雷莫公寓](https://s-media.nyc.gov/agencies/lpc/lp/1519.pdf)的双塔，随后贴近池面看[盖普斯托桥](https://www.centralparknyc.org/locations/gapstow-bridge)。水中的倒影来自镜像机位，随转弯和水波移动。 |
 | 林木 | 从草坪上空俯瞰，树梢分成大小不一的叶簇。沿湖低飞时，叶纹随树枝摆动，树冠下层和相邻树木的背光面落在阴影里。桥边的藤蔓、岸石和草丛在水面留下倒影。 |
+| 湖面与塔顶 | 盖普斯托桥的拱石沿水线逐渐变暗，水波打散楼群的倒影。镜头拉高时，克莱斯勒大厦的扇形钢板逐层反射天空，转入鸟眼特写时光照平滑过渡到瞳孔里的倒影。 |
 | 回望中城 | 飞过石桥后仰望[帝国大厦](https://www.esbnyc.com/about/architecture-design)的退台和[克莱斯勒大厦](https://old.skyscraper.org/EXHIBITIONS/TEN_TOPS/chrysler.php)的七层金属拱冠。为把几个街区连成一次飞行，地标方位和间距经过调整。 |
 | 鸟的视角 | 转弯前先偏转视线，随后侧倾压低高度。滑翔与拍翼交替，翼尖偶尔进入视野，同行的鸟在越过屋顶时分开。 |
 | 镜头 | 全片循环 59 秒。开场 32.4 秒是飞鸟的第一人称长镜头。随后镜头从瞳孔向外退，两座塔楼缩成角膜上的倒影。 |
@@ -67,6 +73,7 @@
 | 自由观察 | 城市段拖动可以转头看街景。「查看飞艇」进入自由观察，拖动或用方向键转动飞艇，Home 复位。返回后保留原来的播放位置。 |
 | 放大画面 | 用原生对话框承载同一画布和时间轴，Esc 退出并将焦点归还原按钮。 |
 | 画质 | 播放、暂停、拖动时间轴和放大时均按设备像素比绘制，最低为 1.5 倍。倒影与主画布分辨率一致。WebGL 把树影、草坪和步道合成一张地表图，避免重叠面在移动时交替盖住彼此。 |
+| 公园性能 | 远处保留树冠主体，靠近时逐渐展开外围叶簇。倒影按入镜湖面裁剪，为水波预留采样边距。浏览器支持 GPU 查询时，播放过程中限制排队的帧数，暂停和跳转不等待队列。 |
 | 绘制 | 按街区跳过视野外的几何面。城市、飞鸟和飞艇共用 WebGL 上下文，切换模型时同时绑定各自的顶点和索引。WebGL 不可用时，二维画布沿用同一套模型和镜头，简化羽色、窗面光照和水面倒影。封面离开视口、浏览器标签页隐藏或全屏目录打开时暂停绘制。 |
 | 文章栏头 | 标题旁标出实际篇数，可在图文与列表视图间切换，本次会话记住选择。 |
 | 图文编排 | 图解左右交错，配合分层标题、日期、摘要和标签。窄屏改为先图后文，紧凑视图保留栏目、日期和标题。 |

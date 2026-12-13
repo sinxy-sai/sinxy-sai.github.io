@@ -1,7 +1,12 @@
 import { add, cross, scale, unit, type V } from "./airship";
 import { inscription, inscriptionRows, material as m } from "./atlas";
 
-export type Crown = { center: V; radius: number; height: number };
+export type Crown = {
+  center: V;
+  radius: number;
+  height: number;
+  detail?: boolean;
+};
 
 export type Panel = {
   corners: [V, V, V, V];

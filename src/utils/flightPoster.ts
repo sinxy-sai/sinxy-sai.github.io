@@ -4,10 +4,12 @@ import { material as m } from "@/scripts/flight/atlas";
 import type { Panel } from "@/scripts/flight/blocks";
 import { manhattan } from "@/scripts/flight/manhattan";
 import { clip, passage, sunPosition } from "@/scripts/flight/passage";
+import { visibility } from "@/scripts/flight/sectors";
 
 // Build only. Render in focal lengths so landscape and portrait screens
 // can crop the same transparent plate around the optical axis.
 const eye = passage(0, 1, false, false, 0, 0);
+const { start, end } = visibility(eye.t);
 // The opening shot looks towards the sun across the river.
 const [u, v] = sunPosition(eye)!;
 const focal = 400,
@@ -20,6 +22,8 @@ const colors = [
   0x778d99, 0x686257, 0x25384b, 0x1e5749, 0xd04b1c, 0x223346, 0x737b78,
   0x746456, 0xff601a, 0x555256, 0xd35b3d, 0xb49879,
 ];
+colors[m.ashlar] = 0x91857b;
+colors[m.arch] = 0xc2aa8c;
 
 async function render() {
   const rgba = new Uint8ClampedArray(width * height * 4);
@@ -49,7 +53,7 @@ async function render() {
         if (i < 0 || j < 0 || i + j > 1) continue;
         const dz = a[2] + i * (b[2] - a[2]) + j * (c[2] - a[2]),
           p = y * width + x;
-        if (dz <= depth[p] || dz < 1 / 738) continue;
+        if (dz <= depth[p] || dz < 1 / end) continue;
         depth[p] = dz;
         const dist = 1 / dz;
         const glare = Math.max(
@@ -75,7 +79,9 @@ async function render() {
               (eye.forward[k] +
                 (eye.right[k] * (x - width / 2)) / focal -
                 (eye.up[k] * (y - height / 2)) / focal);
-          const u = (world(0) - top[0]) / (right[0] - top[0]);
+          const u =
+            face.start +
+            (face.width * (world(0) - top[0])) / (right[0] - top[0]);
           const v = (world(1) - top[1]) / (bottom[1] - top[1]);
           const color =
             u < 0.41 && v < 7 / 13
@@ -93,7 +99,7 @@ async function render() {
         rgba[p * 4 + 1] = green * gain + fog * (108 + glare * 41) + warm * 48;
         rgba[p * 4 + 2] =
           blue * (1 - fog) * 0.58 + fog * (112 + glare * 16) + warm * 15;
-        rgba[p * 4 + 3] = Math.min(255, (255 * (738 - dist)) / 172);
+        rgba[p * 4 + 3] = Math.min(255, (255 * (end - dist)) / (end - start));
       }
   }
   for (const face of manhattan(true)) {
