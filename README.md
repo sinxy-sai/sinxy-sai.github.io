@@ -1,6 +1,14 @@
 # 源码札记
 
-[源码札记](https://sinxy-sai.github.io/)是 sinxy-sai 的个人博客。站点使用 Astro 构建，基于 [AstroPaper](https://github.com/satnaing/astro-paper)，托管在 GitHub Pages。
+[源码札记](https://sinxy-sai.github.io/) 是 sinxy-sai 的个人技术博客。从一个可复现的问题出发，读框架源码，记计算机基础。站点基于 [AstroPaper](https://github.com/satnaing/astro-paper)，使用 Astro 构建，部署在 GitHub Pages。
+
+## 首页飞行
+
+首页开场是一段 59 秒的 WebGL 实时动画。镜头从布鲁克林大桥出发，穿过时代广场，掠过中央公园，再从飞鸟眼中的城市倒影拉远，跟随体素飞艇 SX–01 飞行。
+
+- 点击「阅读文章」可直接跳到最新文章列表。
+- 点击时间轴上的编号可以跳转到对应镜头。
+- 选择「查看飞艇」后，拖动或用方向键旋转视角，按 `Home` 复位。选择「返回短片」可回到离开时的位置。
 
 ## 本地运行
 
@@ -11,7 +19,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-打开终端显示的本地地址。要预览发布产物或测试站内搜索，先运行 `pnpm build`，再运行 `pnpm preview`。构建结果和 Pagefind 搜索索引都位于 `dist/`。
+打开终端显示的本地地址。站内搜索依赖构建时生成的 Pagefind 索引，测试搜索时请先[构建并预览站点](#推送前检查)。
 
 ## 写文章
 
@@ -27,18 +35,35 @@ draft: true
 ---
 ```
 
-在元数据下方写正文。`draft: true` 不会生成公开文章页，准备发布时设为 `false`。如需手动标记编辑时间，可填写 `modDatetime`。
+在元数据下方写正文。`draft: true` 的文章在本地和线上都会隐藏，准备发布时改为 `false`。正式构建还会过滤发布日期晚于构建当天的文章。如需手动标记编辑时间，可填写 `modDatetime`。
 
 ## 项目入口
 
-| 要修改的内容                   | 位置                                                               |
-| ------------------------------ | ------------------------------------------------------------------ |
-| 站名、描述、社交链接和功能开关 | [`astro-paper.config.ts`](astro-paper.config.ts)                   |
-| 文章元数据规则                 | [`src/content.config.ts`](src/content.config.ts)                   |
-| 关于页                         | [`src/content/pages/about.md`](src/content/pages/about.md)         |
-| 路由与页面                     | [`src/pages/`](src/pages/)                                         |
-| 公用组件与样式                 | [`src/components/`](src/components/)、[`src/styles/`](src/styles/) |
-| 视觉与交互设计记录             | [`docs/visual-design.md`](docs/visual-design.md)                   |
+| 要修改的内容                   | 位置                                                                                                        |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| 站名、描述、社交链接和功能开关 | [`astro-paper.config.ts`](astro-paper.config.ts)                                                            |
+| 文章元数据规则                 | [`src/content.config.ts`](src/content.config.ts)                                                            |
+| 关于页                         | [`src/content/pages/about.md`](src/content/pages/about.md)                                                  |
+| 路由与页面                     | [`src/pages/`](src/pages/)                                                                                  |
+| 首页布局与播放控件             | [`FieldHero.astro`](src/components/home/FieldHero.astro)、[`projector.ts`](src/scripts/flight/projector.ts) |
+| 镜头时间轴与城市飞行路线       | [`cuts.ts`](src/scripts/flight/cuts.ts)、[`passage.ts`](src/scripts/flight/passage.ts)                      |
+| 场景渲染与首帧生成             | [`src/scripts/flight/`](src/scripts/flight/)、[`flightPoster.ts`](src/utils/flightPoster.ts)                |
+| 公用组件与样式                 | [`src/components/`](src/components/)、[`src/styles/`](src/styles/)                                          |
+| 视觉与交互设计记录             | [`docs/visual-design.md`](docs/visual-design.md)                                                            |
+
+## 推送前检查
+
+```sh
+pnpm test
+pnpm lint
+pnpm build
+```
+
+- `pnpm test` 运行 [`tests/`](tests/) 下的回归测试，检查镜头跳转后的光照、水面反射范围和 WebGL 缓冲区切换等逻辑。
+- `pnpm lint` 运行 ESLint。
+- `pnpm build` 依次执行 Astro 检查、静态构建和 Pagefind 索引生成。只有 `dist/` 中的产物会发布到 GitHub Pages。
+
+构建成功后，运行 `pnpm preview` 检查文章页和站内搜索。修改飞行场景后，建议连播第 23–26 秒，观察进入中央公园时画面是否流畅，再通过时间轴跳转到「飞鸟之眼」，检查倒影与光照能否衔接。
 
 ## 发布
 
