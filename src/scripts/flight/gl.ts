@@ -16,7 +16,9 @@ export function frameQueue(gl: WebGLRenderingContext) {
     "EXT_disjoint_timer_query"
   ) as TimerQuery | null;
   if (!timer) return;
-  const slots = Array.from({ length: 2 }, () => timer.createQueryEXT());
+  // Timer results can arrive a refresh after presentation. Allow the
+  // renderer to prepare one frame while two are in flight.
+  const slots = Array.from({ length: 3 }, () => timer.createQueryEXT());
   let index = 0,
     pending = 0;
   return {
@@ -58,14 +60,10 @@ export function link(
     const shader = gl.createShader(kind)!;
     gl.shaderSource(shader, src);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-      throw Error(gl.getShaderInfoLog(shader) ?? "shader");
     gl.attachShader(program, shader);
     gl.deleteShader(shader);
   }
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-    throw Error(gl.getProgramInfoLog(program) ?? "program");
   return program;
 }
 
@@ -79,6 +77,16 @@ export function quadMesh(
   indices: Uint16Array | Uint32Array | null,
   dynamic = false
 ) {
+  // Checking shader or link status at submission blocks on the driver.
+  // Wait until the mesh is ready to use the linked program instead.
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+    throw Error(gl.getProgramInfoLog(program) ?? "program");
+  let stride = 0;
+  const layout = Object.entries(fields).map(([name, n]) => {
+    const info = { i: gl.getAttribLocation(program, name), n, offset: stride };
+    stride += n * 4;
+    return info;
+  });
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(
@@ -93,12 +101,6 @@ export function quadMesh(
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
   }
-  let stride = 0;
-  const layout = Object.entries(fields).map(([name, n]) => {
-    const info = { i: gl.getAttribLocation(program, name), n, offset: stride };
-    stride += n * 4;
-    return info;
-  });
   return {
     bind() {
       gl.useProgram(program);

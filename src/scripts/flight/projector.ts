@@ -109,6 +109,9 @@ export async function project(root: HTMLElement, signal: AbortSignal) {
     const density = Math.max(1.5, window.devicePixelRatio || 1);
     const width = Math.round(w * density),
       height = Math.round(h * density);
+    // ResizeObserver also reports the initial size. Don't draw the
+    // complete first frame twice while the shutters are opening.
+    if (canvas.width === width && canvas.height === height) return;
     for (const layer of [sky, canvas, optics]) {
       if (layer.width !== width || layer.height !== height) {
         layer.width = width;
@@ -177,6 +180,12 @@ export async function project(root: HTMLElement, signal: AbortSignal) {
   const paint = (now: number) => {
     frame = 0;
     if (!canDraw()) return;
+    // Context restoration rebuilds both workers. Resume on the renderer's
+    // callback without advancing the film or capturing an empty reflection.
+    if (ship.restoring?.()) {
+      last = 0;
+      return;
+    }
     // Back pressure is for playback only. Seeks and pauses stay immediate.
     // Preserve the timestamp so the whole scene continues on one clock.
     if (
@@ -538,6 +547,8 @@ export async function project(root: HTMLElement, signal: AbortSignal) {
     expand.title = text;
     expand.focus({ preventScroll: true });
     resize();
+    // A dialog may have the same dimensions but uses a centred lens.
+    request();
   }
   expand.hidden = typeof theater.showModal !== "function";
   expand.addEventListener(

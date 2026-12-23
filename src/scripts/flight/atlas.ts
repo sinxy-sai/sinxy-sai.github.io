@@ -1,4 +1,5 @@
-import { hash } from "./airship";
+import { hash } from "./airship.ts";
+import { textureSheet } from "./texture.ts";
 
 // Mipmapped facade sheets keep window grids stable when seen end-on.
 export const material = {
@@ -81,9 +82,8 @@ export const inscription = {
   ],
 } as const;
 export function makeAtlas() {
-  const paper = document.createElement("canvas");
   const size = 512;
-  paper.width = paper.height = size * 4;
+  const paper = textureSheet(size * 4, size * 4);
   const ctx = paper.getContext("2d", { alpha: false })!;
   let seed = 831;
   const rand = () => hash(++seed);

@@ -2,8 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { passage } from "../src/scripts/flight/passage.ts";
 import { catchTime, eyeStart, streetRate } from "../src/scripts/flight/cuts.ts";
-import { pondCrops, ponds, rippleLimit } from "../src/scripts/flight/ponds.ts";
-import { ranges } from "../src/scripts/flight/sectors.ts";
+import {
+  pondCrops,
+  ponds,
+  rippleLimit,
+  riverCrops,
+} from "../src/scripts/flight/ponds.ts";
+import { bounds, frustum, ranges } from "../src/scripts/flight/sectors.ts";
 import { frameQueue } from "../src/scripts/flight/gl.ts";
 
 test("city light takes over from the river and matches the iris on a seek", () => {
@@ -83,14 +88,101 @@ test("a mirror skips foreground bins below the water and distant leaf detail", (
     first,
     count: 1,
     center: [0, z === 5 ? -10 : 1, z],
-    radius: 1,
+    half: [1, 1, 1],
   }));
-  assert.deepEqual([...ranges(bins, lens, 132)], [{ first: 1, count: 1 }]);
-  assert.deepEqual([...ranges(bins, lens)], [{ first: 1, count: 2 }]);
   assert.deepEqual(
-    [...ranges(bins, { ...lens, waterline: undefined })],
+    [...ranges(bins, frustum(lens), 132)],
+    [{ first: 1, count: 1 }]
+  );
+  assert.deepEqual([...ranges(bins, frustum(lens))], [{ first: 1, count: 2 }]);
+  assert.deepEqual(
+    [...ranges(bins, frustum({ ...lens, waterline: undefined }))],
     [{ first: 0, count: 3 }]
   );
+});
+
+test("river crops keep displaced samples on both banks and in the pools", () => {
+  const river = [
+    [-850, -6, 285],
+    [850, -6, 285],
+    [850, -6, -185],
+    [-850, -6, -185],
+  ];
+  const pool = [
+    [108.7, 20.06, 873.805],
+    [113.3, 20.06, 873.805],
+    [113.3, 20.06, 862.195],
+    [108.7, 20.06, 862.195],
+  ];
+  const water = [river, pool];
+  const samples = [...pool];
+  for (let z = -15; z <= 285; z += 10)
+    for (let x = -850; x <= 850; x += 25) samples.push([x, -6, z]);
+  for (const aspect of [0.48, 1, 1.76, 2.4]) {
+    for (const yaw of [-4, 0, 4]) {
+      for (let i = 0; i <= 31; i++) {
+        const view = passage(
+          i / 5,
+          aspect,
+          yaw !== 0,
+          aspect < 1,
+          yaw,
+          -yaw * 0.5
+        );
+        const crops = riverCrops(view, water);
+        const dx = Math.abs(view.right[1]),
+          dy = Math.abs(view.up[1]);
+        const mx = 2 * view.focal * (dx * 0.733 * 0.079 + dy * 0.5 * 0.013);
+        const my =
+          2 * view.focal * aspect * (dy * 0.733 * 0.079 + dx * 0.5 * 0.013);
+        for (const p of samples) {
+          const [x, y, z] = view.project(p);
+          if (z < 1 || x < 0 || x > 1 || y < 0 || y > 1) continue;
+          assert.ok(
+            crops.some(
+              r =>
+                r.left <= Math.max(0, x - mx) &&
+                r.right >= Math.min(1, x + mx) &&
+                r.top <= Math.max(0, y - my) &&
+                r.bottom >= Math.min(1, y + my)
+            ),
+            "missing reflected sample at " + i / 5 + "s"
+          );
+        }
+      }
+    }
+  }
+  const [crop] = riverCrops(passage(0, 1.76, false, false, 0, 0), [river]);
+  assert.ok(crop.top > 0.3);
+});
+
+test("box culling separates tall towers from the edge and retains moving traffic", () => {
+  const view = {
+    position: [0, 0, 0],
+    forward: [0, 0, 1],
+    right: [1, 0, 0],
+    up: [0, 1, 0],
+    focal: 1,
+    aspect: 1,
+    x: 0.65,
+    y: 0.5,
+    t: 0,
+  };
+  const visible = frustum(view);
+  assert.equal(visible({ center: [45, 50, 100], half: [2, 100, 2] }), false);
+  assert.equal(visible({ center: [-65, 50, 100], half: [2, 100, 2] }), true);
+  const car = {
+    corners: [
+      [50, 1, 100],
+      [52, 1, 100],
+      [52, 0, 100],
+      [50, 0, 100],
+    ],
+    velocity: 0,
+    across: true,
+  };
+  assert.equal(visible(bounds([car])), false);
+  assert.equal(visible(bounds([{ ...car, velocity: -1 }])), true);
 });
 
 test("playback polls only the oldest GPU query and can run without the extension", () => {
@@ -118,7 +210,7 @@ test("playback polls only the oldest GPU query and can run without the extension
     },
   };
   const queue = frameQueue({ getExtension: () => ext });
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 3; i++) {
     assert.ok(queue.ready());
     queue.begin();
     queue.end();
@@ -128,8 +220,8 @@ test("playback polls only the oldest GPU query and can run without the extension
   assert.ok(queue.ready());
   queue.begin();
   queue.end();
-  assert.equal(issued[2], issued[0]);
+  assert.equal(issued[3], issued[0]);
   assert.equal(queue.ready(), false);
   queue.dispose();
-  assert.deepEqual(deleted, issued.slice(0, 2));
+  assert.deepEqual(deleted, issued.slice(0, 3));
 });

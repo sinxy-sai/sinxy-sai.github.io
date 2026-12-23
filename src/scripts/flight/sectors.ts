@@ -1,10 +1,12 @@
-import { dot, type V } from "./airship.ts";
+import type { V } from "./airship.ts";
+import { material } from "./atlas.ts";
 import type { Panel } from "./blocks";
 import { catchTime, ease, riverWeight } from "./cuts.ts";
 import type { View } from "./passage";
 
 type Span = { first: number; count: number };
-type Sector = Span & { center: V; radius: number };
+type Bounds = { center: V; half: V };
+type Sector = Span & Bounds;
 export type Lens = Pick<
   View,
   "position" | "forward" | "up" | "right" | "focal" | "aspect" | "x" | "y" | "t"
@@ -24,11 +26,42 @@ export function visibility(t: number) {
   };
 }
 
-// Bucket the static vertex buffer once. Use actual corner bounds, including
-// both endpoints of moving traffic, so even the longest cables stay intact.
+// Include both endpoints of traffic. The wind moves the leaves by 9 cm
+// and the bridge flags by up to a metre. Keep that motion inside the box.
+export function bounds(faces: Panel[]): Bounds {
+  const low: V = [Infinity, Infinity, Infinity],
+    high: V = [-Infinity, -Infinity, -Infinity];
+  let margin = 0.35;
+  for (const f of faces) {
+    const move = f.across ? 0 : 2;
+    if (f.tile === material.flag && f.corners[0][1] > 90) margin = 1.35;
+    for (const corner of f.corners) {
+      for (let j = 0; j < 3; j++) {
+        const v = corner[j],
+          end = j === move ? v + f.velocity * catchTime : v;
+        low[j] = Math.min(low[j], v, end);
+        high[j] = Math.max(high[j], v, end);
+      }
+    }
+  }
+  const center: V = [0, 0, 0],
+    half: V = [0, 0, 0];
+  for (let j = 0; j < 3; j++) {
+    center[j] = (low[j] + high[j]) / 2;
+    half[j] = high[j] - center[j] + margin;
+  }
+  return { center, half };
+}
+
 export function partition(faces: Panel[], offset = 0) {
   const bins = new Map<string, Panel[]>();
+  let previous: Panel["crown"], bin: Panel[] | undefined;
   for (const f of faces) {
+    if (bin && f.crown && f.crown === previous) {
+      bin.push(f);
+      continue;
+    }
+    previous = f.crown;
     // Keep each closed crown in one bin, away from large buildings
     // whose bounds may extend hundreds of metres beyond the trees.
     const [x, y, z] = f.crown?.center ?? f.corners[0];
@@ -40,7 +73,7 @@ export function partition(faces: Panel[], offset = 0) {
         Math.floor(x / step) +
         "/" +
         Math.floor(y / 84);
-    let bin = bins.get(key);
+    bin = bins.get(key);
     if (!bin) bins.set(key, (bin = []));
     bin.push(f);
   }
@@ -52,53 +85,21 @@ export function partition(faces: Panel[], offset = 0) {
   ordered.sort((a, b) => a[0].corners[0][2] - b[0].corners[0][2]);
   for (const bin of ordered) {
     const first = panels.length + offset;
-    const low: V = [Infinity, Infinity, Infinity],
-      high: V = [-Infinity, -Infinity, -Infinity];
-    for (const f of bin) {
-      panels.push(f);
-      const move = f.across ? 0 : 2;
-      for (const corner of f.corners) {
-        for (let j = 0; j < 3; j++) {
-          const v = corner[j],
-            end = j === move ? v + f.velocity * catchTime : v;
-          low[j] = Math.min(low[j], v, end);
-          high[j] = Math.max(high[j], v, end);
-        }
-      }
-    }
-    const center: V = [
-      (low[0] + high[0]) / 2,
-      (low[1] + high[1]) / 2,
-      (low[2] + high[2]) / 2,
-    ];
-    const radius =
-      Math.hypot(
-        high[0] - center[0],
-        high[1] - center[1],
-        high[2] - center[2]
-      ) + 0.35;
-    sectors.push({ first, count: bin.length, center, radius });
+    for (const f of bin) panels.push(f);
+    sectors.push({ first, count: bin.length, ...bounds(bin) });
   }
   return { panels, sectors };
 }
 
-// The editorial layout puts the optical axis off centre. Test all four
-// side planes separately, merging surviving neighbours into one draw.
-export function* ranges(
-  sectors: Sector[],
-  lens: Lens,
-  limit = Infinity
-): Generator<Span> {
+// Test the most favourable corner against each plane. Tall buildings
+// no longer inflate a block's horizontal reach by their entire height.
+export function frustum(lens: Lens) {
   const { position, right, up, forward, focal, aspect } = lens;
   const { end } = visibility(lens.t);
   const l = lens.x / focal,
     r = (1 - lens.x) / focal,
     t = lens.y / (focal * aspect),
     b = (1 - lens.y) / (focal * aspect);
-  const nl = Math.hypot(1, l),
-    nr = Math.hypot(1, r),
-    nt = Math.hypot(1, t),
-    nb = Math.hypot(1, b);
   let near = 0.74;
   if (lens.waterline !== undefined) {
     // Even the steepest upward ray in a cropped mirror frustum has to
@@ -107,28 +108,64 @@ export function* ranges(
       forward[1] +
       Math.max(-l * right[1], r * right[1]) +
       Math.max(-b * up[1], t * up[1]);
-    if (rise <= 0) return;
-    near = Math.max(near, (lens.waterline - position[1]) / rise);
+    near =
+      rise <= 0
+        ? Infinity
+        : Math.max(near, (lens.waterline - position[1]) / rise);
   }
-  const far = Math.min(end, limit);
+  const plane = (axis: V, sign: number, slope: number, distance = 0) => {
+    const x = sign * axis[0] + slope * forward[0],
+      y = sign * axis[1] + slope * forward[1],
+      z = sign * axis[2] + slope * forward[2];
+    return {
+      x,
+      y,
+      z,
+      ax: Math.abs(x),
+      ay: Math.abs(y),
+      az: Math.abs(z),
+      distance,
+    };
+  };
+  const planes = [
+    plane(forward, 1, 0, near),
+    plane(right, 1, l),
+    plane(right, -1, r),
+    plane(up, 1, b),
+    plane(up, -1, t),
+  ];
+  return ({ center, half }: Bounds, limit = Infinity) => {
+    const x = center[0] - position[0],
+      y = center[1] - position[1],
+      z = center[2] - position[2];
+    const dx = Math.max(0, Math.abs(x) - half[0]),
+      dy = Math.max(0, Math.abs(y) - half[1]),
+      dz = Math.max(0, Math.abs(z) - half[2]);
+    if (dx * dx + dy * dy + dz * dz > Math.min(limit, end) ** 2) return false;
+    for (const p of planes) {
+      const furthest =
+        p.x * x +
+        p.y * y +
+        p.z * z +
+        p.ax * half[0] +
+        p.ay * half[1] +
+        p.az * half[2];
+      if (furthest < p.distance) return false;
+    }
+    return true;
+  };
+}
+
+// Keep neighbouring visible sectors in a single draw.
+export function* ranges(
+  sectors: Sector[],
+  visible: ReturnType<typeof frustum>,
+  limit = Infinity
+): Generator<Span> {
   let first = 0,
     count = 0;
-  const delta: V = [0, 0, 0];
   for (const s of sectors) {
-    const a = s.radius;
-    for (let j = 0; j < 3; j++) delta[j] = s.center[j] - position[j];
-    const z = dot(forward, delta);
-    if (z + a < near || z - a > far) continue;
-    if (dot(delta, delta) > (far + a) ** 2) continue;
-    const x = dot(right, delta),
-      y = dot(up, delta);
-    if (
-      x < -l * z - nl * a ||
-      x > r * z + nr * a ||
-      y < -b * z - nb * a ||
-      y > t * z + nt * a
-    )
-      continue;
+    if (!visible(s, limit)) continue;
     if (first + count !== s.first) {
       if (count) yield { first, count };
       first = s.first;

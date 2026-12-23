@@ -1,9 +1,9 @@
 import { quadMesh, link, frameQueue } from "./gl";
 import { falconFallback, type Pose } from "./falcon";
 import { falconPass } from "./falcon-pass";
-import { streets } from "./streets";
+import { streetProgram, streets } from "./streets";
 import type { StreetMesh } from "./street-mesh";
-import { cityFallback } from "./street-fallback";
+import type { Textures } from "./textures.worker";
 import type { View } from "./passage";
 import {
   add,
@@ -115,17 +115,27 @@ type Draw = (
 ) => void;
 type Engine = {
   draw: Draw;
+  restoring?: () => boolean;
   ready?: () => boolean;
   bird: (pose: Pose, lights?: HTMLCanvasElement) => void;
   dispose: () => void;
 };
 
+function programs(gl: WebGLRenderingContext) {
+  const city = streetProgram(gl);
+  const ship = link(gl, vertex, fragment);
+  gl.flush();
+  return { city, ship };
+}
+
 function graphics(
   gl: WebGLRenderingContext,
   faces: Face[],
-  prepared?: StreetMesh
+  shaders: ReturnType<typeof programs>,
+  prepared: StreetMesh,
+  textures?: Textures
 ): Engine {
-  const program = link(gl, vertex, fragment);
+  const program = shaders.ship;
   const stride = 17,
     data = new Float32Array(faces.length * 4 * stride);
   const indices = new Uint16Array(faces.length * 6);
@@ -176,9 +186,8 @@ function graphics(
     },
     indices
   );
-  const city = streets(gl, prepared);
   const queue = frameQueue(gl);
-  const bird = falconPass(gl);
+  const bird = falconPass(gl, textures?.feathers);
   const uniform = (name: string) => gl.getUniformLocation(program, name);
   const side = uniform("side"),
     up = uniform("up"),
@@ -186,6 +195,7 @@ function graphics(
     target = uniform("target"),
     motion = uniform("motion"),
     lens = uniform("lens");
+  const city = streets(gl, shaders.city, prepared, textures);
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
   gl.clearColor(0, 0, 0, 0);
@@ -295,7 +305,13 @@ export function software(
   order.sort((a, b) => a.z - b.z);
   for (const f of order) draw(f.xy, f.color, f.hot);
 }
-function raster(canvas: HTMLCanvasElement, faces: Face[]): Engine {
+async function raster(
+  canvas: HTMLCanvasElement,
+  faces: Face[],
+  signal: AbortSignal
+): Promise<Engine | undefined> {
+  const { cityFallback } = await import("./street-fallback");
+  if (signal.aborted) return;
   const ctx = canvas.getContext("2d")!;
   const city = cityFallback(ctx);
   return {
@@ -336,28 +352,72 @@ function raster(canvas: HTMLCanvasElement, faces: Face[]): Engine {
     dispose() {},
   };
 }
-// Use a short-lived worker so building the city doesn't interrupt the
-// opening. Unsupported workers and context restores use the same builder
-// directly, with exactly the same vertex format and texture resolution.
-function prepareCity(gl: WebGLRenderingContext, signal: AbortSignal) {
+// Each worker can fail independently. Unsupported workers and context
+// restores use the same builders with the original texture resolution.
+function prepare<T>(
+  signal: AbortSignal,
+  create: () => Worker,
+  input?: boolean
+) {
   if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined")
     return;
-  const indexed = !!gl.getExtension("OES_element_index_uint");
-  return new Promise<StreetMesh | undefined>(resolve => {
-    const worker = new Worker(new URL("./city.worker.ts", import.meta.url), {
-      type: "module",
-    });
-    function finish(city?: StreetMesh) {
+  return new Promise<T | undefined>(resolve => {
+    const worker = create();
+    function finish(result?: T) {
       signal.removeEventListener("abort", cancel);
       worker.terminate();
-      resolve(city);
+      resolve(result);
     }
     const cancel = () => finish();
-    worker.onmessage = (event: MessageEvent<StreetMesh>) => finish(event.data);
+    worker.onmessage = (event: MessageEvent<T>) => finish(event.data);
     worker.onerror = worker.onmessageerror = cancel;
     signal.addEventListener("abort", cancel);
-    worker.postMessage(indexed);
+    worker.postMessage(input);
   }).catch(() => undefined); // The host may disable worker scripts.
+}
+
+async function prepareCity(signal: AbortSignal, indexed: boolean) {
+  const city = await prepare<StreetMesh>(
+    signal,
+    () =>
+      new Worker(new URL("./city.worker.ts", import.meta.url), {
+        type: "module",
+      }),
+    indexed
+  );
+  if (city || signal.aborted) return city;
+  // Keep the city generator out of the main bundle on the worker path.
+  const { streetMesh } = await import("./street-mesh");
+  if (!signal.aborted) return streetMesh(indexed);
+}
+
+async function buildScene(
+  gl: WebGLRenderingContext,
+  faces: Face[],
+  signal: AbortSignal
+) {
+  const city = prepareCity(signal, !!gl.getExtension("OES_element_index_uint"));
+  const maps = prepare<Textures>(
+    signal,
+    () =>
+      new Worker(new URL("./textures.worker.ts", import.meta.url), {
+        type: "module",
+      })
+  );
+  const shaders = programs(gl);
+  const [prepared, textures] = await Promise.all([city, maps]);
+  if (signal.aborted || !prepared) {
+    gl.deleteProgram(shaders.city);
+    gl.deleteProgram(shaders.ship);
+    if (textures)
+      for (const map of Object.values(textures))
+        if ("close" in map) map.close();
+    if (prepared)
+      for (const map of [prepared.floor, prepared.lighting])
+        if ("close" in map) map.close();
+    return;
+  }
+  return graphics(gl, faces, shaders, prepared, textures);
 }
 
 export async function renderer(
@@ -365,39 +425,45 @@ export async function renderer(
   signal: AbortSignal,
   request: () => void
 ): Promise<Engine | undefined> {
-  const faces = makeAirship();
   const gl = canvas.getContext("webgl", {
     alpha: true,
     antialias: true,
     powerPreference: "high-performance",
   });
-  if (!gl) return raster(canvas, faces);
-  const prepared = await prepareCity(gl, signal);
-  if (signal.aborted) return;
-  let engine: Engine;
+  const faces = makeAirship();
+  if (!gl) return raster(canvas, faces, signal);
+  let engine: Engine | undefined;
   try {
-    engine = graphics(gl, faces, prepared);
+    engine = await buildScene(gl, faces, signal);
+    if (!engine) return;
   } catch {
+    if (signal.aborted) return;
     // A canvas bound to WebGL cannot subsequently provide a 2D context.
     const replacement = canvas.cloneNode(false) as HTMLCanvasElement;
     canvas.replaceWith(replacement);
-    return raster(replacement, faces);
+    return raster(replacement, faces, signal);
   }
-  canvas.addEventListener("webglcontextlost", event => event.preventDefault(), {
-    signal,
-  });
+  canvas.addEventListener(
+    "webglcontextlost",
+    event => {
+      event.preventDefault();
+      engine = undefined;
+    },
+    { signal }
+  );
   canvas.addEventListener(
     "webglcontextrestored",
-    () => {
-      engine = graphics(gl, faces);
-      request();
+    async () => {
+      engine = await buildScene(gl, faces, signal);
+      if (engine) request();
     },
     { signal }
   );
   return {
-    ready: () => engine.ready?.() ?? true,
-    draw: (shot, angle, view, day) => engine.draw(shot, angle, view, day),
-    bird: (pose, lights) => engine.bird(pose, lights),
-    dispose: () => engine.dispose(),
+    restoring: () => !engine,
+    ready: () => engine?.ready?.() ?? true,
+    draw: (shot, angle, view, day) => engine?.draw(shot, angle, view, day),
+    bird: (pose, lights) => engine?.bird(pose, lights),
+    dispose: () => engine?.dispose(),
   };
 }

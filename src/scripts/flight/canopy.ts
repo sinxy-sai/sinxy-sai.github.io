@@ -1,5 +1,6 @@
 import { hash, type V } from "./airship";
 import type { Crown, Panel } from "./blocks";
+import { textureSheet } from "./texture";
 
 // Store the canopy's upper envelope on a metre grid. The camera passes
 // below the treetops and reverses direction at the lake, so store both
@@ -60,9 +61,8 @@ export function canopyLight(faces: Panel[]) {
 // midrib, green the shade of the spray, blue its tint. Repeating the same
 // sprig on the far boundary keeps filtering continuous across each seam.
 export function foliageMap() {
-  const sheet = document.createElement("canvas");
   const size = 1024;
-  sheet.width = sheet.height = size;
+  const sheet = textureSheet(size, size);
   const c = sheet.getContext("2d")!;
   c.fillStyle = "#192f66";
   c.fillRect(0, 0, size, size);

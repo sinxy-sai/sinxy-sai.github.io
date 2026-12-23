@@ -1,16 +1,7 @@
 import { hash } from "./airship";
 import type { Panel } from "./blocks";
 import { panel as p } from "./district";
-
-// The same texture painters run in the scene worker and the local fallback.
-export function textureSheet(width: number, height: number) {
-  if (typeof document === "undefined")
-    return new OffscreenCanvas(width, height);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  return canvas;
-}
+import { textureSheet } from "./texture";
 
 const bounds = { left: -96, south: -80, width: 320, depth: 1024 };
 
@@ -71,9 +62,8 @@ export function streetLight(faces: Panel[]) {
 // Repeatable, mipmapped grain. The three channels hold individual flecks,
 // overlapping leaflets and a low frequency field for stains and clusters.
 export function surfaceGrain() {
-  const sheet = document.createElement("canvas");
   const size = 512;
-  sheet.width = sheet.height = size;
+  const sheet = textureSheet(size, size);
   const c = sheet.getContext("2d")!;
   c.fillStyle = "#808080";
   c.fillRect(0, 0, size, size);

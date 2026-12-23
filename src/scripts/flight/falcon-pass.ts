@@ -157,7 +157,10 @@ function shipLights(gl: WebGLRenderingContext) {
 
 // The bird is much closer to the lens than either landscape. Give it its
 // own depth range but retain the colour image behind the pupil and wings.
-export function falconPass(gl: WebGLRenderingContext) {
+export function falconPass(
+  gl: WebGLRenderingContext,
+  feathers?: ImageBitmap | HTMLCanvasElement
+) {
   const background = shipLights(gl);
   const program = link(gl, vertex, fragment);
   const model = falconMesh();
@@ -173,8 +176,9 @@ export function falconPass(gl: WebGLRenderingContext) {
     gl.RGBA,
     gl.RGBA,
     gl.UNSIGNED_BYTE,
-    plumage()
+    feathers ?? plumage()
   );
+  if (feathers && "close" in feathers) feathers.close();
   gl.generateMipmap(gl.TEXTURE_2D);
   for (const axis of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
     gl.texParameteri(gl.TEXTURE_2D, axis, gl.CLAMP_TO_EDGE);

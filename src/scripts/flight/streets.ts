@@ -1,8 +1,8 @@
-import { sprayRange, streetMesh, type StreetMesh } from "./street-mesh";
+import type { StreetMesh } from "./street-mesh";
 import { inscription, inscriptionRows, makeAtlas, material } from "./atlas";
 import { surfaces, surfaceGrain } from "./surfaces";
 import { foliageMap } from "./canopy";
-import { pondCrops, water } from "./ponds";
+import { pondCrops, riverCrops, water } from "./ponds";
 import { cityLight } from "./city-light";
 import { madisonLight } from "./madison-light";
 import { riverLevel } from "./bridge";
@@ -11,11 +11,23 @@ import { link, quadMesh } from "./gl";
 import { windows } from "./facades";
 import { districtAtlas, finish, panel } from "./district";
 import { retailAtlas, sign } from "./retail";
-import { farPlane, ranges, visibility, type Lens } from "./sectors";
+import {
+  farPlane,
+  frustum as inFrustum,
+  ranges,
+  visibility,
+  type Lens,
+} from "./sectors";
 import { waterMirror } from "./reflection";
 import { sunDirection, type View } from "./passage";
 import { flagMotion, riverLight } from "./river-light";
 import { riverEnd } from "./cuts";
+import type { Textures } from "./textures.worker";
+import { depthPass } from "./occlusion";
+
+// Beyond this range the vertex shader has folded every sprig into its
+// parent crown. The CPU can skip the whole bin, including while seeking.
+const sprayRange = 132;
 
 const vertex = `
 attribute vec3 point, normal;
@@ -449,9 +461,7 @@ void main(){
   gl_FragColor=vec4(shade*alpha,alpha);
 }`;
 
-// Generate the static street geometry once. Only time, daylight and the
-// optical basis change per frame; traffic moves in the vertex shader.
-export function streets(gl: WebGLRenderingContext, prepared?: StreetMesh) {
+export function streetProgram(gl: WebGLRenderingContext) {
   const derivatives = gl.getExtension("OES_standard_derivatives");
   const prefix =
     [
@@ -468,13 +478,25 @@ export function streets(gl: WebGLRenderingContext, prepared?: StreetMesh) {
     ]
       .filter(Boolean)
       .join("\n") + "\n";
-  const program = link(gl, vertex, prefix + fragment);
+  return link(gl, vertex, prefix + fragment);
+}
+
+// Generate the static street geometry once. Only time, daylight and the
+// optical basis change per frame; traffic moves in the vertex shader.
+export function streets(
+  gl: WebGLRenderingContext,
+  program: WebGLProgram,
+  prepared: StreetMesh,
+  maps?: Textures
+) {
   const {
     data,
     layout,
     indices,
     opaque,
+    walls,
     sectors,
+    riverSurfaces,
     groves,
     sprays,
     contactCount,
@@ -483,10 +505,15 @@ export function streets(gl: WebGLRenderingContext, prepared?: StreetMesh) {
     glass,
     floor: ground,
     lighting: lights,
-  } = prepared ?? streetMesh(!!gl.getExtension("OES_element_index_uint"));
+  } = prepared;
+  const depth = depthPass(gl, walls);
+  const anisotropy = gl.getExtension("EXT_texture_filter_anisotropic");
+  const maximum = anisotropy
+    ? gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)
+    : 1;
   const mesh = quadMesh(gl, program, data, layout, indices);
   function upload(
-    source: HTMLCanvasElement | ImageBitmap,
+    source: HTMLCanvasElement | OffscreenCanvas | ImageBitmap,
     maxAnisotropy = Infinity
   ) {
     const texture = gl.createTexture();
@@ -499,26 +526,22 @@ export function streets(gl: WebGLRenderingContext, prepared?: StreetMesh) {
       gl.LINEAR_MIPMAP_LINEAR
     );
     gl.generateMipmap(gl.TEXTURE_2D);
-    const anisotropy = gl.getExtension("EXT_texture_filter_anisotropic");
     if (anisotropy)
       gl.texParameterf(
         gl.TEXTURE_2D,
         anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,
-        Math.min(
-          maxAnisotropy,
-          gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)
-        )
+        Math.min(maxAnisotropy, maximum)
       );
 
     return texture;
   }
   const mirrorPass = waterMirror(gl);
-  const texture = upload(makeAtlas()),
-    art = upload(districtAtlas()),
-    shopSigns = upload(retailAtlas()),
+  const texture = upload(maps?.tiles ?? makeAtlas()),
+    art = upload(maps?.district ?? districtAtlas()),
+    shopSigns = upload(maps?.retail ?? retailAtlas()),
     floor = upload(ground),
-    grain = upload(surfaceGrain()),
-    foliage = upload(foliageMap(), 2),
+    grain = upload(maps?.grain ?? surfaceGrain()),
+    foliage = upload(maps?.foliage ?? foliageMap(), 2),
     lighting = upload(lights);
   const uniform = (key: string) => gl.getUniformLocation(program, key);
   const eye = uniform("camera"),
@@ -541,20 +564,25 @@ export function streets(gl: WebGLRenderingContext, prepared?: StreetMesh) {
     waterUnit = uniform("reflected"),
     floorUnit = uniform("ground"),
     artUnit = uniform("district");
-  function project(lens: Lens) {
+  function project(lens: Lens, view: View) {
+    if (depth) {
+      depth.draw(lens, view);
+      mesh.bind();
+    }
+    const visible = inFrustum(lens);
     gl.uniform3fv(eye, lens.position);
     gl.uniform3fv(right, lens.right);
     gl.uniform3fv(up, lens.up);
     gl.uniform3fv(forward, lens.forward);
-    for (const { first, count } of ranges(sectors, lens))
+    for (const { first, count } of ranges(sectors, visible))
       mesh.draw(first, count);
     // Closed crowns face clockwise in this projection. The water camera
     // reverses winding. Reject the hidden side before sampling leaf maps.
     gl.enable(gl.CULL_FACE);
     gl.cullFace(lens.waterline !== undefined ? gl.BACK : gl.FRONT);
-    for (const { first, count } of ranges(groves, lens))
+    for (const { first, count } of ranges(groves, visible))
       mesh.draw(first, count);
-    for (const { first, count } of ranges(sprays, lens, sprayRange))
+    for (const { first, count } of ranges(sprays, visible, sprayRange))
       mesh.draw(first, count);
     gl.cullFace(gl.BACK);
     gl.disable(gl.CULL_FACE);
@@ -565,10 +593,13 @@ export function streets(gl: WebGLRenderingContext, prepared?: StreetMesh) {
     if (glass.length) {
       const [x, y, z] = lens.position,
         [u, v, w] = lens.forward;
-      for (const pane of glass)
-        pane.depth = u * (pane.x - x) + v * (pane.y - y) + w * (pane.z - z);
-      glass.sort((a, b) => b.depth - a.depth);
-      for (const pane of glass) if (pane.depth > -22) mesh.draw(pane.first, 1);
+      const panes = glass.filter(pane => visible(pane));
+      for (const pane of panes) {
+        const c = pane.center;
+        pane.depth = u * (c[0] - x) + v * (c[1] - y) + w * (c[2] - z);
+      }
+      panes.sort((a, b) => b.depth - a.depth);
+      for (const pane of panes) if (pane.depth > -22) mesh.draw(pane.first, 1);
     }
     gl.depthMask(true);
   }
@@ -614,24 +645,28 @@ export function streets(gl: WebGLRenderingContext, prepared?: StreetMesh) {
       // The reflection pass must never sample its own colour attachment.
       gl.uniform1i(waterUnit, 0);
       const river = view.t < riverEnd;
-      const crops =
-        view.t > 19.5 && view.t < 24.85 ? pondCrops(view) : undefined;
-      const reflect = (river || !!crops?.length) && mirrorPass.ready;
+      const crops = river
+        ? riverCrops(view, riverSurfaces)
+        : view.t > 19.5 && view.t < 24.85
+          ? pondCrops(view)
+          : [];
+      const reflect = crops.length > 0 && mirrorPass.ready;
       if (reflect) {
         gl.uniform1f(mirror, -1);
         const level = river ? riverLevel : water;
         gl.uniform1f(clipHeight, level + 0.015);
-        mirrorPass.draw(view, level, project, crops);
+        mirrorPass.draw(view, level, lens => project(lens, view), crops);
         gl.uniform1i(waterUnit, 2);
         gl.uniform2f(screen, gl.drawingBufferWidth, gl.drawingBufferHeight);
       }
       gl.uniform1f(mirror, reflect ? 1 : 0);
-      project(view);
+      project(view, view);
       gl.disable(gl.BLEND);
       gl.enable(gl.CULL_FACE);
     },
     dispose() {
       mirrorPass.dispose();
+      depth?.dispose();
       gl.deleteTexture(grain);
       gl.deleteTexture(foliage);
       gl.deleteTexture(lighting);

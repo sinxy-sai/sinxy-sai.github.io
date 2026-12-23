@@ -1,4 +1,5 @@
-import { hash } from "./airship";
+import { hash } from "./airship.ts";
+import { textureSheet } from "./texture.ts";
 
 // Second material sheet. The large faces below are original billboard
 // designs. They stay mipmapped while ticker motion is done by the GPU.
@@ -59,8 +60,7 @@ export const finish = {
 };
 
 export function districtAtlas() {
-  const paper = document.createElement("canvas");
-  paper.width = paper.height = 2048;
+  const paper = textureSheet(2048, 2048);
   const c = paper.getContext("2d")!;
   const ink = "#091225",
     white = "#fffcdf",

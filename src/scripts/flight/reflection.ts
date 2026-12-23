@@ -77,37 +77,35 @@ export function waterMirror(gl: WebGLRenderingContext) {
       lens: Lens,
       level: number,
       render: (camera: Lens) => void,
-      crops?: Crop[]
+      crops: Crop[]
     ) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, target);
       gl.viewport(0, 0, w, h);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const reflected = mirrored(lens, level);
-      if (crops) {
-        // Keep the actual projection and sample density identical. Only the
-        // CPU frustum and the rasterizer's scissor narrow to the water.
-        gl.enable(gl.SCISSOR_TEST);
-        for (const { left, top, right, bottom } of crops) {
-          const x = Math.floor(left * w),
-            y = Math.floor((1 - bottom) * h);
-          gl.scissor(
-            x,
-            y,
-            Math.ceil(right * w) - x,
-            Math.ceil((1 - top) * h) - y
-          );
-          const width = right - left,
-            height = bottom - top;
-          render({
-            ...reflected,
-            x: (lens.x - left) / width,
-            y: (lens.y - top) / height,
-            focal: lens.focal / width,
-            aspect: (lens.aspect * width) / height,
-          });
-        }
-        gl.disable(gl.SCISSOR_TEST);
-      } else render(reflected);
+      // Keep the actual projection and sample density identical. Only the
+      // CPU frustum and the rasterizer's scissor narrow to the water.
+      gl.enable(gl.SCISSOR_TEST);
+      for (const { left, top, right, bottom } of crops) {
+        const x = Math.floor(left * w),
+          y = Math.floor((1 - bottom) * h);
+        gl.scissor(
+          x,
+          y,
+          Math.ceil(right * w) - x,
+          Math.ceil((1 - top) * h) - y
+        );
+        const width = right - left,
+          height = bottom - top;
+        render({
+          ...reflected,
+          x: (lens.x - left) / width,
+          y: (lens.y - top) / height,
+          focal: lens.focal / width,
+          aspect: (lens.aspect * width) / height,
+        });
+      }
+      gl.disable(gl.SCISSOR_TEST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.activeTexture(gl.TEXTURE2);

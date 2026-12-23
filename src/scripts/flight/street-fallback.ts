@@ -2,7 +2,7 @@ import type { V } from "./airship";
 import { makeAtlas, material } from "./atlas";
 import { districtAtlas, finish, panel } from "./district";
 import { retailAtlas, sign } from "./retail";
-import { partition, ranges, visibility } from "./sectors";
+import { frustum, partition, ranges, visibility } from "./sectors";
 import { ease } from "./cuts";
 import type { Panel } from "./blocks";
 import { manhattan } from "./manhattan";
@@ -19,7 +19,7 @@ export function cityFallback(ctx: CanvasRenderingContext2D) {
     const { width: w, height: h } = ctx.canvas;
     const { start: fade, end } = visibility(view.t);
     const visible: { pts: V[]; z: number; face: Panel }[] = [];
-    for (const { first, count } of ranges(sectors, view))
+    for (const { first, count } of ranges(sectors, frustum(view)))
       for (let i = first; i < first + count; i++) {
         const f = panels[i];
         const dx = f.across ? f.velocity * view.t : 0;

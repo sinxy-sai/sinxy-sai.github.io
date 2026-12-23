@@ -1,37 +1,62 @@
-import { add, cross, scale, unit, type V } from "./airship";
+import { cross, unit, type V } from "./airship";
 import type { Panel } from "./blocks";
 import { panel } from "./district";
 import { material } from "./atlas";
 import { manhattan } from "./manhattan";
 import { floorDetail, parkFloor } from "./park-floor";
-import { partition } from "./sectors";
+import { bounds, partition } from "./sectors";
 import { streetLight } from "./surfaces";
 import { canopyLight } from "./canopy";
+import { source } from "./texture";
+import { occluders } from "./occlusion";
 
-// Beyond this range the vertex shader has folded every sprig into its
-// parent crown. The CPU can skip the whole bin, including while seeking.
-export const sprayRange = 132;
+const order = [0, 1, 2, 0, 2, 3];
+const quad = [0, 1, 2, 3];
+
+// A lobe's rings are contiguous within a sector. Resolve their shared
+// indices once, keeping only the current lobe's points in the lookup.
+function indexPanels(faces: Panel[]) {
+  const indices = new Uint32Array(faces.length * 6);
+  const shared = new Map<V, number>();
+  const local = [0, 0, 0, 0];
+  let previous: Panel["crown"];
+  let count = 0,
+    j = 0;
+  for (const f of faces) {
+    if (!f.crown) {
+      for (const i of order) indices[j++] = count + i;
+      count += 4;
+      continue;
+    }
+    if (previous !== f.crown) {
+      shared.clear();
+      previous = f.crown;
+    }
+    for (const i of quad) {
+      const p = f.corners[i];
+      let id = shared.get(p);
+      if (id === undefined) {
+        id = count++;
+        shared.set(p, id);
+      }
+      local[i] = id;
+    }
+    for (const i of order) indices[j++] = local[i];
+  }
+  return { count, indices };
+}
 
 // Panels stay in sector order. The six indices of each panel are contiguous,
 // including the transparent tail, so both cameras use the same draw ranges.
 // All lobes sample leaves in world space and can share their ring vertices.
 function vertices(faces: Panel[], elements: boolean) {
-  const order = [0, 1, 2, 0, 2, 3];
   const layout = { point: 3, tex: 4, skin: 4, travel: 2, normal: 3 };
   const stride = Object.values(layout).reduce((sum, n) => sum + n, 0);
-  const shared = new Map<V, number>();
   const light = canopyLight(faces);
-  let count = 0;
-  if (elements) {
-    for (const f of faces) {
-      if (!f.crown) count += 4;
-      else for (const pt of f.corners) shared.set(pt, -1);
-    }
-    count += shared.size;
-  } else count = faces.length * 6;
+  const { count, indices } = elements
+    ? indexPanels(faces)
+    : { count: faces.length * 6, indices: null };
   const data = new Float32Array(count * stride);
-  const indices = elements ? new Uint32Array(faces.length * 6) : null;
-  const local = [0, 0, 0, 0];
   let k = 0,
     j = 0;
   for (const f of faces) {
@@ -39,23 +64,20 @@ function vertices(faces: Panel[], elements: boolean) {
     const [a, b, c, d] = f.corners;
     const normal = crown
       ? null
-      : unit(cross(add(c, scale(a, -1)), add(d, scale(b, -1))));
+      : unit(
+          cross(
+            [c[0] - a[0], c[1] - a[1], c[2] - a[2]],
+            [d[0] - b[0], d[1] - b[1], d[2] - b[2]]
+          )
+        );
     const dx = b[0] - a[0],
       dz = b[2] - a[2],
-      run = Math.hypot(dx, dz) || 1;
-    for (const i of indices ? [0, 1, 2, 3] : order) {
+      run = crown ? 1 : Math.hypot(dx, dz) || 1;
+    for (const i of indices ? quad : order) {
+      // The fourth corner first occurs at index 5 in the triangle pair.
+      if (indices && crown && indices[j + (i === 3 ? 5 : i)] * stride < k)
+        continue;
       const point = f.corners[i];
-      if (indices) {
-        if (crown) {
-          const id = shared.get(point)!;
-          if (id >= 0) {
-            local[i] = id;
-            continue;
-          }
-          shared.set(point, k / stride);
-        }
-        local[i] = k / stride;
-      }
       data[k++] = point[0];
       data[k++] = point[1];
       data[k++] = point[2];
@@ -107,13 +129,9 @@ function vertices(faces: Panel[], elements: boolean) {
       data[k++] = n[1];
       data[k++] = n[2];
     }
-    if (indices) for (const i of order) indices[j++] = local[i];
+    j += 6;
   }
   return { data, layout, indices };
-}
-
-function source(map: HTMLCanvasElement | OffscreenCanvas) {
-  return "transferToImageBitmap" in map ? map.transferToImageBitmap() : map;
 }
 
 // Keep the emitters on the actual luminaires. A headlight travels with
@@ -171,6 +189,7 @@ export function streetMesh(elements: boolean) {
         f.tile !== panel.contact
     )
   );
+  const walls = occluders(faces);
   // Solid walls and the ground write depth before the perforated leaves.
   // Keep the underlying canopy at every distance and in both cameras.
   function foliage(detail: boolean) {
@@ -191,15 +210,17 @@ export function streetMesh(elements: boolean) {
   const solidCount = faces.length;
   const panes = city.filter(f => f.tile === panel.glass);
   faces.push(...panes);
-  const glass = panes.map(({ corners: [a, , c] }, i) => ({
+  const glass = panes.map((pane, i) => ({
     first: solidCount + i,
-    x: (a[0] + c[0]) * 0.5,
-    y: (a[1] + c[1]) * 0.5,
-    z: (a[2] + c[2]) * 0.5,
+    ...bounds([pane]),
     depth: 0,
   }));
   return {
     ...vertices(faces, elements),
+    walls,
+    riverSurfaces: city
+      .filter(f => f.tile === material.river)
+      .map(f => f.corners),
     sectors,
     groves,
     sprays,

@@ -1,11 +1,10 @@
 import { hash } from "./airship";
+import { textureSheet } from "./texture";
 
 // Unwrap each side of the body from the spine to the breastbone. Draw
 // forward over the previous row, so the tips overlap towards the tail.
 export function plumage() {
-  const map = document.createElement("canvas");
-  map.width = 2048;
-  map.height = 1024;
+  const map = textureSheet(2048, 1024);
   const c = map.getContext("2d")!;
   let seed = 830;
   const rand = () => hash(++seed);

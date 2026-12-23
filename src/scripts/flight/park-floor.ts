@@ -1,6 +1,6 @@
 import type { Panel } from "./blocks";
 import { panel } from "./district";
-import { textureSheet } from "./surfaces";
+import { textureSheet } from "./texture";
 
 export const parkBounds = { x: 108, z: 1305, width: 448, depth: 742 };
 export const floorDetail = (face: Panel) =>

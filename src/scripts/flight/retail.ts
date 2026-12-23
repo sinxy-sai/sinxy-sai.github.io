@@ -1,3 +1,5 @@
+import { textureSheet } from "./texture.ts";
+
 // The shop fascias, perpendicular light boxes and landmark signs share a
 // mipmapped sheet. Paint them in their final aspect before packing the cells.
 export const sign = {
@@ -35,9 +37,7 @@ export const sign = {
   tickets: 101,
 };
 export function retailAtlas() {
-  const sheet = document.createElement("canvas");
-  sheet.width = 2048;
-  sheet.height = 2048;
+  const sheet = textureSheet(2048, 2048);
   const c = sheet.getContext("2d")!;
   const white = "#fffdf4",
     red = "#e10619",
