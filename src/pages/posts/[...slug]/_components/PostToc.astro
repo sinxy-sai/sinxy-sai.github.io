@@ -1,20 +1,24 @@
 ---
-import type { MarkdownHeading } from "astro";
 import IconArrowNarrowUp from "@/assets/icons/IconArrowNarrowUp.svg";
+import IconListTree from "@/assets/icons/IconListTree.svg";
 import { useTranslations } from "@/i18n";
-import { buildTocTree, hasToc } from "@/utils/buildTocTree";
+import type { TocItem } from "@/utils/buildTocTree";
 import TocList from "./TocList.astro";
 
-type Props = { headings: MarkdownHeading[] };
+type Props = {
+  items: TocItem[];
+  lab: boolean;
+  placement: "header" | "side";
+  title?: string;
+};
 
-const { headings } = Astro.props;
+const { items, lab, placement, title } = Astro.props;
 const t = useTranslations(Astro.currentLocale);
 const label = t.post.tableOfContents;
-const items = buildTocTree(headings);
 ---
 
 {
-  hasToc(headings) && (
+  placement === "side" && items.length > 0 && (
     <aside class="toc-side" data-pagefind-ignore>
       <a href="#article" class="toc-skip">
         {t.a11y.skipTableOfContents}
@@ -23,7 +27,7 @@ const items = buildTocTree(headings);
         <h2 id="toc-side-label" class="toc-label">
           {label}
         </h2>
-        <TocList items={items} />
+        <TocList {items} {lab} />
         <a href="#site-top" class="toc-back-to-top" data-astro-reload>
           <IconArrowNarrowUp class="size-4" aria-hidden="true" />
           {t.post.backToTop}
@@ -34,16 +38,37 @@ const items = buildTocTree(headings);
 }
 
 {
-  hasToc(headings) && (
-    <details class="toc-disclosure" data-pagefind-ignore>
-      <summary>
-        {label}
-        <span aria-hidden="true">{items.length}</span>
-      </summary>
-      <nav aria-label={label} data-toc-nav>
-        <TocList items={items} />
-      </nav>
-    </details>
+  placement === "header" && (
+    <div class="toc-bar" data-pagefind-ignore>
+      <a
+        class="toc-title"
+        href="#site-top"
+        data-astro-reload
+        title={t.post.backToTop}
+      >
+        <span>{title}</span>
+        <IconArrowNarrowUp class="size-4" aria-hidden="true" />
+      </a>
+      {items.length > 0 && (
+        <details class="toc-disclosure">
+          <summary>
+            <IconListTree class="size-5" aria-hidden="true" />
+            <span class="toc-name">{label}</span>
+            <span class="toc-current" />
+            <span class="toc-count" aria-hidden="true">
+              {String(items.length).padStart(2, "0")}
+            </span>
+          </summary>
+          <nav aria-label={label} data-toc-nav>
+            <TocList {items} {lab} />
+            <a href="#site-top" class="toc-back-to-top" data-astro-reload>
+              <IconArrowNarrowUp class="size-4" aria-hidden="true" />
+              {t.post.backToTop}
+            </a>
+          </nav>
+        </details>
+      )}
+    </div>
   )
 }
 
@@ -54,43 +79,54 @@ const items = buildTocTree(headings);
     cleanup?.();
     cleanup = undefined;
 
-    const links = Array.from(
-      document.querySelectorAll<HTMLAnchorElement>(
-        "[data-toc-nav] a[href^='#']"
-      )
-    );
-    if (!links.length) return;
-
-    const headings = [
-      ...new Set(links.map(link => decodeURIComponent(link.hash.slice(1)))),
-    ]
+    const header = document.querySelector<HTMLElement>(".site-header-reading");
+    const title = document.querySelector<HTMLElement>(".post-title");
+    if (!header || !title) return;
+    const bar = header.querySelector<HTMLElement>(".toc-bar")!;
+    const disclosure = bar.querySelector("details");
+    const currentLabel = bar.querySelector<HTMLElement>(".toc-current");
+    const links = [
+      ...document.querySelectorAll<HTMLAnchorElement>(
+        "[data-toc-nav] [data-section]"
+      ),
+    ];
+    const idOf = (link: HTMLAnchorElement) =>
+      decodeURIComponent(link.hash.slice(1));
+    const headings = [...new Set(links.map(idOf))]
       .map(id => document.getElementById(id))
       .filter(heading => heading !== null);
+    const controller = new AbortController();
+    const { signal } = controller;
 
     let activeId: string | null = null;
     let frame = 0;
 
-    // The active section is the last heading that has scrolled above this line.
-    const READING_LINE = 96;
-
-    function update() {
+    const update = () => {
       frame = 0;
       const root = document.documentElement;
       const atBottom = root.scrollTop + innerHeight >= root.scrollHeight - 2;
+      const height = header.offsetHeight;
+      const pastTitle = title.getBoundingClientRect().bottom <= height;
 
       let current: HTMLElement | null = null;
+      // Include the scroll margin just below the sticky header.
       for (const heading of headings) {
-        if (heading.getBoundingClientRect().top > READING_LINE) break;
+        if (heading.getBoundingClientRect().top > height * 1.5) break;
         current = heading;
       }
       if (atBottom) current = headings[headings.length - 1] ?? current;
 
+      bar.toggleAttribute("data-past-title", pastTitle);
       const id = current?.id ?? null;
       if (id === activeId) return;
       activeId = id;
 
+      if (currentLabel) {
+        currentLabel.textContent =
+          links.find(link => idOf(link) === id)?.textContent.trim() ?? "";
+      }
       for (const link of links) {
-        const isActive = decodeURIComponent(link.hash.slice(1)) === id;
+        const isActive = idOf(link) === id;
         if (isActive) link.setAttribute("aria-current", "true");
         else link.removeAttribute("aria-current");
 
@@ -104,19 +140,45 @@ const items = buildTocTree(headings);
           list.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
         }
       }
-    }
+    };
 
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
 
-    addEventListener("scroll", schedule, { passive: true });
-    addEventListener("resize", schedule);
+    if (disclosure) {
+      const closeOutside = (event: Event) => {
+        if (
+          disclosure.open &&
+          event.target instanceof Node &&
+          !disclosure.contains(event.target)
+        )
+          disclosure.open = false;
+      };
+      document.addEventListener("click", closeOutside, { signal });
+      document.addEventListener("focusin", closeOutside, { signal });
+      disclosure.addEventListener("click", event => {
+        if (event.target instanceof Element && event.target.closest("a"))
+          disclosure.open = false;
+      });
+      disclosure.addEventListener("keydown", event => {
+        if (event.key !== "Escape" || !disclosure.open) return;
+        disclosure.open = false;
+        disclosure.querySelector("summary")?.focus();
+      });
+      disclosure.addEventListener("toggle", () => {
+        if (!disclosure.open) return;
+        const nav = disclosure.querySelector("nav")!;
+        const active = nav.querySelector<HTMLElement>('[aria-current="true"]');
+        nav.scrollTop = active ? active.offsetTop - nav.clientHeight / 2 : 0;
+      });
+    }
+    addEventListener("scroll", schedule, { passive: true, signal });
+    addEventListener("resize", schedule, { signal });
     update();
 
     cleanup = () => {
-      removeEventListener("scroll", schedule);
-      removeEventListener("resize", schedule);
+      controller.abort();
       cancelAnimationFrame(frame);
     };
   }
@@ -130,32 +192,39 @@ const items = buildTocTree(headings);
     position: relative;
   }
 
-  /* Shared outline for the side rail and the in-flow disclosure. */
-  :is(.toc-side, .toc-disclosure) ol {
+  /* Shared outline for the side rail and header menu. */
+  [data-toc-nav] ol {
     list-style: none;
     margin: 0;
-    padding-inline-start: 1rem;
+    padding: 0;
   }
-  :is(.toc-side, .toc-disclosure) ol ol {
-    color: color-mix(in oklab, var(--color-foreground) 80%, transparent);
+  [data-toc-nav] ol ol {
+    padding-inline-start: 1.9rem;
   }
-  :is(.toc-side, .toc-disclosure) li {
-    margin-block: 0.375rem;
-  }
-  :is(.toc-side, .toc-disclosure) nav a:not(.toc-back-to-top) {
-    display: inline-block;
-    padding: 0.26rem 0.35rem;
-    border-radius: 0.25rem;
+  [data-toc-nav] a {
+    display: flex;
+    align-items: baseline;
+    gap: 0.68rem;
+    padding: 0.52rem 0.62rem;
     color: var(--muted-foreground);
     overflow-wrap: anywhere;
-    transition: color 0.2s ease;
+    outline-offset: -2px;
   }
-  [data-toc-nav] a:hover,
+  [data-toc-nav] > ol > li > a::before {
+    content: counter(list-item, decimal-leading-zero);
+    font: 0.74rem var(--mono);
+  }
+  [data-toc-nav] > ol > .toc-lab > a::before {
+    content: "＋";
+    color: var(--accent);
+  }
+  [data-toc-nav] a:is(:hover, :focus-visible),
   [data-toc-nav] a[aria-current="true"] {
-    color: var(--color-accent);
+    color: var(--accent);
   }
   [data-toc-nav] a[aria-current="true"] {
     background: var(--surface-raised);
+    box-shadow: inset 2px 0 var(--signal);
   }
   .toc-label {
     flex-shrink: 0;
@@ -197,33 +266,47 @@ const items = buildTocTree(headings);
   }
   .toc-side > nav {
     position: sticky;
-    top: 2rem;
-    max-height: calc(100dvh - 4rem);
+    top: calc(var(--masthead) + 1.5rem);
+    max-height: calc(100dvh - var(--masthead) - 3rem);
     font-size: 0.875rem;
     line-height: 1.4;
     border-inline-start: 1px solid var(--border);
     padding-inline-start: 0.75rem;
   }
 
-  .toc-side > nav > ol {
-    padding-inline-start: 0;
+  .toc-bar {
+    min-width: 0;
   }
-
-  .toc-disclosure {
-    margin-block: 0 1.5rem;
-    border: 1px solid var(--border);
-    border-radius: 0.25rem;
-    background: var(--surface);
+  .toc-title,
+  .toc-disclosure summary {
+    min-height: 44px;
+    align-items: center;
+    font-size: 0.9rem;
+    font-weight: 550;
+    gap: 0.6rem;
+  }
+  .toc-title {
+    display: none;
+    color: var(--muted-foreground);
+  }
+  .toc-title span,
+  .toc-current {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .toc-title:hover,
+  .toc-disclosure[open] summary,
+  .toc-disclosure summary:hover,
+  .toc-bar svg {
+    color: var(--accent);
+  }
+  .toc-bar svg {
+    flex-shrink: 0;
   }
 
   .toc-disclosure summary {
     display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    min-height: 44px;
-    padding-inline: 0.8rem;
-    font-weight: 550;
-    font-size: 0.88rem;
     list-style: none;
     cursor: pointer;
   }
@@ -232,7 +315,7 @@ const items = buildTocTree(headings);
     content: "";
     width: 0.42rem;
     height: 0.42rem;
-    margin-inline-start: auto;
+    flex-shrink: 0;
     margin-inline-end: 0.18rem;
     border: solid var(--accent);
     border-width: 0 1px 1px 0;
@@ -247,34 +330,53 @@ const items = buildTocTree(headings);
     display: none;
   }
 
-  .toc-disclosure summary span {
+  .toc-count {
     color: var(--muted-foreground);
     font: 0.74rem var(--mono);
   }
+  @media (max-width: 25rem) {
+    .toc-disclosure summary {
+      gap: 0.36rem;
+    }
+    .toc-count {
+      display: none;
+    }
+  }
+  .toc-current:empty,
+  .toc-current:not(:empty) + .toc-count {
+    display: none;
+  }
+  .toc-name:has(+ .toc-current:not(:empty)) {
+    position: absolute;
+    clip-path: inset(50%);
+  }
 
   .toc-disclosure nav {
-    border-block-start: 1px solid var(--border);
-    padding: 0.25rem 0.8rem 0.7rem;
-    font-size: 0.88rem;
+    position: absolute;
+    inset: 100% 0 auto;
+    width: min(100%, 34rem);
+    margin-inline: auto;
+    max-height: min(65dvh, calc(100dvh - var(--masthead) - 1rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--background);
+    box-shadow: 0 1rem 2rem #0002;
+    border: 1px solid var(--border);
+    border-block-end-color: var(--strong-border);
+    padding: 0.75rem var(--site-gutter);
+    font-size: 0.93rem;
+  }
+  .toc-disclosure nav a {
+    min-height: 44px;
+    padding-block: 0.7rem;
   }
 
-  .toc-back-to-top {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.125rem 0.25rem;
-    border-radius: 0.25rem;
-    font-size: 0.875rem;
-  }
-  .toc-back-to-top:hover {
-    color: var(--color-accent);
-  }
-  .toc-side .toc-back-to-top {
+  [data-toc-nav] .toc-back-to-top {
     flex-shrink: 0;
+    align-items: center;
+    font-size: 0.875rem;
     margin-block-start: 0.5rem;
-    padding-block: 0.5rem;
-    border-radius: 0;
-    border-block-start: 1px dashed var(--color-border);
+    border-block-start: 1px dashed var(--border);
   }
 
   /* The layout TOC replaces an author-written one (deprecated, see rehypeInlineToc). */
@@ -304,11 +406,27 @@ const items = buildTocTree(headings);
     .toc-disclosure {
       display: none;
     }
+    .toc-bar[data-past-title] .toc-title {
+      display: flex;
+    }
+    .toc-title::before {
+      content: "/";
+      font: 1rem var(--mono);
+      color: var(--strong-border);
+      margin-inline-end: 0.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .toc-bar[data-past-title] .toc-title,
+    .toc-current:not(:empty) {
+      animation: trace-panel 240ms var(--out-quart);
+    }
   }
 
   @media print {
     .toc-side,
-    .toc-disclosure {
+    .site-header-reading {
       display: none !important;
     }
   }

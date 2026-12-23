@@ -12,28 +12,30 @@ const { title, profile, description } = config.site;
   <div class="cinema">
     <div class="film" data-film data-city>
       <div class="stage-view" data-surface aria-hidden="true">
-        <canvas class="sky"></canvas>
-        <div class="shade"></div>
-        <canvas class="vessel"></canvas>
-        <div
-          class="flight-poster"
-          style={{ "--delta-x": opening.sunX, "--delta-y": opening.sunY }}
-        >
-          <img
-            alt=""
-            src={await opening.image}
-            decoding="sync"
-            fetchpriority="high"
-            width="1440"
-            height="960"
-          />
+        <div class="flight-scene">
+          <canvas class="sky"></canvas>
+          <div class="shade"></div>
+          <canvas class="vessel"></canvas>
+          <div
+            class="flight-poster"
+            style={{ "--delta-x": opening.sunX, "--delta-y": opening.sunY }}
+          >
+            <img
+              alt=""
+              src={await opening.image}
+              decoding="sync"
+              fetchpriority="high"
+              width="1440"
+              height="960"
+            />
+          </div>
+          <div class="shade street-shade"></div>
+          <canvas class="optics"></canvas>
+          <div class="shade feather-shade"></div>
+          <div class="survey"></div>
+          <div class="gantry"><i></i></div>
+          <div class="grain"></div>
         </div>
-        <div class="shade street-shade"></div>
-        <canvas class="optics"></canvas>
-        <div class="shade feather-shade"></div>
-        <div class="survey"></div>
-        <div class="gantry"><i></i></div>
-        <div class="grain"></div>
       </div>
       <div class="film-controls" hidden>
         <div class="scene-label" aria-hidden="true">
@@ -153,5 +155,5 @@ const { title, profile, description } = config.site;
   </div>
 </section>
 <script>
-  import "@/scripts/flight/projector";
+  import "@/scripts/flight/opening";
 </script>

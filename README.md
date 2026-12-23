@@ -6,7 +6,9 @@
 
 首页开场是一段 59 秒的 WebGL 实时动画。镜头从布鲁克林大桥出发，穿过时代广场，掠过中央公园，再从飞鸟眼中的城市倒影拉远，跟随体素飞艇 SX–01 飞行。
 
-- 点击「阅读文章」可直接跳到最新文章列表。
+- 开场时点击向下箭头或向下滚动即可浏览文章。城市首帧画好后，首屏的开场幕才会打开。短片开始后也可以点「阅读文章」。
+- 手机和桌面的标签条都自动滚动，可以点击暂停。使用键盘浏览标签或开启减少动态效果时，标签会静止并换行显示。
+- 进入文章后，宽屏目录位于正文右侧，窄屏可从吸顶导航展开目录。
 - 点击时间轴上的编号可以跳转到对应镜头。
 - 选择「查看飞艇」后，拖动或用方向键旋转视角，按 `Home` 复位。选择「返回短片」可回到离开时的位置。
 
@@ -39,17 +41,19 @@ draft: true
 
 ## 项目入口
 
-| 要修改的内容                   | 位置                                                                                                        |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| 站名、描述、社交链接和功能开关 | [`astro-paper.config.ts`](astro-paper.config.ts)                                                            |
-| 文章元数据规则                 | [`src/content.config.ts`](src/content.config.ts)                                                            |
-| 关于页                         | [`src/content/pages/about.md`](src/content/pages/about.md)                                                  |
-| 路由与页面                     | [`src/pages/`](src/pages/)                                                                                  |
-| 首页布局与播放控件             | [`FieldHero.astro`](src/components/home/FieldHero.astro)、[`projector.ts`](src/scripts/flight/projector.ts) |
-| 镜头时间轴与城市飞行路线       | [`cuts.ts`](src/scripts/flight/cuts.ts)、[`passage.ts`](src/scripts/flight/passage.ts)                      |
-| 场景渲染与首帧生成             | [`src/scripts/flight/`](src/scripts/flight/)、[`flightPoster.ts`](src/utils/flightPoster.ts)                |
-| 公用组件与样式                 | [`src/components/`](src/components/)、[`src/styles/`](src/styles/)                                          |
-| 视觉与交互设计记录             | [`docs/visual-design.md`](docs/visual-design.md)                                                            |
+| 要修改的内容                   | 位置                                                                                                                                                       |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 站名、描述、社交链接和功能开关 | [`astro-paper.config.ts`](astro-paper.config.ts)                                                                                                           |
+| 文章元数据规则                 | [`src/content.config.ts`](src/content.config.ts)                                                                                                           |
+| 关于页                         | [`src/content/pages/about.md`](src/content/pages/about.md)                                                                                                 |
+| 路由与页面                     | [`src/pages/`](src/pages/)                                                                                                                                 |
+| 首页布局与播放控件             | [`FieldHero.astro`](src/components/home/FieldHero.astro)、[`opening.ts`](src/scripts/flight/opening.ts)、[`projector.ts`](src/scripts/flight/projector.ts) |
+| 首页文章与标签条               | [`ArticleIndex.astro`](src/components/home/ArticleIndex.astro)、[`TopicStrip.astro`](src/components/home/TopicStrip.astro)                                 |
+| 文章吸顶导航与目录             | [`Header.astro`](src/components/Header.astro)、[`PostToc.astro`](src/pages/posts/[...slug]/_components/PostToc.astro)                                      |
+| 镜头时间轴与城市飞行路线       | [`cuts.ts`](src/scripts/flight/cuts.ts)、[`passage.ts`](src/scripts/flight/passage.ts)                                                                     |
+| 场景渲染与首帧生成             | [`src/scripts/flight/`](src/scripts/flight/)、[`flightPoster.ts`](src/utils/flightPoster.ts)                                                               |
+| 公用组件与样式                 | [`src/components/`](src/components/)、[`src/styles/`](src/styles/)                                                                                         |
+| 视觉与交互设计记录             | [`docs/visual-design.md`](docs/visual-design.md)                                                                                                           |
 
 ## 推送前检查
 

@@ -6,6 +6,7 @@ import Footer from "@/components/Footer.astro";
 import Tag from "@/components/Tag.astro";
 import { getPostSlug, getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
+import { buildTocTree, hasToc } from "@/utils/buildTocTree";
 import { slugifyStr } from "@/utils/slugify";
 import { toTransitionName } from "@/utils/toTransitionName";
 import EditPost from "./_components/EditPost.astro";
@@ -97,8 +98,11 @@ const editFeature = config.features.editPost;
 const commitRoot = editFeature.enabled
   ? githubCommitRoot(editFeature.url)
   : undefined;
-const tocHeadings = config.features.toc && !hideToc ? headings : [];
 const motif = articleMotif(post.id);
+const toc =
+  config.features.toc && !hideToc && hasToc(headings)
+    ? buildTocTree(headings)
+    : [];
 const seriesEnd = title.indexOf("｜");
 
 let ogImageUrl: string | undefined;
@@ -131,7 +135,11 @@ const ogImage = ogImageUrl
   modDatetime={latestEdit}
 >
   <ReadingField {motif} />
-  <Header />
+  <Header reading>
+    <PostToc items={toc} placement="header" {title} lab={!!motif} />
+    <div class="reading-progress" data-reading-progress aria-hidden="true">
+    </div>
+  </Header>
 
   <main
     id="main-content"
@@ -139,8 +147,6 @@ const ogImage = ogImageUrl
     tabindex="-1"
     data-pagefind-body
   >
-    <div class="reading-progress" data-reading-progress aria-hidden="true">
-    </div>
     <header class="post-header trace-rule" data-reveal>
       <div class="post-strip" data-pagefind-ignore>
         <BackButton />
@@ -196,7 +202,7 @@ const ogImage = ogImageUrl
     </header>
 
     <div class="post-body">
-      <PostToc headings={tocHeadings} />
+      <PostToc items={toc} placement="side" lab={!!motif} />
       <article
         id="article"
         tabindex="-1"

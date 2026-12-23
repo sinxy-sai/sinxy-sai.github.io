@@ -1,6 +1,11 @@
 /* The opening covers both the projection and the masthead. */
 .field-home {
+  --flight-height: clamp(42rem, 100svh, max(64rem, 68vw));
   isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  /* Leave room to scroll past the film even with a very short list. */
+  min-height: calc(var(--flight-height) + 100dvh);
 }
 /* The image, headings and transport have independent safe areas. */
 .flight {
@@ -12,9 +17,7 @@
   color: var(--type);
   background: #14202b;
   position: relative;
-  min-height: 42rem;
-  height: 100svh;
-  max-height: max(64rem, 68vw);
+  height: var(--flight-height);
   overflow: clip;
 }
 [data-theme="light"] .flight {
@@ -32,6 +35,7 @@
 .cinema,
 .film,
 .stage-view,
+.flight-scene,
 .stage-view canvas,
 .shade,
 .flight-poster,
@@ -513,11 +517,12 @@ html:has(.theater[open]) {
   }
 }
 @media (max-aspect-ratio: 103/100), (max-width: 47.99rem) {
+  .field-home {
+    --flight-height: clamp(42rem, 100svh, 70rem);
+  }
   .flight {
     --edge: clamp(1.25rem, 6vw, 3rem);
     --safe: clamp(0.8rem, 2.8svh, 2rem);
-    min-height: 42rem;
-    max-height: 70rem;
   }
   .cover-type {
     inset: calc(var(--masthead) + 3.2%) var(--edge) calc(15.5% + 2rem);
@@ -693,8 +698,31 @@ html:has(.theater[open]) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* Keep invisible links out of the tab order while the shutters part. */
-  .field-home:has([data-launch]:not([hidden]))
+  /* Only the image lingers. Keep the scrim, controls and hit areas together. */
+  @supports (animation-timeline: view()) {
+    .flight {
+      view-timeline-name: --flight;
+    }
+    .cinema .flight-scene,
+    .flight .skyline {
+      /* Keep the timeline out of the animation shorthand in optimized CSS. */
+      animation-name: flight-depart;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --flight;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+  @supports not (animation-timeline: view()) {
+    .cinema .flight-scene,
+    .flight .skyline {
+      transform: translateY(calc(58% * var(--reveal, 0)))
+        scale(calc(1 + 0.1 * var(--reveal, 0)));
+    }
+  }
+  /* Keep covered controls out of the tab order until the shutters part. */
+  html[data-js]
+    .field-home:has([data-opening]:not([hidden]))
     :is(.site-header, .cover-type, .film-controls) {
     visibility: hidden;
   }
@@ -724,6 +752,11 @@ html:has(.theater[open]) {
   }
   .pilot:hover svg:last-child {
     translate: 2px -2px;
+  }
+}
+@keyframes flight-depart {
+  to {
+    transform: translateY(58%) scale(1.1);
   }
 }
 @keyframes reveal-type {

@@ -3,10 +3,10 @@ import config from "@/config";
 ---
 
 <!-- Keep the entire ident ahead of the inline poster in the HTML stream. -->
-<div class="opening" data-opening aria-hidden="true">
+<div class="opening" data-opening>
   <div class="shutter upper"></div>
   <div class="shutter lower"></div>
-  <div class="plate">
+  <div class="plate" aria-hidden="true">
     <div class="skyline">
       <div class="dusk"></div>
       <div class="clouds"></div>
@@ -16,7 +16,7 @@ import config from "@/config";
     <div class="grain"></div>
     <span class="signature">{config.site.author}</span>
   </div>
-  <div class="bearing">
+  <div class="bearing" aria-hidden="true">
     <div class="trail"></div>
     <div class="plane">
       <div class="folds">
@@ -35,6 +35,16 @@ import config from "@/config";
       </div>
     </div>
   </div>
+  <a
+    class="opening-skip"
+    href="#articles"
+    aria-label="跳到最新文章"
+    data-astro-reload
+  >
+    <svg viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M9 1v15m-6-6 6 6 6-6"></path>
+    </svg>
+  </a>
 </div>
 
 <style>
@@ -50,18 +60,33 @@ import config from "@/config";
     overflow: hidden;
     color: #fff4da;
     user-select: none;
-    /* Release the static cover even if the projection bundle never loads. */
-    animation: fail-open 0s 12s forwards;
   }
-  :global(html[data-js]) .opening:not([hidden]) {
-    display: block;
+  .opening-skip {
+    position: absolute;
+    top: calc(min(100%, 100svh) - var(--safe) - 3.5rem);
+    left: 50%;
+    translate: -50% 0;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
   }
-  @keyframes fail-open {
-    to {
-      visibility: hidden;
-    }
+  .opening-skip svg {
+    width: 1.45rem;
+    stroke: #fff4da;
+    fill: none;
+    stroke-width: 1.6;
+    filter: drop-shadow(0 1px 2px var(--night))
+      drop-shadow(0 0 6px var(--night));
+    transition: translate 250ms var(--out-quart);
   }
-
+  .opening-skip:is(:hover, :focus-visible) svg {
+    translate: 0 4px;
+  }
+  [data-launch] .opening-skip:not(:focus) {
+    opacity: 0;
+    transition: opacity 240ms ease;
+  }
   /* Two overlapping halves share the bearing of the mark's leading edge.
      The extra height is half the viewport width times tan(12deg). */
   .shutter {
@@ -185,6 +210,9 @@ import config from "@/config";
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    :global(html[data-js]) .opening:not([hidden]) {
+      display: block;
+    }
     .plate {
       animation: twilight 1.12s var(--out-quart) both;
     }

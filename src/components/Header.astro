@@ -9,9 +9,10 @@ import config from "@/config";
 
 interface Props {
   home?: boolean;
+  reading?: boolean;
 }
 
-const { home = false } = Astro.props;
+const { home = false, reading = false } = Astro.props;
 const { site, features } = config;
 const locale = Astro.currentLocale ?? site.lang;
 const t = useTranslations(locale);
@@ -40,12 +41,18 @@ const selected = Math.max(
 );
 ---
 
+<!-- A sticky header stays in view and cannot itself be the scroll target. -->{
+  reading && <div id="site-top" />
+}
 <a class="site-skip" href="#main-content" data-astro-reload
   >{t.a11y.skipToContent}</a
 >
 <header
-  id="site-top"
-  class:list={["site-header", { "site-header-hero": home }]}
+  id={reading ? undefined : "site-top"}
+  class:list={[
+    "site-header",
+    { "site-header-hero": home, "site-header-reading": reading },
+  ]}
 >
   <div class="site-wide site-header-inner">
     <a
@@ -64,8 +71,9 @@ const selected = Math.max(
         <path d="m9 20 24-6-10 10-8 2z"></path>
         <path d="m16 29 7-2-3 8z"></path>
       </svg>
-      {site.author}
+      <span>{site.author}</span>
     </a>
+    <slot />
     <nav class="site-nav" aria-label="站点导航">
       <a
         class="site-nav-link"

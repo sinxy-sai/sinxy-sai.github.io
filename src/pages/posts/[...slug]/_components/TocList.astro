@@ -1,20 +1,29 @@
 ---
 import type { TocItem } from "@/utils/buildTocTree";
 
-type Props = { items: TocItem[] };
+type Props = { items: TocItem[]; lab?: boolean };
 
-const { items } = Astro.props;
+const { items, lab } = Astro.props;
 ---
 
 <ol>
   {
     items.map(item => (
       <li>
-        <a href={`#${item.slug}`} data-astro-reload>
+        <a href={`#${item.slug}`} data-astro-reload data-section>
           {item.text}
         </a>
         {item.children.length > 0 && <Astro.self items={item.children} />}
       </li>
     ))
+  }
+  {
+    lab && (
+      <li class="toc-lab">
+        <a href="#mechanism" data-astro-reload data-section>
+          交互实验
+        </a>
+      </li>
+    )
   }
 </ol>

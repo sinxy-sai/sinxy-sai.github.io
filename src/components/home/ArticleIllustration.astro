@@ -81,7 +81,13 @@ const wires = vue
               />
             ))}
           </g>
-          <path d={wires[8]} stroke="var(--signal)" stroke-width="2" />
+          <path
+            d={wires[8]}
+            class="dependency-wire"
+            pathLength="1"
+            stroke="var(--signal)"
+            stroke-width="2"
+          />
           <path d={wires[8]} class="diagram-trace" pathLength="1" />
           <rect x="65" y="74" width="94" height="42" class="diagram-face" />
           <rect x="65" y="169" width="94" height="42" class="diagram-face" />
@@ -93,7 +99,7 @@ const wires = vue
             stroke="var(--signal)"
             class="diagram-face"
           />
-          <circle cx="425" cy="136" r="39" class="diagram-signal" />
+          <circle cx="425" cy="136" r="39" class="diagram-signal effect-node" />
           <rect x="154" y="90" width="10" height="10" class="diagram-signal" />
           <circle cx="159" cy="190" r="4" class="diagram-face" />
           <circle cx="504" cy="58" r="4" class="diagram-signal" />

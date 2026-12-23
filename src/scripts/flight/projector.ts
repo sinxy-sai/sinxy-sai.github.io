@@ -25,26 +25,8 @@ import { makeEye, reflectionWidth, reflectionHeight } from "./iris";
 import { flock } from "./flock";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-let destroy: (() => void) | undefined;
-function mount() {
-  destroy?.();
-  const root = document.querySelector<HTMLElement>("[data-flight]");
-  if (!root) return;
-  // Submit the opening to the compositor before building the city and its
-  // textures. A single rAF would still do that work before the first paint.
-  let pending = requestAnimationFrame(() => {
-    pending = requestAnimationFrame(() => {
-      project(root).catch(error => {
-        // A failed canvas setup must still leave a usable static homepage.
-        root.querySelector<HTMLElement>("[data-opening]")!.hidden = true;
-        window.reportError(error);
-      });
-    });
-  });
-  destroy = () => cancelAnimationFrame(pending);
-}
 
-async function project(root: HTMLElement) {
+export async function project(root: HTMLElement, signal: AbortSignal) {
   const el = <T extends HTMLElement = HTMLElement>(selector: string) =>
     root.querySelector<T>(selector)!;
   const opening = el("[data-opening]"),
@@ -66,8 +48,6 @@ async function project(root: HTMLElement) {
   const segments = Array.from(
     film.querySelectorAll<HTMLButtonElement>("[data-cut]")
   );
-  const controller = new AbortController();
-  const { signal } = controller;
   const landscape = atmosphere(sky);
   const reflection = document.createElement("canvas");
   const reflectionView = passage(
@@ -104,12 +84,11 @@ async function project(root: HTMLElement) {
       | undefined;
   const canDraw = () =>
     !document.hidden &&
-    (visible || theater.open || !opening.hidden) &&
+    (visible || theater.open) &&
     !document.querySelector("[data-site-menu][open]");
   function request() {
     if (!frame && canDraw()) frame = requestAnimationFrame(paint);
   }
-  destroy = () => controller.abort();
   const ship = await renderer(
     el<HTMLCanvasElement>(".vessel"),
     signal,
@@ -181,11 +160,13 @@ async function project(root: HTMLElement) {
       new Promise(requestAnimationFrame),
     ]);
     if (signal.aborted) return;
-    opening.setAttribute("data-launch", "");
-    await Promise.all(
-      Array.from(opening.querySelectorAll<HTMLElement>(".shutter"), motion)
-    );
-    if (signal.aborted) return;
+    if (!reduced.matches) {
+      opening.setAttribute("data-launch", "");
+      await Promise.all(
+        Array.from(opening.querySelectorAll<HTMLElement>(".shutter"), motion)
+      );
+      if (signal.aborted) return;
+    }
     // Release the text only after both halves have cleared the frame.
     opening.hidden = true;
     last = 0;
@@ -589,11 +570,6 @@ async function project(root: HTMLElement) {
   }
   const sizeObserver = new ResizeObserver(resize);
   sizeObserver.observe(surface);
-  const presence = new IntersectionObserver(entries => {
-    visible = entries[entries.length - 1].isIntersecting;
-    visibility();
-  });
-  presence.observe(root);
   const colors = new MutationObserver(request);
   colors.observe(document.documentElement, {
     attributes: true,
@@ -614,15 +590,18 @@ async function project(root: HTMLElement) {
   );
   resize();
   update();
-  destroy = () => {
-    controller.abort();
-    cancelAnimationFrame(frame);
-    sizeObserver.disconnect();
-    presence.disconnect();
-    colors.disconnect();
-    ship.dispose();
-    destroy = undefined;
+  signal.addEventListener(
+    "abort",
+    () => {
+      cancelAnimationFrame(frame);
+      sizeObserver.disconnect();
+      colors.disconnect();
+      ship.dispose();
+    },
+    { once: true }
+  );
+  return (present: boolean) => {
+    visible = present;
+    visibility();
   };
 }
-document.addEventListener("astro:page-load", mount);
-document.addEventListener("astro:before-swap", () => destroy?.());

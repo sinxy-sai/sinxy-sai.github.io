@@ -35,6 +35,11 @@ function mount() {
   if (reduced.matches || !("IntersectionObserver" in window)) return;
 
   const elements = [...document.querySelectorAll<HTMLElement>("[data-reveal]")];
+  // Older mobile browsers can share the reveal observer and animation frame.
+  const flight = CSS.supports("animation-timeline: view()")
+    ? null
+    : document.querySelector<HTMLElement>("[data-flight]");
+  if (flight) elements.push(flight);
   const readingProgress = document.querySelector<HTMLElement>(
     "[data-reading-progress]"
   );
@@ -68,13 +73,20 @@ function mount() {
     const passes = [...near].map(node => {
       // Measure before writing any of the presentation variables. Short pages
       // must reach a fully drawn state even if the footer can't scroll further.
-      const available = h + 8 - node.getBoundingClientRect().top;
-      const lag = Number(node.dataset.reveal ?? 0) * 0.1;
-      const runway = Math.min(
-        span,
-        Math.max(1, (available + remaining) / (1 + lag))
-      );
-      return { node, enter: clamp(available / runway - lag) };
+      const { top, height } = node.getBoundingClientRect();
+      if (node === flight) {
+        return { node, enter: clamp(-top / Math.max(1, height)) };
+      }
+      const available = h + 8 - top;
+      const kind = node.dataset.reveal;
+      const home = kind === "story" || kind === "issue";
+      const range = home ? h : span;
+      const runway = Math.min(range, Math.max(1, available + remaining));
+      const enter = clamp(available / runway);
+      // Trigger at a third of the actual viewport, even on tall phones.
+      // A very short page may reach its end before that point.
+      const unfold = available >= h / 3 || enter === 1;
+      return { node, enter, home, story: kind === "story", unfold };
     });
     const travel =
       backdrop && inPlate
@@ -89,8 +101,23 @@ function mount() {
       reading?.style.setProperty("--read", read.toFixed(4));
       if (floatingReturn) floatingReturn.hidden = read < 0.36 || read >= 0.96;
     }
-    for (const { node, enter } of passes) {
+    for (const { node, enter, home, story, unfold } of passes) {
       node.style.setProperty("--reveal", enter.toFixed(4));
+      if (home) {
+        // Start the rise before the diagram opens. Re-arm only offscreen,
+        // so a small reversal doesn't restart the transition.
+        if (enter >= 0.18) node.toggleAttribute("data-rising", true);
+        else if (enter === 0) node.removeAttribute("data-rising");
+      }
+      if (story) {
+        // Let the diagram finish even after a fast swipe or an anchor jump.
+        // Re-arm it only after it has returned below the viewport.
+        const stage =
+          unfold || (enter > 0 && node.dataset.stage === "open")
+            ? "open"
+            : "waiting";
+        if (node.dataset.stage !== stage) node.dataset.stage = stage;
+      }
     }
     if (backdrop && inPlate) {
       backdrop.style.setProperty("--plate-fall", travel.toFixed(3));
@@ -108,13 +135,25 @@ function mount() {
       for (const entry of entries) {
         const node = entry.target as HTMLElement;
         if (entry.isIntersecting) near.add(node);
-        else near.delete(node);
+        else {
+          near.delete(node);
+          if (entry.boundingClientRect.top > 0 && node.dataset.reveal) {
+            node.style.setProperty("--reveal", "0");
+            node.removeAttribute("data-rising");
+            if (node.dataset.reveal === "story") node.dataset.stage = "waiting";
+          }
+        }
       }
       queue();
     },
     { rootMargin: "0px 0px 80px 0px" }
   );
-  for (const el of elements) observer.observe(el);
+  for (const el of elements) {
+    // Establish a start position even for a jump straight to the index.
+    if (el.dataset.reveal === "story" || el.dataset.reveal === "issue")
+      el.style.setProperty("--reveal", "0");
+    observer.observe(el);
+  }
   const plateObserver = new IntersectionObserver(([entry]) => {
     inPlate = entry.isIntersecting;
     syncPlate();
@@ -248,7 +287,11 @@ function mount() {
       backdrop?.style.removeProperty(name);
     flash?.cancel();
     reticle?.remove();
-    elements.forEach(el => el.style.removeProperty("--reveal"));
+    for (const el of elements) {
+      el.style.removeProperty("--reveal");
+      el.removeAttribute("data-rising");
+      delete el.dataset.stage;
+    }
     readingProgress?.style.removeProperty("--read");
     reading?.style.removeProperty("--read");
     if (floatingReturn) floatingReturn.hidden = true;

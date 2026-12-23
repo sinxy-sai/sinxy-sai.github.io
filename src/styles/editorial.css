@@ -747,18 +747,6 @@
 .reading-layout .app-prose h2:target {
   border-block-start-color: var(--signal);
 }
-.reading-layout .toc-disclosure {
-  border-radius: 0;
-}
-.reading-layout .toc-disclosure[open] {
-  border-block-start-color: var(--signal);
-}
-.reading-layout [data-toc-nav] a {
-  border-radius: 0;
-}
-.reading-layout [data-toc-nav] a[aria-current="true"] {
-  box-shadow: inset 2px 0 var(--signal);
-}
 .reading-progress {
   background: var(--signal);
 }

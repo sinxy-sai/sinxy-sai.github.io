@@ -2,10 +2,14 @@
 
 .field-articles {
   background: var(--background);
-  padding-block: clamp(3.4rem, 7vw, 7.8rem) 1.5rem;
+  padding-block-end: 1.5rem;
+}
+#articles:target {
+  scroll-margin-block-start: 0;
 }
 .field-articles .site-wide {
   padding-inline: clamp(1.35rem, 5.25vw, 7rem);
+  padding-block-start: clamp(3rem, 5.5vw, 6rem);
 }
 .field-issue {
   display: flex;
@@ -82,10 +86,11 @@
 .field-article {
   position: relative;
   counter-increment: issue;
-  padding-block: clamp(2.8rem, 5.8vw, 6rem);
-  border-bottom: 1px solid var(--strong-border);
 }
 .field-article article {
+  /* Move the separator with the article so it never crosses the tags. */
+  padding-block: clamp(2.8rem, 5.8vw, 6rem);
+  border-bottom: 1px solid var(--strong-border);
   display: grid;
   align-items: center;
   grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
@@ -226,10 +231,8 @@
 .field-empty {
   padding-block: 2rem;
 }
-[data-layout="list"] .field-article {
-  padding-block: 1.5rem;
-}
 [data-layout="list"] .field-article article {
+  padding-block: 1.5rem;
   grid-template-columns: 14rem minmax(0, 1fr);
   grid-template-rows: auto;
   grid-template-areas: "meta title";
@@ -254,8 +257,8 @@
   content: "｜";
 }
 @media (max-width: 47.99rem) {
-  .field-articles {
-    padding-block-start: 2.8rem;
+  .field-articles .site-wide {
+    padding-block-start: 2.4rem;
   }
   .field-issue {
     gap: 0.52rem;
@@ -275,7 +278,7 @@
     width: 2.3rem;
     height: 2.4rem;
   }
-  .field-article {
+  .field-article article {
     padding-block: 1.85rem;
   }
   .field-article article,
@@ -327,6 +330,102 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Keep the last row clear of the footer during a fast jump to the end. */
+  .field-articles {
+    overflow-y: clip;
+  }
+  /* Leave some travel tied to scrolling while the larger movement eases out. */
+  .field-articles [data-reveal] {
+    --lift: calc(1 - var(--reveal, 1));
+  }
+  .field-articles [data-rising] {
+    --lift: calc(0.4 * (1 - var(--reveal, 1)));
+  }
+  .field-articles
+    [data-rising]:not(:focus-within)
+    :is(.field-issue, .field-issue h2, .reveal-body) {
+    transition:
+      opacity 1s ease-out,
+      translate 1.8s cubic-bezier(0.24, 0.44, 0.38, 1);
+  }
+  .field-articles [data-reveal]:focus-within {
+    --lift: 0;
+  }
+  /* Keep the measured header still while its contents rise together. */
+  .field-issue {
+    position: relative;
+    translate: 0 calc(clamp(2.5rem, 6svh, 3.75rem) * var(--lift));
+  }
+  .field-issue::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -2px;
+    height: 2px;
+    background: var(--signal);
+    transform-origin: left;
+    transform: scaleX(min(1, var(--etch, 1) * 1.15));
+  }
+  .field-issue h2 {
+    opacity: calc(0.2 + 0.8 * var(--wipe, 1));
+    translate: 0 calc(1.25rem * var(--lift));
+  }
+  .field-issue .journal-kicker::before {
+    transform: rotate(calc(135deg - 90deg * var(--wipe, 1)));
+  }
+  /* The plates lead the copy, then recede as the reader passes them. */
+  .field-articles:not([data-layout="list"]) .field-article > .reveal-body {
+    opacity: min(1, 0.24 + 0.98 * var(--wipe, 1));
+    translate: 0 calc(clamp(5rem, 14svh, 7.5rem) * var(--lift));
+  }
+  [data-layout="list"] .field-article > .reveal-body {
+    translate: 0 calc(1.5rem * var(--lift));
+  }
+  .field-cover {
+    --depth: min(7vw, 6.75rem);
+    --settle: calc(1 - clamp(0, (var(--reveal, 1) - 0.32) / 0.63, 1));
+    translate: 0 calc(var(--depth) * (var(--reveal, 1) - 0.7));
+  }
+  @media (max-width: 47.99rem) {
+    .field-cover {
+      --depth: 3rem;
+    }
+  }
+  /* The diagonal wipe and signal run on their own clock once in view. */
+  .field-cover .article-diagram {
+    --folded: polygon(0 0, 31% 0, 15% 100%, 0 100%);
+  }
+  .field-article:nth-child(even) .article-diagram {
+    --folded: polygon(85% 0, 100% 0, 100% 100%, 69% 100%);
+  }
+  .field-article[data-stage="waiting"]:not(:focus-within) .article-diagram {
+    clip-path: var(--folded);
+  }
+  .field-article[data-stage="open"] .article-diagram {
+    animation: unfold-diagram 1.25s cubic-bezier(0.42, 0, 0.24, 1) backwards;
+  }
+  .field-cover .orbit-sheet {
+    rotate: calc(-115deg * var(--settle));
+  }
+  .field-article[data-stage="open"] .dependency-wire {
+    stroke-dasharray: 1;
+    animation: connect-effect 1s 0.38s ease-in-out backwards;
+  }
+  .field-article[data-stage="open"] .effect-node {
+    transform-origin: 425px 136px;
+    animation: receive-signal 0.62s 1.18s ease-out backwards;
+  }
+  .field-cover .buffer-upper {
+    translate: calc(56px * var(--settle)) calc(30px * var(--settle));
+  }
+  .field-cover .buffer-lower {
+    translate: calc(-56px * var(--settle)) calc(-30px * var(--settle));
+  }
+  .field-article[data-stage="open"] .buffer-hot {
+    animation: lift-cell 0.8s 0.54s ease-in-out;
+  }
+  .field-article[data-stage="open"] .buffer-lower .buffer-hot {
+    animation-delay: 1s;
+  }
   .field-cover,
   .field-cover::before,
   .field-article-arrow,
@@ -343,11 +442,43 @@
   .field-story:focus-visible .field-article-arrow {
     transform: translate(3px, -3px) rotate(-45deg);
   }
-  .field-article-list article {
+  [data-layout="grid"] .field-article-list article {
     animation: open-spread 0.5s var(--out-quart);
   }
   [data-layout="list"] .field-article-list article {
     animation: close-spread 0.46s var(--out-quart);
+  }
+}
+@keyframes unfold-diagram {
+  from {
+    clip-path: var(--folded);
+  }
+  to {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+@keyframes receive-signal {
+  from {
+    scale: 0.88;
+  }
+  38% {
+    scale: 1.24;
+  }
+  to {
+    scale: 1;
+  }
+}
+@keyframes lift-cell {
+  45% {
+    translate: 0 -21px;
+  }
+}
+@keyframes connect-effect {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
   }
 }
 @media (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -365,7 +496,7 @@
 }
 @keyframes close-spread {
   from {
-    translate: 1.1rem 0;
+    translate: min(1.1rem, 3vw) 0;
     opacity: 0.6;
   }
 }

@@ -1,0 +1,173 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import config from "@/config";
+import type { getUniqueTags } from "@/utils/getUniqueTags";
+
+interface Props {
+  tags: ReturnType<typeof getUniqueTags>;
+}
+const { tags } = Astro.props;
+const locale = Astro.currentLocale ?? config.site.lang;
+---
+
+<nav class="topic-strip" aria-label="文章标签">
+  <div class="topic-scroll">
+    <div class="topic-run">
+      {
+        tags.map(({ tag, tagName }) => (
+          <a href={getRelativeLocaleUrl(locale, `tags/${tag}/`)}>
+            <i aria-hidden="true" />
+            {tagName}
+          </a>
+        ))
+      }
+    </div>
+  </div>
+  <button type="button" aria-label="暂停标签滚动" title="暂停标签滚动">
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M5 3h3v14H5zm7 0h3v14h-3z"></path>
+      <path d="M5 2v16l12-8z"></path>
+    </svg>
+  </button>
+</nav>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const strip = document.querySelector<HTMLElement>(".topic-strip");
+    if (!strip || strip.hasAttribute("data-loop")) return;
+    const run = strip.querySelector<HTMLElement>(".topic-run")!;
+    const toggle = strip.querySelector("button")!;
+    // Only the original set is in the tab order. Keyboard focus expands it
+    // into static rows so every link stays visible without scrolling sideways.
+    const copy = run.cloneNode(true) as HTMLElement;
+    copy.setAttribute("aria-hidden", "true");
+    copy.querySelectorAll("a").forEach(link => (link.tabIndex = -1));
+    run.after(copy);
+    strip.setAttribute("data-loop", "");
+    toggle.addEventListener("click", () => {
+      const paused = strip.toggleAttribute("data-paused");
+      toggle.title = paused ? "继续标签滚动" : "暂停标签滚动";
+      toggle.setAttribute("aria-label", toggle.title);
+    });
+    const observer = new IntersectionObserver(
+      entries => {
+        strip.toggleAttribute(
+          "data-visible",
+          entries[entries.length - 1].intersectionRatio >= 0.01
+        );
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(strip);
+    document.addEventListener(
+      "astro:before-swap",
+      () => observer.disconnect(),
+      { once: true }
+    );
+  });
+</script>
+
+<style>
+  .topic-strip {
+    display: flex;
+    background: var(--signal);
+    color: #141516;
+    font: 750 clamp(1rem, 1.65vw, 1.65rem)/1 var(--mono);
+    letter-spacing: -0.025em;
+    text-transform: uppercase;
+  }
+  .topic-scroll {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    overflow: clip;
+  }
+  .topic-run {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: space-around;
+  }
+  .topic-run a {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    gap: clamp(1.4rem, 3vw, 3.5rem);
+    padding-inline: clamp(0.7rem, 1.5vw, 1.75rem);
+    min-height: clamp(3.1rem, 4.6vw, 4.6rem);
+  }
+  .topic-run i {
+    width: 1.05em;
+    height: 0.69em;
+    transform: skew(-25deg);
+    background: repeating-linear-gradient(
+      90deg,
+      currentColor 0 20%,
+      transparent 20% 40%
+    );
+  }
+  .topic-run a:is(:hover, :focus-visible) {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .topic-strip :is(a, button):focus-visible {
+    outline: 2px dashed currentColor;
+    outline-offset: -4px;
+  }
+  .topic-run[aria-hidden],
+  .topic-strip button,
+  .topic-strip[data-paused] path:first-child,
+  .topic-strip:not([data-paused]) path + path {
+    display: none;
+  }
+  .topic-strip button {
+    flex: none;
+    place-items: center;
+    width: clamp(3rem, 4.6vw, 4.6rem);
+    border-left: 1px solid #14151655;
+  }
+  .topic-strip button:hover {
+    background: #ffffff29;
+  }
+  .topic-strip svg {
+    width: 1.2rem;
+    fill: currentColor;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .topic-strip[data-loop] button {
+      display: grid;
+    }
+    :global(html[data-js]) .topic-scroll:not(:has(:focus-visible)) .topic-run {
+      flex: none;
+      flex-wrap: nowrap;
+      width: max-content;
+      min-width: 100%;
+    }
+    .topic-strip[data-loop] .topic-scroll:not(:has(:focus-visible)) .topic-run {
+      display: flex;
+      animation: topic-pass var(--period, 42s) linear infinite paused;
+    }
+    .topic-strip[data-visible]:not([data-paused])
+      .topic-scroll:not(:has(:focus-visible))
+      .topic-run {
+      animation-play-state: running;
+    }
+    @media (max-width: 47.99rem) {
+      .topic-strip {
+        --period: 22s;
+      }
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .topic-strip[data-visible]:not([data-paused])
+        .topic-scroll:hover:not(:has(:focus-visible))
+        .topic-run {
+        animation-play-state: paused;
+      }
+    }
+  }
+  @keyframes topic-pass {
+    to {
+      transform: translateX(-100%);
+    }
+  }
+</style>

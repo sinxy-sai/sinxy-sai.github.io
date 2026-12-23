@@ -786,10 +786,47 @@ html:has(.deck[open]) {
   min-width: 0;
 }
 
+/* The same clearance applies to deep links, tab focus and the side outline. */
+html:has(.site-header-reading) {
+  --masthead: 3.75rem;
+  scroll-padding-block-start: var(--masthead);
+}
+.site-header-reading {
+  position: sticky;
+  top: 0;
+  box-shadow: 0 1px var(--border);
+}
+.site-header-reading .site-header-inner {
+  gap: clamp(1rem, 2vw, 2rem);
+}
+.site-header-reading .site-nav {
+  margin-inline-start: auto;
+}
+.site-header-reading :is(.site-wordmark, .site-nav) {
+  flex: none;
+}
+.site-header-reading .site-wordmark {
+  font-size: 1.15rem;
+}
+.site-header-reading .site-wordmark svg {
+  width: 2rem;
+}
+@media (max-width: 47.99rem) {
+  html:has(.site-header-reading) {
+    --masthead: 3.5rem;
+  }
+  .site-header-reading .site-header-inner {
+    gap: 0.75rem;
+  }
+  .site-header-reading:has(.toc-disclosure)
+    :is(.site-wordmark span, .site-nav-link) {
+    display: none;
+  }
+}
+
 .reading-progress {
-  position: fixed;
-  z-index: 12;
-  inset: 0 0 auto;
+  position: absolute;
+  inset: 100% 0 auto;
   height: 2px;
   background: var(--accent);
   transform: scaleX(var(--read, 0));
